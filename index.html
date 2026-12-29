@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mô phỏng Thí nghiệm Galileo (Tháp Pisa &amp; Ống Chân Không) — Vật lí 10 Bài 1</title>
+<style>
+  :root {
+    --navy: #1b365d;
+    --blue: #1e40af;
+    --teal: #0f766e;
+    --amber: #d97706;
+    --red: #dc2626;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #475569;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  header {
+    background: linear-gradient(135deg, #1b365d 0%, #0f294a 100%);
+    color: #fff; padding: 12px 20px; border-bottom: 3px solid var(--amber);
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  header h1 { font-size: 18px; letter-spacing: 0.2px; }
+  header .sub { font-size: 12.5px; color: #cbd5e1; margin-top: 2px; }
+  .badge-env {
+    padding: 5px 12px; border-radius: 20px; font-weight: 700; font-size: 13px;
+    background: #fef3c7; color: #92400e; border: 1.5px solid #f59e0b;
+  }
+  .badge-env.vacuum { background: #ccfbf1; color: #115e59; border-color: #14b8a6; }
+  .layout {
+    max-width: 1240px; margin: 14px auto; padding: 0 14px 18px 14px;
+    display: grid; grid-template-columns: 310px 1fr 330px; gap: 14px;
+  }
+  @media (max-width: 1020px) { .layout { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card); border-radius: 10px; padding: 14px;
+    box-shadow: 0 2px 10px rgba(15,23,42,0.07); border: 1px solid #cbd5e1;
+  }
+  .card h2 {
+    font-size: 14px; color: var(--navy); border-bottom: 2px solid #e2e8f0;
+    padding-bottom: 6px; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.4px;
+  }
+  label { display: block; font-size: 12.5px; font-weight: 600; color: #334155; margin: 8px 0 4px 0; }
+  select, input[type="range"] { width: 100%; }
+  select {
+    padding: 7px 9px; border-radius: 6px; border: 1.5px solid #94a3b8; font-size: 13px;
+    background: #f8fafc; color: #0f172a; font-weight: 600;
+  }
+  .toggle-row {
+    display: flex; gap: 6px; margin: 8px 0;
+  }
+  .toggle-btn {
+    flex: 1; padding: 8px 6px; border-radius: 7px; border: 1.5px solid #94a3b8;
+    background: #f8fafc; font-weight: 700; font-size: 12.5px; cursor: pointer; color: #334155;
+    transition: all 0.15s;
+  }
+  .toggle-btn.active-air { background: #fef3c7; border-color: #d97706; color: #92400e; }
+  .toggle-btn.active-vac { background: #ccfbf1; border-color: #0f766e; color: #115e59; }
+  .btn-group { display: flex; gap: 8px; margin-top: 12px; }
+  .btn {
+    flex: 1; padding: 10px 10px; border: none; border-radius: 8px; font-weight: 700;
+    font-size: 13.5px; cursor: pointer; transition: transform 0.1s, opacity 0.15s;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-drop { background: linear-gradient(135deg, #1b365d, #1e40af); color: #fff; }
+  .btn-reset { background: #e2e8f0; color: #1e293b; }
+  .preset-bar { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .preset-chip {
+    font-size: 11.5px; padding: 4px 8px; border-radius: 14px; border: 1px solid #94a3b8;
+    background: #f8fafc; cursor: pointer; color: #1b365d; font-weight: 600;
+  }
+  .preset-chip:hover { background: #dbeafe; border-color: #1e40af; }
+  canvas.stage {
+    width: 100%; height: 480px; border-radius: 8px; border: 1.5px solid #cbd5e1;
+    display: block; background: linear-gradient(180deg, #e0f2fe 0%, #f8fafc 85%, #cbd5e1 100%);
+  }
+  .readout-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px;
+  }
+  .metric {
+    background: #f8fafc; border: 1px solid #cbd5e1; border-left: 4px solid var(--navy);
+    border-radius: 6px; padding: 7px 9px;
+  }
+  .metric.b { border-left-color: var(--amber); }
+  .metric .m-title { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+  .metric .m-val { font-size: 14px; font-weight: 800; color: var(--navy); margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .metric.b .m-val { color: #b45309; }
+  .verdict {
+    margin-top: 10px; padding: 9px 11px; border-radius: 7px; font-size: 12.8px; line-height: 1.45;
+    background: #eef2ff; border: 1px solid #818cf8; color: #1e1b4b;
+  }
+  canvas.graph {
+    width: 100%; aspect-ratio: 2 / 1; height: auto; border-radius: 6px; border: 1px solid #cbd5e1;
+    background: #ffffff; display: block; margin-bottom: 10px;
+  }
+  .steps-list { list-style: none; font-size: 12.2px; line-height: 1.45; }
+  .steps-list li {
+    padding: 5px 7px; margin-bottom: 5px; border-radius: 5px; background: #f8fafc;
+    border-left: 3px solid #94a3b8;
+  }
+  .steps-list li.done { background: #f0fdf4; border-left-color: #16a34a; color: #14532d; font-weight: 600; }
+  .small-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #334155; margin-top: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>PHÒNG THÍ NGHIỆM ẢO: THÁP NGHIÊNG PISA &amp; ỐNG CHÂN KHÔNG NEWTON</h1>
+    <div class="sub">Vật lí 10 — Bài 1: Kiểm chứng Phương pháp thực nghiệm của Galileo (g = 9,8 m/s²) • GV. Nguyễn Truyền</div>
+  </div>
+  <div id="envBadge" class="badge-env">Môi trường: KHÔNG KHÍ (Có lực cản)</div>
+</header>
+
+<div class="layout">
+  <!-- LEFT CONTROLS -->
+  <div class="card">
+    <h2>1. Thiết lập thí nghiệm</h2>
+
+    <label for="objA">Vật A (bên trái — Xanh Navy):</label>
+    <select id="objA"></select>
+
+    <label for="objB">Vật B (bên phải — Cam):</label>
+    <select id="objB"></select>
+
+    <label>Môi trường thí nghiệm:</label>
+    <div class="toggle-row">
+      <button id="btnAir" class="toggle-btn active-air" onclick="setEnv('air')">💨 Trong Không Khí</button>
+      <button id="btnVac" class="toggle-btn" onclick="setEnv('vacuum')">🧪 Ống Chân Không</button>
+    </div>
+
+    <label for="heightRange">Độ cao thả rơi: <span id="heightLabel" style="color:#1e40af;font-weight:800;">56 m</span> (Tháp Pisa ≈ 56 m)</label>
+    <input type="range" id="heightRange" min="10" max="100" step="2" value="56" oninput="updateHeight(this.value)">
+
+    <div class="small-row">
+      <label style="margin:0;display:flex;align-items:center;gap:6px;cursor:pointer;">
+        <input type="checkbox" id="slowMo"> Quay chậm (0,5×) dễ quan sát
+      </label>
+    </div>
+
+    <div class="btn-group">
+      <button class="btn btn-drop" id="btnDrop" onclick="startDrop()">▶ THẢ ĐỒNG THỜI</button>
+      <button class="btn btn-reset" onclick="resetSim()">↺ Đặt lại</button>
+    </div>
+
+    <label style="margin-top:12px;">Kịch bản gợi ý nhanh trên lớp:</label>
+    <div class="preset-bar">
+      <button class="preset-chip" onclick="applyPreset(0,1,'air',56)">1. Galileo: 10kg vs 1kg</button>
+      <button class="preset-chip" onclick="applyPreset(2,4,'air',20)">2. Sỏi vs Giấy phẳng (Khí)</button>
+      <button class="preset-chip" onclick="applyPreset(2,3,'air',20)">3. Sỏi vs Giấy vo tròn</button>
+      <button class="preset-chip" onclick="applyPreset(0,5,'vacuum',56)">4. Cầu sắt vs Lông chim (Chân không)</button>
+    </div>
+
+    <div id="verdictBox" class="verdict">
+      <strong>Dự đoán trước khi thả:</strong> Theo em, Vật A hay Vật B sẽ chạm đất trước? Hãy chọn vật, chọn môi trường rồi bấm <strong>THẢ ĐỒNG THỜI</strong> để kiểm chứng!
+    </div>
+  </div>
+
+  <!-- CENTER ANIMATION STAGE -->
+  <div class="card">
+    <h2>2. Quan sát thí nghiệm trực tiếp &nbsp;<span id="clockTxt" style="float:right;color:#b45309;">⏱ t = 0,00 s</span></h2>
+    <canvas id="stageCanvas" class="stage" width="620" height="520"></canvas>
+    <div class="readout-grid">
+      <div class="metric">
+        <div class="m-title" id="mTitleA">Vật A</div>
+        <div class="m-val" id="mValA">h = 56,0 m | v = 0,0 m/s</div>
+      </div>
+      <div class="metric b">
+        <div class="m-title" id="mTitleB">Vật B</div>
+        <div class="m-val" id="mValB">h = 56,0 m | v = 0,0 m/s</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT GRAPHS + 5 STEPS -->
+  <div class="card">
+    <h2>3. Mô hình toán học (Đồ thị thời gian thực)</h2>
+    <div style="font-size:11.5px;font-weight:700;color:#1b365d;margin-bottom:3px;">Đồ thị Độ cao – Thời gian (h – t)</div>
+    <canvas id="graphH" class="graph" width="320" height="160"></canvas>
+    <div style="font-size:11.5px;font-weight:700;color:#0f766e;margin-bottom:3px;">Đồ thị Vận tốc – Thời gian (v – t)</div>
+    <canvas id="graphV" class="graph" width="320" height="160"></canvas>
+
+    <h2 style="margin-top:6px;">5 bước Phương pháp thực nghiệm</h2>
+    <ul class="steps-list" id="stepsList">
+      <li id="st1" class="done">1. Xác định vấn đề: Vật nặng có rơi nhanh hơn vật nhẹ?</li>
+      <li id="st2" class="done">2. Quan sát &amp; thu thập thông tin thực tế.</li>
+      <li id="st3">3. Đưa ra dự đoán (Aristotle hay Galileo?).</li>
+      <li id="st4">4. Tiến hành thí nghiệm thả rơi kiểm tra.</li>
+      <li id="st5">5. Rút ra kết luận khoa học.</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+const OBJECTS = [
+  { id: 0, name: "Quả cầu sắt lớn (10 kg)", short: "Sắt 10kg", m: 10.0, cdA: 0.015, r: 22, shape: "ball", color: "#1b365d" },
+  { id: 1, name: "Quả cầu sắt nhỏ (1 kg)", short: "Sắt 1kg", m: 1.0, cdA: 0.0045, r: 12, shape: "ball", color: "#d97706" },
+  { id: 2, name: "Hòn sỏi (0,2 kg)", short: "Hòn sỏi", m: 0.2, cdA: 0.0022, r: 11, shape: "ball", color: "#334155" },
+  { id: 3, name: "Tờ giấy A4 vo tròn (5 g)", short: "Giấy vo", m: 0.005, cdA: 0.0009, r: 10, shape: "crumpled", color: "#64748b" },
+  { id: 4, name: "Tờ giấy A4 để phẳng (5 g)", short: "Giấy phẳng", m: 0.005, cdA: 0.070, r: 22, shape: "paper", color: "#eab308" },
+  { id: 5, name: "Chiếc lông chim (2 g)", short: "Lông chim", m: 0.002, cdA: 0.050, r: 18, shape: "feather", color: "#f97316" }
+];
+
+const G = 9.8;
+const RHO_AIR = 1.225;
+let envMode = "air";
+let dropHeight = 56;
+let running = false;
+let simT = 0;
+let rafId = null;
+let lastTs = null;
+let stateA = {}, stateB = {};
+let histA = [], histB = [];
+
+const selA = document.getElementById("objA");
+const selB = document.getElementById("objB");
+OBJECTS.forEach(o => {
+  selA.add(new Option(o.name, o.id));
+  selB.add(new Option(o.name, o.id));
+});
+selA.value = "0";
+selB.value = "1";
+selA.onchange = resetSim;
+selB.onchange = resetSim;
+
+function fmt(x, d=2) { return x.toFixed(d).replace(".", ","); }
+
+function setEnv(mode) {
+  envMode = mode;
+  document.getElementById("btnAir").className = "toggle-btn" + (mode === "air" ? " active-air" : "");
+  document.getElementById("btnVac").className = "toggle-btn" + (mode === "vacuum" ? " active-vac" : "");
+  const badge = document.getElementById("envBadge");
+  if (mode === "vacuum") {
+    badge.textContent = "Môi trường: CHÂN KHÔNG (Không lực cản)";
+    badge.className = "badge-env vacuum";
+  } else {
+    badge.textContent = "Môi trường: KHÔNG KHÍ (Có lực cản)";
+    badge.className = "badge-env";
+  }
+  resetSim();
+}
+
+function updateHeight(v) {
+  dropHeight = parseFloat(v);
+  document.getElementById("heightLabel").textContent = dropHeight + " m";
+  resetSim();
+}
+
+function applyPreset(a, b, mode, h) {
+  selA.value = String(a);
+  selB.value = String(b);
+  dropHeight = h;
+  document.getElementById("heightRange").value = h;
+  document.getElementById("heightLabel").textContent = h + " m";
+  setEnv(mode);
+}
+
+function resetSim() {
+  if (rafId) cancelAnimationFrame(rafId);
+  running = false;
+  simT = 0;
+  lastTs = null;
+  const oA = OBJECTS[+selA.value];
+  const oB = OBJECTS[+selB.value];
+  stateA = { obj: oA, y: 0, v: 0, landed: false, tLand: null };
+  stateB = { obj: oB, y: 0, v: 0, landed: false, tLand: null };
+  histA = [{ t: 0, h: dropHeight, v: 0 }];
+  histB = [{ t: 0, h: dropHeight, v: 0 }];
+  document.getElementById("mTitleA").textContent = "Vật A: " + oA.short;
+  document.getElementById("mTitleB").textContent = "Vật B: " + oB.short;
+  document.getElementById("clockTxt").textContent = "⏱ t = 0,00 s";
+  document.getElementById("st3").className = "done";
+  document.getElementById("st4").className = "";
+  document.getElementById("st5").className = "";
+  document.getElementById("verdictBox").innerHTML =
+    `<strong>Dự đoán trước khi thả:</strong> So sánh <strong>${oA.short}</strong> và <strong>${oB.short}</strong> ở độ cao ${dropHeight} m (${envMode === "vacuum" ? "trong ống chân không" : "trong không khí"}). Bấm <strong>THẢ ĐỒNG THỜI</strong> để kiểm chứng!`;
+  updateReadouts();
+  drawStage();
+  drawGraphs();
+}
+
+function stepPhysics(st, dt) {
+  if (st.landed) return;
+  const rho = envMode === "vacuum" ? 0 : RHO_AIR;
+  // Sub-step for numerical stability (especially light objects in air)
+  const sub = 10;
+  const hdt = dt / sub;
+  for (let i = 0; i < sub; i++) {
+    const fDrag = 0.5 * rho * st.obj.cdA * st.v * st.v;
+    const a = G - fDrag / st.obj.m;
+    st.v += a * hdt;
+    if (st.v < 0) st.v = 0;
+    st.y += st.v * hdt;
+    if (st.y >= dropHeight) {
+      st.y = dropHeight;
+      st.landed = true;
+      st.tLand = simT + (i + 1) * hdt;
+      break;
+    }
+  }
+}
+
+function startDrop() {
+  resetSim();
+  running = true;
+  document.getElementById("st4").className = "done";
+  lastTs = performance.now();
+  rafId = requestAnimationFrame(loop);
+}
+
+function loop(ts) {
+  if (!running) return;
+  let realDt = Math.min((ts - lastTs) / 1000, 0.04);
+  lastTs = ts;
+  if (document.getElementById("slowMo").checked) realDt *= 0.5;
+  stepPhysics(stateA, realDt);
+  stepPhysics(stateB, realDt);
+  simT += realDt;
+  histA.push({ t: simT, h: Math.max(0, dropHeight - stateA.y), v: stateA.v });
+  histB.push({ t: simT, h: Math.max(0, dropHeight - stateB.y), v: stateB.v });
+  document.getElementById("clockTxt").textContent = "⏱ t = " + fmt(simT, 2) + " s";
+  updateReadouts();
+  drawStage();
+  drawGraphs();
+
+  if (stateA.landed && stateB.landed) {
+    running = false;
+    document.getElementById("st5").className = "done";
+    showVerdict();
+    return;
+  }
+  rafId = requestAnimationFrame(loop);
+}
+
+function updateReadouts() {
+  const hA = Math.max(0, dropHeight - stateA.y);
+  const hB = Math.max(0, dropHeight - stateB.y);
+  document.getElementById("mValA").textContent =
+    stateA.landed
+      ? `Chạm đất lúc t = ${fmt(stateA.tLand)} s (v = ${fmt(stateA.v, 1)} m/s)`
+      : `h = ${fmt(hA, 1)} m | v = ${fmt(stateA.v, 1)} m/s`;
+  document.getElementById("mValB").textContent =
+    stateB.landed
+      ? `Chạm đất lúc t = ${fmt(stateB.tLand)} s (v = ${fmt(stateB.v, 1)} m/s)`
+      : `h = ${fmt(hB, 1)} m | v = ${fmt(stateB.v, 1)} m/s`;
+}
+
+function showVerdict() {
+  const diff = Math.abs(stateA.tLand - stateB.tLand);
+  let txt = "";
+  if (envMode === "vacuum") {
+    txt = `<strong>✔ KẾT LUẬN (Chân không):</strong> Cả <strong>${stateA.obj.short}</strong> và <strong>${stateB.obj.short}</strong> chạm đáy <strong>HOÀN TOÀN CÙNG LÚC</strong> (t = ${fmt(stateA.tLand)} s)! Điều này chứng minh sự rơi tự do KHÔNG phụ thuộc khối lượng vật.`;
+  } else if (diff < 0.15) {
+    txt = `<strong>✔ KẾT LUẬN (Kiểm chứng Galileo):</strong> Hai vật chạm đất <strong>gần như cùng lúc</strong> (chênh lệch chỉ ${fmt(diff)} s)! Bác bỏ quan niệm sai lầm của Aristotle rằng vật nặng gấp 10 lần phải rơi nhanh gấp 10 lần.`;
+  } else {
+    const faster = stateA.tLand < stateB.tLand ? stateA.obj.short : stateB.obj.short;
+    const slower = stateA.tLand < stateB.tLand ? stateB.obj.short : stateA.obj.short;
+    txt = `<strong>✔ KẾT LUẬN (Vai trò lực cản):</strong> Trong không khí, <strong>${faster}</strong> chạm đất trước <strong>${slower}</strong> một khoảng ${fmt(diff)} s do <strong>lực cản không khí</strong> tác dụng lên vật có diện tích đón gió lớn hơn. Hãy bật <em>Ống Chân Không</em> để xem điều kì diệu!`;
+  }
+  document.getElementById("verdictBox").innerHTML = txt;
+}
+
+function drawObj(ctx, x, y, st, accentColor) {
+  const o = st.obj;
+  ctx.save();
+  ctx.translate(x, y);
+  // Upward drag force arrow if in air & falling
+  if (envMode === "air" && !st.landed && st.v > 0.3) {
+    const fDrag = 0.5 * RHO_AIR * o.cdA * st.v * st.v;
+    const ratio = Math.min(1, fDrag / (o.m * G));
+    const len = Math.max(8, ratio * 52);
+    ctx.strokeStyle = "#dc2626";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(0, -o.r - 4); ctx.lineTo(0, -o.r - 4 - len); ctx.stroke();
+    ctx.fillStyle = "#dc2626";
+    ctx.beginPath();
+    ctx.moveTo(0, -o.r - 10 - len); ctx.lineTo(-5, -o.r - 2 - len); ctx.lineTo(5, -o.r - 2 - len);
+    ctx.closePath(); ctx.fill();
+    if (ratio > 0.25) {
+      ctx.font = "bold 11px Segoe UI"; ctx.textAlign = "center";
+      ctx.fillText("F cản", 0, -o.r - 14 - len);
+    }
+  }
+  if (o.shape === "ball") {
+    ctx.fillStyle = accentColor;
+    ctx.beginPath(); ctx.arc(0, 0, o.r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = "#fff"; ctx.font = "bold 10.5px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText(o.m >= 1 ? o.m + "kg" : (o.m * 1000) + "g", 0, 4);
+  } else if (o.shape === "paper") {
+    const wobble = (!st.landed && envMode === "air") ? Math.sin(simT * 6) * 0.14 : 0;
+    ctx.rotate(wobble);
+    ctx.fillStyle = "#fde68a"; ctx.strokeStyle = "#92400e"; ctx.lineWidth = 2;
+    ctx.fillRect(-26, -5, 52, 10); ctx.strokeRect(-26, -5, 52, 10);
+  } else if (o.shape === "crumpled") {
+    ctx.fillStyle = "#cbd5e1"; ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let a = 0; a < 8; a++) {
+      const ang = (a / 8) * Math.PI * 2;
+      const rr = o.r * (a % 2 === 0 ? 1.1 : 0.78);
+      if (a === 0) ctx.moveTo(Math.cos(ang)*rr, Math.sin(ang)*rr);
+      else ctx.lineTo(Math.cos(ang)*rr, Math.sin(ang)*rr);
+    }
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  } else if (o.shape === "feather") {
+    const wobble = (!st.landed && envMode === "air") ? Math.sin(simT * 5) * 0.2 : 0;
+    ctx.rotate(wobble);
+    ctx.fillStyle = "#fb923c"; ctx.strokeStyle = "#9a3412"; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.ellipse(0, 0, 22, 8, -0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-24, 5); ctx.lineTo(24, -5); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawStage() {
+  const c = document.getElementById("stageCanvas");
+  const ctx = c.getContext("2d");
+  const W = c.width, H = c.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const topY = 72, botY = H - 46;
+  const pxPerM = (botY - topY) / dropHeight;
+
+  // Sky / Vacuum background
+  if (envMode === "vacuum") {
+    ctx.fillStyle = "#0f172a"; ctx.fillRect(0, 0, W, H);
+    // Glass tube
+    ctx.fillStyle = "rgba(204, 251, 241, 0.14)";
+    ctx.strokeStyle = "#2dd4bf"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(185, 24, 330, botY - 12, 26); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#5eead4"; ctx.font = "bold 13px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText("ỐNG CHÂN KHÔNG NEWTON (Áp suất ≈ 0 Pa)", 350, 44);
+  } else {
+    const grad = ctx.createLinearGradient(0, 0, 0, botY);
+    grad.addColorStop(0, "#dbeafe"); grad.addColorStop(1, "#f8fafc");
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, W, botY);
+  }
+
+  // Stylized Leaning Tower of Pisa on left
+  ctx.save();
+  ctx.translate(48, topY);
+  ctx.transform(1, 0, -0.10, 1, 0, 0);
+  const th = botY - topY;
+  ctx.fillStyle = envMode === "vacuum" ? "#334155" : "#e2e8f0";
+  ctx.strokeStyle = "#1b365d"; ctx.lineWidth = 2.2;
+  ctx.fillRect(28, 0, 74, th); ctx.strokeRect(28, 0, 74, th);
+  for (let i = 1; i < 6; i++) {
+    const ly = (th / 6) * i;
+    ctx.beginPath(); ctx.moveTo(28, ly); ctx.lineTo(102, ly); ctx.stroke();
+  }
+  ctx.fillStyle = "#cbd5e1";
+  ctx.fillRect(42, -24, 46, 24); ctx.strokeRect(42, -24, 46, 24);
+  ctx.restore();
+
+  // Height ruler on right
+  ctx.strokeStyle = envMode === "vacuum" ? "#64748b" : "#94a3b8";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(W - 54, topY); ctx.lineTo(W - 54, botY); ctx.stroke();
+  ctx.fillStyle = envMode === "vacuum" ? "#cbd5e1" : "#475569";
+  ctx.font = "11px Segoe UI"; ctx.textAlign = "left";
+  for (let k = 0; k <= 4; k++) {
+    const hm = Math.round((dropHeight / 4) * k);
+    const py = botY - hm * pxPerM;
+    ctx.beginPath(); ctx.moveTo(W - 60, py); ctx.lineTo(W - 50, py); ctx.stroke();
+    ctx.fillText(hm + " m", W - 46, py + 4);
+  }
+
+  // Release line
+  ctx.setLineDash([6, 4]);
+  ctx.strokeStyle = "#64748b";
+  ctx.beginPath(); ctx.moveTo(150, topY); ctx.lineTo(W - 60, topY); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Ground
+  ctx.fillStyle = envMode === "vacuum" ? "#1e293b" : "#94a3b8";
+  ctx.fillRect(0, botY, W, H - botY);
+  ctx.fillStyle = "#ffffff"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("MẶT ĐẤT (h = 0 m)", W / 2, botY + 26);
+
+  // Draw objects A & B
+  const yA = topY + stateA.y * pxPerM - (stateA.landed ? stateA.obj.r : 0);
+  const yB = topY + stateB.y * pxPerM - (stateB.landed ? stateB.obj.r : 0);
+  drawObj(ctx, 275, Math.min(botY - stateA.obj.r, Math.max(topY, yA)), stateA, "#1b365d");
+  drawObj(ctx, 435, Math.min(botY - stateB.obj.r, Math.max(topY, yB)), stateB, "#d97706");
+
+  // Labels cleanly above largest sphere radius (r=22)
+  ctx.font = "bold 12.5px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillStyle = envMode === "vacuum" ? "#93c5fd" : "#1b365d";
+  ctx.fillText("A: " + stateA.obj.short, 275, topY - 30);
+  ctx.fillStyle = envMode === "vacuum" ? "#fcd34d" : "#b45309";
+  ctx.fillText("B: " + stateB.obj.short, 435, topY - 30);
+}
+
+function drawSingleGraph(canvasId, key, maxY, yUnit) {
+  const c = document.getElementById(canvasId);
+  const ctx = c.getContext("2d");
+  const W = c.width, H = c.height;
+  ctx.clearRect(0, 0, W, H);
+  const padL = 38, padR = 14, padT = 14, padB = 24;
+  const gW = W - padL - padR, gH = H - padT - padB;
+  const maxT = Math.max(3.5, simT * 1.05);
+
+  // Grid
+  ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const yy = padT + (gH / 4) * i;
+    ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(W - padR, yy); ctx.stroke();
+  }
+  // Axes
+  ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, H - padB); ctx.lineTo(W - padR, H - padB); ctx.stroke();
+  ctx.fillStyle = "#334155"; ctx.font = "10.5px Segoe UI"; ctx.textAlign = "right";
+  ctx.fillText(Math.round(maxY) + yUnit, padL - 4, padT + 8);
+  ctx.fillText("0", padL - 4, H - padB + 4);
+  ctx.textAlign = "center";
+  ctx.fillText("t (s) → " + fmt(maxT, 1) + "s", padL + gW / 2, H - 6);
+
+  function plot(arr, col, dashed) {
+    if (arr.length < 2) return;
+    ctx.save();
+    ctx.strokeStyle = col; ctx.lineWidth = 2.4;
+    if (dashed) ctx.setLineDash([6, 3]);
+    ctx.beginPath();
+    arr.forEach((p, idx) => {
+      const px = padL + (p.t / maxT) * gW;
+      const py = H - padB - Math.min(1, p[key] / maxY) * gH;
+      if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+    ctx.restore();
+  }
+  plot(histA, "#1b365d", false);
+  plot(histB, "#d97706", true);
+
+  // Legend
+  ctx.font = "bold 10px Segoe UI"; ctx.textAlign = "right";
+  ctx.fillStyle = "#1b365d"; ctx.fillText("— Vật A", W - 70, padT + 10);
+  ctx.fillStyle = "#b45309"; ctx.fillText("--- Vật B", W - 14, padT + 10);
+}
+
+function drawGraphs() {
+  const maxV = Math.max(15, Math.sqrt(2 * G * dropHeight) * 1.08);
+  drawSingleGraph("graphH", "h", dropHeight, "m");
+  drawSingleGraph("graphV", "v", maxV, "");
+}
+
+resetSim();
+</script>
+</body>
+</html>
