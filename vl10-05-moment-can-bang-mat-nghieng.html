@@ -156,11 +156,11 @@ function drawArrow(c, x1, y1, x2, y2, color, lw = 3) {
 function drawVecLabel(text, x, y, color) {
   ctx.save();
   ctx.font = "bold 11.5px Segoe UI";
-  const w = ctx.measureText(text).width + 10;
-  const h = 18;
+  const w = LabVec.measure(ctx, text) + 12;
+  const h = 23;
   const rx = Math.max(6, Math.min(canvas.width - w - 6, x - w / 2));
   const ry = Math.max(6, Math.min(canvas.height - h - 6, y - h / 2));
-  ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+  ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
   ctx.strokeStyle = color;
   ctx.lineWidth = 1.2;
   ctx.beginPath();
@@ -170,7 +170,7 @@ function drawVecLabel(text, x, y, color) {
   ctx.fillStyle = color;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(text, rx + w / 2, ry + h / 2 + 0.5);
+  LabVec.fillText(ctx, text, rx + w / 2, ry + h / 2 + 2.5);
   ctx.restore();
 }
 
@@ -346,14 +346,14 @@ function drawIncline() {
   ctx.fill();
 
   // Smart non-overlapping vector labels pushed radially outward
-  drawVecLabel("N⃗", nEnd[0] + nx * 16, nEnd[1] + ny * 14, "#1e40af");
-  drawVecLabel("P⃗", pEnd[0] + 18, pEnd[1] + 10, "#b91c1c");
-  drawVecLabel("P⃗_y", pyEnd[0] - nx * 16 - 16, pyEnd[1] - ny * 12 + 4, "#7c3aed");
+  drawVecLabel("^N", nEnd[0] + nx * 16, nEnd[1] + ny * 14, "#1e40af");
+  drawVecLabel("^P", pEnd[0] + 18, pEnd[1] + 10, "#b91c1c");
+  drawVecLabel("^P_y", pyEnd[0] - nx * 16 - 16, pyEnd[1] - ny * 12 + 4, "#7c3aed");
   if (p.Px > 1.2) {
-    drawVecLabel("P⃗_x", pxEnd[0] + ux * 18 + 4, pxEnd[1] + uy * 14 - 4, "#ea580c");
+    drawVecLabel("^P_x", pxEnd[0] + ux * 18 + 4, pxEnd[1] + uy * 14 - 4, "#ea580c");
   }
   if (p.fms > 0.4) {
-    drawVecLabel("F⃗_ms", fmsEnd[0] - ux * 22, fmsEnd[1] - uy * 16 - 6, "#0f766e");
+    drawVecLabel("^F_ms", fmsEnd[0] - ux * 22, fmsEnd[1] - uy * 16 - 6, "#0f766e");
   }
 
   // Top-left crisp Force Legend box (exact live values of all 5 vectors!)

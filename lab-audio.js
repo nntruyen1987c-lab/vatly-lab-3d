@@ -192,5 +192,79 @@
   };
 
   global.LabAudio = LabAudio;
+
+  /**
+   * LabVec — Ve chu co mui ten vecto sac net tren HTML5 Canvas (dung cu phap "^v", "^a_ht", "^F").
+   * Khong phu thuoc ky tu to hop Unicode U+20D7 bi loi o vuong tren Windows 10 Segoe UI.
+   */
+  function parseVecStr(str) {
+    let clean = "";
+    const marks = [];
+    for (let i = 0; i < str.length; i++) {
+      if (str[i] === "^" && i + 1 < str.length) {
+        marks.push(clean.length);
+        clean += str[i + 1];
+        i++;
+      } else {
+        clean += str[i];
+      }
+    }
+    return { clean, marks };
+  }
+
+  global.LabVec = {
+    measure(c, str) {
+      return c.measureText(parseVecStr(String(str)).clean).width;
+    },
+    fillText(c, str, x, y) {
+      const { clean, marks } = parseVecStr(String(str));
+      if (!marks.length) {
+        c.fillText(clean, x, y);
+        return;
+      }
+      c.save();
+      const align = c.textAlign || "left";
+      const base = c.textBaseline || "alphabetic";
+      const totalW = c.measureText(clean).width;
+      let startX = x;
+      if (align === "center") startX = x - totalW / 2;
+      else if (align === "right" || align === "end") startX = x - totalW;
+
+      const mFont = String(c.font || "12px").match(/(\d+(?:\.\d+)?)px/);
+      const fs = mFont ? parseFloat(mFont[1]) : 12;
+      let baseY = y;
+      if (base === "middle") baseY = y + fs * 0.34;
+      else if (base === "top" || base === "hanging") baseY = y + fs * 0.85;
+      else if (base === "bottom") baseY = y - fs * 0.15;
+
+      c.textAlign = "left";
+      c.fillText(clean, startX, y);
+
+      c.strokeStyle = c.fillStyle;
+      c.lineWidth = Math.max(1.2, fs * 0.105);
+      c.lineCap = "round";
+      for (const idx of marks) {
+        const ch = clean[idx];
+        const isUpper = ch === ch.toUpperCase() && ch !== ch.toLowerCase();
+        const arrowY = baseY - fs * (isUpper ? 1.07 : 0.85);
+        const preW = c.measureText(clean.slice(0, idx)).width;
+        const chW = c.measureText(ch).width;
+        const ax1 = startX + preW - 0.5;
+        const ax2 = startX + preW + Math.max(chW + 1.5, fs * 0.68);
+        c.beginPath();
+        c.moveTo(ax1, arrowY);
+        c.lineTo(ax2 - 2.2, arrowY);
+        c.stroke();
+        c.beginPath();
+        c.moveTo(ax2 + 0.6, arrowY);
+        c.lineTo(ax2 - 3.2, arrowY - 2.2);
+        c.lineTo(ax2 - 3.2, arrowY + 2.2);
+        c.closePath();
+        c.fill();
+      }
+      c.restore();
+    }
+  };
+
   document.addEventListener("DOMContentLoaded", () => LabAudio.bindToggleButtons());
 })(window);

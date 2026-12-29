@@ -353,3 +353,31 @@ select.lab-select {
 }
 .nav-link:hover { border-color: var(--blue); background: #eff6ff; }
 .footer-brand { font-size: 12px; color: var(--muted); }
+
+/* Ky hieu vecto chuan SGK hien thi sac net 100% tren moi HDH (khong phu thuoc U+20D7) */
+.vec {
+  position: relative;
+  display: inline-block;
+  font-style: italic;
+  font-weight: 800;
+  padding: 0.24em 0.08em 0 0.04em;
+  line-height: 1;
+}
+.vec::before {
+  content: "";
+  position: absolute;
+  top: 0.06em;
+  left: 0;
+  right: 0.04em;
+  height: 1.5px;
+  background: currentColor;
+}
+.vec::after {
+  content: "";
+  position: absolute;
+  top: -0.08em;
+  right: -0.05em;
+  border-top: 2.5px solid transparent;
+  border-bottom: 2.5px solid transparent;
+  border-left: 4.5px solid currentColor;
+}

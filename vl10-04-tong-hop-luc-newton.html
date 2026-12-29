@@ -56,7 +56,7 @@
       <canvas id="mainCanvas" width="680" height="410"></canvas>
     </div>
     <div class="formula-bar" id="formulaBar">
-      F⃗ = F⃗₁ + F⃗₂ &nbsp;|&nbsp; F = √(F₁² + F₂² + 2·F₁·F₂·cosθ) &nbsp;|&nbsp; |F₁ − F₂| ≤ F ≤ F₁ + F₂
+      <span class="vec">F</span> = <span class="vec">F</span>₁ + <span class="vec">F</span>₂ &nbsp;|&nbsp; F = √(F₁² + F₂² + 2·F₁·F₂·cosθ) &nbsp;|&nbsp; |F₁ − F₂| ≤ F ≤ F₁ + F₂
     </div>
   </section>
 
@@ -89,7 +89,7 @@
 
       <div class="metrics-grid">
         <div class="metric-box highlight"><div class="metric-lbl">Độ lớn Hợp lực F</div><div class="metric-num" id="pF">10,00 N</div></div>
-        <div class="metric-box good"><div class="metric-lbl">Góc hợp giữa F⃗ và F⃗₁</div><div class="metric-num" id="pPhi">53,1°</div></div>
+        <div class="metric-box good"><div class="metric-lbl">Góc hợp giữa <span class="vec">F</span> và <span class="vec">F</span>₁</div><div class="metric-num" id="pPhi">53,1°</div></div>
         <div class="metric-box"><div class="metric-lbl">Cực đại (F₁ + F₂)</div><div class="metric-num" id="pMax">14,0 N</div></div>
         <div class="metric-box"><div class="metric-lbl">Cực tiểu |F₁ − F₂|</div><div class="metric-num" id="pMin">2,0 N</div></div>
       </div>
@@ -203,7 +203,7 @@ function setMode(m) {
     ? "Mô phỏng Tổng hợp hai lực đồng quy"
     : "Xe lăn trên ray ngang & Đồ thị vận tốc v–t";
   document.getElementById("formulaBar").innerHTML = m === "para"
-    ? "F⃗ = F⃗₁ + F⃗₂ &nbsp;|&nbsp; F = √(F₁² + F₂² + 2·F₁·F₂·cosθ) &nbsp;|&nbsp; |F₁ − F₂| ≤ F ≤ F₁ + F₂"
+    ? `<span class="vec">F</span> = <span class="vec">F</span>₁ + <span class="vec">F</span>₂ &nbsp;|&nbsp; F = √(F₁² + F₂² + 2·F₁·F₂·cosθ) &nbsp;|&nbsp; |F₁ − F₂| ≤ F ≤ F₁ + F₂`
     : "F_ms = μ·m·g &nbsp;|&nbsp; F_hl = max(0, F − F_ms) &nbsp;|&nbsp; Định luật II Newton: a = F_hl / m &nbsp;(g = 9,8 m/s²)";
   if (m === "para" && cartRunning) {
     cartRunning = false;
@@ -303,7 +303,7 @@ function drawParallelogram() {
     ins.innerHTML = `<strong>Hai lực vuông góc (θ = 90°):</strong> Hình bình hành trở thành hình chữ nhật, áp dụng Pythagore: F = √(F₁² + F₂²) = <b>${fmt(F, 2)} N</b>.`;
   } else {
     ins.className = "insight-box";
-    ins.innerHTML = `<strong>Quy tắc hình bình hành (θ = ${thDeg}°):</strong> Vectơ hợp lực F⃗ là đường chéo hình bình hành tạo bởi F⃗₁ và F⃗₂, độ lớn F = <b>${fmt(F, 2)} N</b> (nằm trong [${fmt(Math.abs(F1 - F2), 1)} ; ${fmt(F1 + F2, 1)}] N).`;
+    ins.innerHTML = `<strong>Quy tắc hình bình hành (θ = ${thDeg}°):</strong> Vectơ hợp lực <span class="vec">F</span> là đường chéo hình bình hành tạo bởi <span class="vec">F</span>₁ và <span class="vec">F</span>₂, độ lớn F = <b>${fmt(F, 2)} N</b> (nằm trong [${fmt(Math.abs(F1 - F2), 1)} ; ${fmt(F1 + F2, 1)}] N).`;
   }
 
   // Draw canvas

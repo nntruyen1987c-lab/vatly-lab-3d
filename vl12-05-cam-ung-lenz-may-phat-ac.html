@@ -69,7 +69,7 @@
 
     <table class="data-table">
       <thead>
-        <tr><th>Góc α = (n⃗, B⃗)</th><th>Từ thông Φ</th><th>Suất điện động e</th><th>Độ sáng đèn</th></tr>
+        <tr><th>Góc α = (<span class="vec">n</span>, <span class="vec">B</span>)</th><th>Từ thông Φ</th><th>Suất điện động e</th><th>Độ sáng đèn</th></tr>
       </thead>
       <tbody>
         <tr id="row0"><td>0° / 180°</td><td><strong>±Φ₀ (Cực đại)</strong></td><td>0 V</td><td>Tắt thoáng qua</td></tr>
@@ -188,10 +188,10 @@ function updateUI() {
   const box = document.getElementById("insightBox");
   if (near90) {
     box.className = "insight-box amber";
-    box.innerHTML = `<strong>⚡ Đang đi qua α ≈ ${Math.round(deg)}° (Khung // B⃗):</strong> Từ thông <b>Φ ≈ 0</b> nhưng tốc độ biến thiên từ thông đạt cực đại ⇒ <b>|e| ≈ E₀ = ${fmt(p.e0, 2)} V</b>, bóng đèn sáng rực nhất!`;
+    box.innerHTML = `<strong>⚡ Đang đi qua α ≈ ${Math.round(deg)}° (Khung // <span class="vec">B</span>):</strong> Từ thông <b>Φ ≈ 0</b> nhưng tốc độ biến thiên từ thông đạt cực đại ⇒ <b>|e| ≈ E₀ = ${fmt(p.e0, 2)} V</b>, bóng đèn sáng rực nhất!`;
   } else if (near0) {
     box.className = "insight-box";
-    box.innerHTML = `<strong>🔵 Đang đi qua α ≈ ${Math.round(deg)}° (Khung ⊥ B⃗):</strong> Đường sức từ xuyên qua khung nhiều nhất (<b>|Φ| ≈ Φ₀ = ${fmt(p.phi0, 2)} Wb</b>), lúc này suất điện động đổi chiều đi qua <b>e ≈ 0 V</b>!`;
+    box.innerHTML = `<strong>🔵 Đang đi qua α ≈ ${Math.round(deg)}° (Khung ⊥ <span class="vec">B</span>):</strong> Đường sức từ xuyên qua khung nhiều nhất (<b>|Φ| ≈ Φ₀ = ${fmt(p.phi0, 2)} Wb</b>), lúc này suất điện động đổi chiều đi qua <b>e ≈ 0 V</b>!`;
   } else {
     const dirLenz = p.emf > 0 ? "Φ đang giảm (sin ωt > 0) ⇒ dòng i_c chạy theo chiều dương" : "Φ đang tăng (sin ωt < 0) ⇒ dòng i_c đảo chiều ngược lại";
     box.className = "insight-box";
@@ -281,13 +281,13 @@ function drawGenerator25D(p) {
   ctx.lineTo(c3[0], c3[1]); ctx.lineTo(c4[0], c4[1]);
   ctx.closePath(); ctx.stroke();
 
-  // Normal vector n⃗
+  // Normal vector n
   const nx = Math.cos(theta) * 52, ny = Math.sin(theta) * 52;
   const [n0x, n0y] = project3D(0, 0, 0, cx, cy);
   const [n1x, n1y] = project3D(nx, ny, 0, cx, cy);
   drawSmallArrow(n0x, n0y, n1x, n1y, "#38bdf8", 2.8);
   ctx.fillStyle = "#7dd3fc"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "center";
-  ctx.fillText("n⃗", n1x + (nx >= 0 ? 10 : -10), n1y - 4);
+  LabVec.fillText(ctx, "^n", n1x + (nx >= 0 ? 10 : -10), n1y - 4);
 
   // Lenz induced current arrows along the two active long sides (c1<->c2 and c3<->c4)
   const relI = Math.sin(theta); // proportional to e(t)
@@ -299,7 +299,7 @@ function drawGenerator25D(p) {
       const dy = (b[1] - a[1]) * 0.28 * (forward ? 1 : -1);
       drawSmallArrow(mx - dx, my - dy, mx + dx, my + dy, colI, 3);
     };
-    // Right-hand rule around +n⃗: for e > 0, side c1->c2 goes forward and c3->c4 goes forward (loop c1->c2->c3->c4)
+    // Right-hand rule around +n: for e > 0, side c1->c2 goes forward and c3->c4 goes forward (loop c1->c2->c3->c4)
     drawEdgeArrow(c1, c2, relI > 0);
     drawEdgeArrow(c3, c4, relI > 0);
   }

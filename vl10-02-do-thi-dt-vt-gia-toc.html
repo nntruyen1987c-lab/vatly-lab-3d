@@ -96,7 +96,7 @@
     </div>
 
     <div class="insight-box" id="insightBox">
-      <strong>Quan sát đồ thị:</strong> Nhấn <b>Phát</b> để xem xe chạy, vectơ <b>v⃗</b> và <b>a⃗</b> cùng phần <b>diện tích hình thang</b> tô màu dưới đồ thị (v–t) luôn bằng đúng độ dịch chuyển <b>d</b>!
+      <strong>Quan sát đồ thị:</strong> Nhấn <b>Phát</b> để xem xe chạy, vectơ <span class="vec">v</span> và <span class="vec">a</span> cùng phần <b>diện tích hình thang</b> tô màu dưới đồ thị (v–t) luôn bằng đúng độ dịch chuyển <b>d</b>!
     </div>
   </section>
 </main>
@@ -224,7 +224,7 @@ function updateReadouts() {
   } else if (av < -0.01) {
     typeTxt = "Chậm dần đều";
     const tStop = -v0 / a;
-    insight = `<strong>Chậm dần đều (a·v &lt; 0):</strong> Vectơ <b>a⃗</b> ngược chiều <b>v⃗</b> nên tốc độ giảm dần` +
+    insight = `<strong>Chậm dần đều (a·v &lt; 0):</strong> Vectơ <span class="vec">a</span> ngược chiều <span class="vec">v</span> nên tốc độ giảm dần` +
       (tStop > 0 && tStop <= T_MAX ? ` và xe dừng lại đổi chiều tại <b>t = ${fmt(tStop, 2)} s</b>.` : ".") +
       ` Diện tích có dấu dưới (v–t) bằng đúng d = <b>${fmt(st.d, 1)} m</b>.`;
   } else {
@@ -399,11 +399,11 @@ function drawTrack(v0, a, st, ranges) {
     drawArrow(carX, vY, vx2, vY, "#1e40af", 3);
     ctx.fillStyle = "#1e40af";
     ctx.font = "bold 11.5px Segoe UI";
-    const lblV = "v⃗ = " + fmt(st.v, 1) + " m/s";
+    const lblV = "^v = " + fmt(st.v, 1) + " m/s";
     const placeRight = vLen >= 0;
     const lx = placeRight ? Math.min(W - 46, vx2 + 6) : Math.max(46, vx2 - 6);
     ctx.textAlign = placeRight ? (vx2 > W - 92 ? "right" : "left") : (vx2 < 92 ? "left" : "right");
-    ctx.fillText(lblV, placeRight && vx2 > W - 92 ? vx2 : (!placeRight && vx2 < 92 ? vx2 : lx), vY + 4);
+    LabVec.fillText(ctx, lblV, placeRight && vx2 > W - 92 ? vx2 : (!placeRight && vx2 < 92 ? vx2 : lx), vY + 4);
   } else {
     ctx.fillStyle = "#1e40af";
     ctx.font = "bold 11px Segoe UI";
@@ -418,11 +418,11 @@ function drawTrack(v0, a, st, ranges) {
     drawArrow(carX, aY, ax2, aY, "#dc2626", 2.8);
     ctx.fillStyle = "#dc2626";
     ctx.font = "bold 11.5px Segoe UI";
-    const lblA = "a⃗ = " + fmtSigned(a, 1) + " m/s²";
+    const lblA = "^a = " + fmtSigned(a, 1) + " m/s²";
     const placeRight = aLen >= 0;
     ctx.textAlign = placeRight ? (ax2 > W - 96 ? "right" : "left") : (ax2 < 96 ? "left" : "right");
     const lx = placeRight ? (ax2 > W - 96 ? ax2 : ax2 + 6) : (ax2 < 96 ? ax2 : ax2 - 6);
-    ctx.fillText(lblA, lx, aY + 4);
+    LabVec.fillText(ctx, lblA, lx, aY + 4);
   }
 
   // Top-left compact HUD badge

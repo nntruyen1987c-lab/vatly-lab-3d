@@ -36,7 +36,7 @@
       <canvas id="labCanvas" width="680" height="410"></canvas>
     </div>
     <div class="formula-bar" id="formulaBar">
-      Định luật Coulomb: F = k·|q₁q₂| / r² &nbsp;|&nbsp; Cường độ điện trường: E⃗ = E⃗₁ + E⃗₂ &nbsp;|&nbsp; Đường sức: RA từ điện tích (+), VÀO điện tích (−)
+      Định luật Coulomb: F = k·|q₁q₂| / r² &nbsp;|&nbsp; Cường độ điện trường: <span class="vec">E</span> = <span class="vec">E</span>₁ + <span class="vec">E</span>₂ &nbsp;|&nbsp; Đường sức: RA từ điện tích (+), VÀO điện tích (−)
     </div>
   </section>
 
@@ -193,7 +193,7 @@ function updateUI() {
     document.getElementById("stageTag").textContent = "k = 9·10⁹ N·m²/C²";
     document.getElementById("ctrlTitle").textContent = "Thông số hai điện tích điểm";
     document.getElementById("formulaBar").innerHTML =
-      "Lực Coulomb: F = k·|q₁q₂| / r² &nbsp;|&nbsp; Điện trường tổng hợp: E⃗ = E⃗₁ + E⃗₂ &nbsp;|&nbsp; Đường sức: RA từ (+), VÀO (−)";
+      'Lực Coulomb: F = k·|q₁q₂| / r² &nbsp;|&nbsp; Điện trường tổng hợp: <span class="vec">E</span> = <span class="vec">E</span>₁ + <span class="vec">E</span>₂ &nbsp;|&nbsp; Đường sức: RA từ (+), VÀO (−)';
     document.getElementById("lbl1").textContent = "Lực tương tác Coulomb F";
     document.getElementById("lbl2").textContent = "Chiều tương tác";
     document.getElementById("lbl3").textContent = "E tại trung điểm M";
@@ -222,7 +222,7 @@ function updateUI() {
     document.getElementById("stageTag").textContent = "e⁻ bị hút về bản (+)";
     document.getElementById("ctrlTitle").textContent = "Thông số tụ điện & chùm electron";
     document.getElementById("formulaBar").innerHTML =
-      "E = U / d &nbsp;|&nbsp; F_đ = −e·E⃗ (hướng về bản +) &nbsp;|&nbsp; Quỹ đạo parabol trong tụ: y = [|e|·U / (2·m_e·d·v₀²)] · x²";
+      'E = U / d &nbsp;|&nbsp; <span class="vec">F</span><sub>đ</sub> = −e·<span class="vec">E</span> (hướng về bản +) &nbsp;|&nbsp; Quỹ đạo parabol trong tụ: y = [|e|·U / (2·m<sub>e</sub>·d·v₀²)] · x²';
     document.getElementById("lbl1").textContent = "Điện trường đều E = U/d";
     document.getElementById("lbl2").textContent = "Gia tốc dọc a_y = |e|E/m";
     document.getElementById("lbl3").textContent = "Độ lệch y tại cuối tụ";
@@ -436,10 +436,10 @@ function drawCoulombMode() {
       ctx.beginPath(); ctx.moveTo(x1, ch.y1 - 26); ctx.lineTo(x2, ch.y1 - 26); ctx.stroke();
       drawArrowHead(x2, ch.y1 - 26, dir > 0 ? 0 : Math.PI, 9, "#4ade80");
       ctx.fillStyle = "#86efac"; ctx.font = "bold 11.5px Segoe UI"; ctx.textAlign = "center";
-      ctx.fillText(lbl, (x1 + x2) / 2, ch.y1 - 35);
+      LabVec.fillText(ctx, lbl, (x1 + x2) / 2, ch.y1 - 35);
     };
-    drawF(ch.x1, dir1, "F⃗₂₁");
-    drawF(ch.x2, dir2, "F⃗₁₂");
+    drawF(ch.x1, dir1, "^F₂₁");
+    drawF(ch.x2, dir2, "^F₁₂");
   }
 
   // 5. Draw charge spheres q1, q2
@@ -569,9 +569,9 @@ function drawCapMode() {
   ctx.fillStyle = topPositive ? "#93c5fd" : "#fca5a5";
   ctx.fillText(topPositive ? "Bản ÂM (−)" : "Bản DƯƠNG (+)", (plateLeft + plateRight) / 2, midY + halfDPx + 28);
 
-  // Dimension label E⃗ on right of field
+  // Dimension label E on right of field
   ctx.fillStyle = "#cbd5e1"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "left";
-  ctx.fillText(eDirDown ? "E⃗ ↓" : "E⃗ ↑", plateRight + 10, midY - 12);
+  LabVec.fillText(ctx, eDirDown ? "^E ↓" : "^E ↑", plateRight + 10, midY - 12);
 
   // Electron gun on left
   ctx.fillStyle = "#334155"; ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.6;
@@ -614,7 +614,7 @@ function drawCapMode() {
     ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex, ey + fDir * 30); ctx.stroke();
     drawArrowHead(ex, ey + fDir * 30, fDir < 0 ? -Math.PI / 2 : Math.PI / 2, 7, "#f43f5e");
     ctx.fillStyle = "#fda4af"; ctx.font = "bold 11px Segoe UI"; ctx.textAlign = "left";
-    ctx.fillText("F⃗_đ", ex + 8, ey + fDir * 18);
+    LabVec.fillText(ctx, "^F_đ", ex + 8, ey + fDir * 18);
   }
 
   // Electron glowing cyan sphere
