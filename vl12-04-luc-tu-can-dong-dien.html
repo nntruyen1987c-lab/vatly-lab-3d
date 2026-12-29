@@ -150,6 +150,7 @@ function flipCurrent() {
   iSlider.value = cur === 0 ? 2.5 : -cur;
   if (window.LabAudio) LabAudio.playSwitch();
   updateUI();
+  drawSim();
   drawGraph();
 }
 
@@ -162,6 +163,7 @@ function resetSim() {
   aSlider.value = 90;
   if (window.LabAudio) LabAudio.playClick();
   updateUI();
+  drawSim();
   drawGraph();
 }
 
@@ -290,8 +292,12 @@ function drawSim() {
     ctx.fillStyle = "#15803d";
     ctx.beginPath(); ctx.moveTo(midX + 42, ly); ctx.lineTo(midX + 34, ly - 3.5); ctx.lineTo(midX + 34, ly + 3.5); ctx.closePath(); ctx.fill();
   }
-  ctx.fillStyle = "#15803d"; ctx.font = "bold 12.5px Segoe UI"; ctx.textAlign = "center";
-  ctx.fillText(`B = ${fmt(ph.B, 2)} T`, midX, magTopY - 8);
+  // Crisp pill behind B label so copper suspension leads never overlap text
+  const bLbl = `B = ${fmt(ph.B, 2)} T`;
+  ctx.fillStyle = "rgba(248, 250, 252, 0.92)";
+  ctx.beginPath(); ctx.roundRect(midX - 42, magTopY - 22, 84, 18, 5); ctx.fill();
+  ctx.fillStyle = "#15803d"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText(bLbl, midX, magTopY - 9);
 
   // ---- WIRE CROSS-SECTION / FRAME SEGMENT IN FIELD ----
   const wireY = magTopY + 66;
@@ -322,18 +328,27 @@ function drawSim() {
 
   // ---- MAGNETIC FORCE VECTOR F (ON WIRE) & REACTION F' (ON MAGNET) ----
   if (ph.Fmag > 0.002) {
-    const fLen = 22 + ph.Fmag * 62; // scaled cleanly
+    const fLen = Math.min(72, 22 + ph.Fmag * 56);
     const dir = ph.Fsigned > 0 ? -1 : 1; // canvas -y is UP
-    drawArrow(midX, wireY + dir * 15, midX, wireY + dir * (15 + fLen), "#dc2626", 4);
-    ctx.fillStyle = "#dc2626"; ctx.font = "bold 12.5px Segoe UI"; ctx.textAlign = "left";
-    ctx.fillText(`F = ${fmt(ph.Fmag, 3)} N`, midX + 14, wireY + dir * (20 + fLen * 0.65));
+    const tipY = wireY + dir * (15 + fLen);
+    drawArrow(ctx, midX, wireY + dir * 15, midX, tipY, "#dc2626", 4);
+    // Crisp white badge for F label so it NEVER clashes with the blue S pole!
+    const fTxt = `F = ${fmt(ph.Fmag, 3)} N`;
+    ctx.font = "bold 12px Segoe UI";
+    const fW = ctx.measureText(fTxt).width + 12;
+    const fBoxY = dir < 0 ? Math.max(58, tipY - 22) : Math.min(magBotY - 46, tipY + 5);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+    ctx.strokeStyle = "#fca5a5"; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.roundRect(midX - fW / 2, fBoxY, fW, 19, 5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#dc2626"; ctx.textAlign = "center";
+    ctx.fillText(fTxt, midX, fBoxY + 13.5);
 
     // Reaction vector F' acting on U-magnet (opposite direction!)
     const rDir = -dir;
     const ryStart = magBotY - 12;
-    drawArrow(midX + 106, ryStart, midX + 106, ryStart + rDir * Math.min(46, fLen * 0.7), "#7c3aed", 3.2);
+    drawArrow(ctx, midX + 114, ryStart, midX + 114, ryStart + rDir * Math.min(44, fLen * 0.65), "#7c3aed", 3.2);
     ctx.fillStyle = "#7c3aed"; ctx.font = "bold 11.5px Segoe UI"; ctx.textAlign = "left";
-    ctx.fillText(rDir > 0 ? "F' (đẩy cân)" : "F' (nâng cân)", midX + 114, ryStart + rDir * 24);
+    ctx.fillText(rDir > 0 ? "F' (đẩy cân)" : "F' (nâng cân)", midX + 122, ryStart + rDir * 22);
   }
 
   // ---- RIGHT INSET 1: TOP-DOWN VIEW SHOWING ANGLE ALPHA (x = 468..668, y = 16..204) ----
@@ -351,7 +366,7 @@ function drawSim() {
 
   // B lines
   for (let k = -1; k <= 1; k++) {
-    drawArrow(510, ty + k * 24, 624, ty + k * 24, "rgba(21,128,61,0.5)", 1.6);
+    drawArrow(ctx, 510, ty + k * 24, 624, ty + k * 24, "rgba(21,128,61,0.5)", 1.6);
   }
 
   // Wire segment rotated by alpha relative to B (horizontal axis)
@@ -491,12 +506,13 @@ function loop(ts) {
   requestAnimationFrame(loop);
 }
 
-iSlider.oninput = () => { updateUI(); drawGraph(); };
-bSlider.oninput = () => { updateUI(); drawGraph(); };
-aSlider.oninput = () => { updateUI(); drawGraph(); };
+iSlider.oninput = () => { updateUI(); drawSim(); drawGraph(); };
+bSlider.oninput = () => { updateUI(); drawSim(); drawGraph(); };
+aSlider.oninput = () => { updateUI(); drawSim(); drawGraph(); };
 
 renderLabFooterNav("vl12-04");
 updateUI();
+drawSim();
 drawGraph();
 requestAnimationFrame(loop);
 </script>
