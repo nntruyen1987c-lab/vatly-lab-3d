@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nhiễm điện do cọ xát & Tương tác hai loại điện tích — KHTN 8</title>
+<link rel="stylesheet" href="lab-core.css">
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 8</span>
+    <div class="lab-title-block">
+      <h1>⚡ Nhiễm điện do cọ xát &amp; Tương tác hai loại điện tích</h1>
+      <p>KHTN 8 · Bài 20 (KNTT) — Quan sát sự dịch chuyển electron khi cọ xát và lực đẩy/hút giữa các điện tích</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span id="stageTitle">Cọ thanh nhựa vào vải len &amp; Hút mẩu giấy vụn</span>
+      <span class="sgk-tag" id="stageTag">Electron (−) di chuyển</span>
+    </h2>
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tabRub" onclick="setMode('rub')">1. Cọ xát &amp; Hút giấy vụn</button>
+      <button class="mode-tab" id="tabBall" onclick="setMode('balls')">2. Tương tác 2 quả cầu (+ / −)</button>
+    </div>
+    <div class="canvas-stage">
+      <canvas id="labCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar" id="formulaBar">
+      Nhận thêm electron (−) → Nhiễm điện âm (−) &nbsp;&nbsp;|&nbsp;&nbsp; Mất bớt electron (−) → Nhiễm điện dương (+)
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span>Bảng điều khiển thí nghiệm</span><span class="sgk-tag">2 chế độ</span></h2>
+
+    <!-- Mode 1 Controls -->
+    <div id="rubControls">
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Bước 1: Cọ thanh nhựa vào mảnh vải len</span><span class="ctrl-val" id="chargeVal">0% (Trung hòa)</span></div>
+        <div class="btn-row" style="margin:6px 0 2px 0;">
+          <button class="lab-btn accent" onclick="rubOnce()">✨ Cọ thanh nhựa vào vải len</button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Bước 2: Đưa thanh nhựa lại gần mẩu giấy vụn</span><span class="ctrl-val" id="posVal">Ở vị trí vải len</span></div>
+        <input type="range" id="posSlider" min="0" max="100" step="1" value="0">
+      </div>
+
+      <div class="btn-row">
+        <button class="lab-btn primary" onclick="bringToPaper()">🧲 Đưa sát mẩu giấy</button>
+        <button class="lab-btn ghost" onclick="resetRub()">↺ Khử điện (Làm lại)</button>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-box highlight"><div class="metric-lbl">Điện tích thanh nhựa</div><div class="metric-num" id="rodQ">0 (Trung hòa)</div></div>
+        <div class="metric-box warn"><div class="metric-lbl">Điện tích mảnh vải len</div><div class="metric-num" id="woolQ">0 (Trung hòa)</div></div>
+        <div class="metric-box good"><div class="metric-lbl">Số mẩu giấy bị hút</div><div class="metric-num" id="paperCnt">0 / 12</div></div>
+        <div class="metric-box"><div class="metric-lbl">Electron đã chuyển</div><div class="metric-num" id="eMoved">0 hạt e⁻</div></div>
+      </div>
+    </div>
+
+    <!-- Mode 2 Controls -->
+    <div id="ballControls" style="display:none;">
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Chọn cặp điện tích của 2 quả cầu treo</span><span class="ctrl-val" id="pairVal">(+) và (−)</span></div>
+        <div class="btn-row" style="margin:6px 0 2px 0;">
+          <button class="lab-btn danger" id="btnPP" onclick="setPair(1, 1)">(+) và (+)</button>
+          <button class="lab-btn navy" id="btnMM" onclick="setPair(-1, -1)">(−) và (−)</button>
+          <button class="lab-btn primary" id="btnPM" onclick="setPair(1, -1)">(+) và (−)</button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Khoảng cách 2 điểm treo dây</span><span class="ctrl-val" id="distVal">140 mm</span></div>
+        <input type="range" id="distSlider" min="110" max="200" step="5" value="140">
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-box highlight"><div class="metric-lbl">Quả cầu A (trái)</div><div class="metric-num" id="qAOut">Dương (+)</div></div>
+        <div class="metric-box warn"><div class="metric-lbl">Quả cầu B (phải)</div><div class="metric-num" id="qBOut">Âm (−)</div></div>
+        <div class="metric-box good"><div class="metric-lbl">Loại tương tác</div><div class="metric-num" id="forceType">HÚT NHAU</div></div>
+        <div class="metric-box"><div class="metric-lbl">Góc lệch dây treo</div><div class="metric-num" id="angOut">0,0°</div></div>
+      </div>
+    </div>
+
+    <div class="insight-box" id="insightBox">
+      <strong>Hướng dẫn:</strong> Bấm nút <b>✨ Cọ thanh nhựa vào vải len</b> vài lần để thấy các hạt electron (−) nhảy từ vải len sang thanh nhựa, rồi đưa thanh nhựa lại gần mẩu giấy vụn!
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const canvas = document.getElementById("labCanvas");
+const ctx = canvas.getContext("2d");
+
+const posSlider = document.getElementById("posSlider");
+const distSlider = document.getElementById("distSlider");
+
+let curMode = "rub";
+let lastTs = performance.now();
+
+// Mode 1 state: rubbing & paper attraction
+let rub = {
+  eTransferred: 0, // 0..10 (2 per rub)
+  rubAnim: 0,      // 0..1 rubbing motion timer
+  flyingE: [],     // {x,y,tx,ty,t}
+  sparks: [],
+  stuckCount: 0,
+  wasAttracting: false,
+  papers: []
+};
+
+function initPapers() {
+  rub.papers = [];
+  const colors = ["#fde047", "#f9a8d4", "#93c5fd", "#86efac", "#fdba74", "#e2e8f0"];
+  for (let i = 0; i < 12; i++) {
+    const baseX = 418 + (i % 6) * 36 + (Math.floor(i / 6) * 14);
+    const baseY = 334 + Math.floor(i / 6) * 9;
+    rub.papers.push({
+      bx: baseX, by: baseY,
+      x: baseX, y: baseY,
+      rot: (i * 0.7) % 1.2 - 0.6,
+      color: colors[i % colors.length],
+      stuck: false,
+      attachDx: (i - 5.5) * 15
+    });
+  }
+}
+
+// Mode 2 state: two charged spheres
+let balls = {
+  qA: 1,
+  qB: -1,
+  angA: 0, // radians from vertical (negative = outward left, positive = inward right)
+  angB: 0, // radians from vertical (positive = outward right, negative = inward left)
+  wA: 0,
+  wB: 0
+};
+
+function setMode(m) {
+  curMode = m;
+  document.getElementById("tabRub").classList.toggle("active", m === "rub");
+  document.getElementById("tabBall").classList.toggle("active", m === "balls");
+  document.getElementById("rubControls").style.display = m === "rub" ? "block" : "none";
+  document.getElementById("ballControls").style.display = m === "balls" ? "block" : "none";
+  if (m === "rub") {
+    document.getElementById("stageTitle").textContent = "Cọ thanh nhựa vào vải len & Hút mẩu giấy vụn";
+    document.getElementById("stageTag").textContent = "Electron (−) di chuyển";
+    document.getElementById("formulaBar").innerHTML = "Nhận thêm electron (−) → Nhiễm điện âm (−) &nbsp;&nbsp;|&nbsp;&nbsp; Mất bớt electron (−) → Nhiễm điện dương (+)";
+  } else {
+    document.getElementById("stageTitle").textContent = "Tương tác giữa hai quả cầu tích điện";
+    document.getElementById("stageTag").textContent = "Cùng dấu đẩy · Trái dấu hút";
+    document.getElementById("formulaBar").innerHTML = "Hai vật nhiễm điện CÙNG LOẠI (+/+ hoặc −/−) thì ĐẨY NHAU &nbsp;&nbsp;|&nbsp;&nbsp; KHÁC LOẠI (+/−) thì HÚT NHAU!";
+  }
+  if (window.LabAudio) LabAudio.playClick();
+  updateUI();
+}
+
+function rubOnce() {
+  if (Number(posSlider.value) > 20) posSlider.value = 0;
+  rub.rubAnim = 1.0;
+  if (rub.eTransferred < 10) {
+    const add = Math.min(2, 10 - rub.eTransferred);
+    for (let k = 0; k < add; k++) {
+      rub.flyingE.push({
+        sx: 120 + Math.random() * 110,
+        sy: 120 + Math.random() * 65,
+        tx: 110 + (rub.eTransferred + k) * 18,
+        ty: 215,
+        t: 0
+      });
+    }
+    rub.eTransferred += add;
+  }
+  if (window.LabAudio) LabAudio.playSpark();
+  updateUI();
+}
+
+function bringToPaper() {
+  posSlider.value = Number(posSlider.value) > 60 ? 0 : 100;
+  if (window.LabAudio) LabAudio.playClick();
+  updateUI();
+}
+
+function resetRub() {
+  rub.eTransferred = 0;
+  rub.rubAnim = 0;
+  rub.flyingE = [];
+  rub.sparks = [];
+  rub.wasAttracting = false;
+  posSlider.value = 0;
+  initPapers();
+  if (window.LabAudio) LabAudio.playClick();
+  updateUI();
+}
+
+function setPair(a, b) {
+  balls.qA = a;
+  balls.qB = b;
+  if (window.LabAudio) LabAudio.playSpark();
+  updateUI();
+}
+
+function updateUI() {
+  const box = document.getElementById("insightBox");
+  if (curMode === "rub") {
+    const pct = rub.eTransferred * 10;
+    const pos = Number(posSlider.value);
+    document.getElementById("chargeVal").textContent = pct === 0 ? "0% (Trung hòa)" : `${pct}% (−${rub.eTransferred} e⁻)`;
+    document.getElementById("posVal").textContent = pos < 25 ? "Ở vị trí vải len" : pos > 75 ? "Sát mẩu giấy vụn" : `Đang di chuyển (${pos}%)`;
+    document.getElementById("rodQ").textContent = rub.eTransferred === 0 ? "0 (Trung hòa)" : `Âm (−${rub.eTransferred} e)`;
+    document.getElementById("woolQ").textContent = rub.eTransferred === 0 ? "0 (Trung hòa)" : `Dương (+${rub.eTransferred} e)`;
+    document.getElementById("paperCnt").textContent = `${rub.stuckCount} / 12`;
+    document.getElementById("eMoved").textContent = `${rub.eTransferred} hạt e⁻`;
+
+    if (rub.eTransferred === 0 && pos > 70) {
+      box.className = "insight-box amber";
+      box.innerHTML = `<strong>Chưa có hiện tượng hút!</strong> Thanh nhựa đang trung hòa điện (số + bằng số −) nên không hút được giấy vụn. Hãy bấm <b>✨ Cọ thanh nhựa vào vải len</b> trước!`;
+    } else if (rub.stuckCount > 0) {
+      box.className = "insight-box";
+      box.innerHTML = `<strong>⚡ Hút được ${rub.stuckCount} mẩu giấy vụn!</strong> Thanh nhựa đã nhận thêm ${rub.eTransferred} electron (−) từ vải len nên nhiễm điện âm và hút mạnh các vật nhẹ!`;
+    } else if (rub.eTransferred > 0) {
+      box.className = "insight-box";
+      box.innerHTML = `<strong>Thanh nhựa đã nhiễm điện âm (−${rub.eTransferred} e⁻)!</strong> Vải len mất electron nên nhiễm điện dương (+${rub.eTransferred} e). Giờ hãy bấm <b>🧲 Đưa sát mẩu giấy</b> hoặc kéo thanh trượt!`;
+    } else {
+      box.className = "insight-box";
+      box.innerHTML = `<strong>Hướng dẫn:</strong> Bấm nút <b>✨ Cọ thanh nhựa vào vải len</b> vài lần để thấy electron (−) nhảy sang thanh nhựa, rồi đưa thanh nhựa lại gần mẩu giấy vụn!`;
+    }
+  } else {
+    const sA = balls.qA > 0 ? "Dương (+)" : "Âm (−)";
+    const sB = balls.qB > 0 ? "Dương (+)" : "Âm (−)";
+    const same = balls.qA * balls.qB > 0;
+    document.getElementById("pairVal").textContent = `(${balls.qA > 0 ? "+" : "−"}) và (${balls.qB > 0 ? "+" : "−"})`;
+    document.getElementById("distVal").textContent = distSlider.value + " mm";
+    document.getElementById("qAOut").textContent = sA;
+    document.getElementById("qBOut").textContent = sB;
+    document.getElementById("forceType").textContent = same ? "ĐẨY NHAU" : "HÚT NHAU";
+    box.className = same ? "insight-box amber" : "insight-box";
+    box.innerHTML = same
+      ? `<strong>⬅ ➡ ĐẨY NHAU!</strong> Hai quả cầu tích điện <b>CÙNG DẤU</b> (${sA} &amp; ${sB}) tác dụng lực đẩy làm hai dây treo tách xa nhau ra!`
+      : `<strong>➡ ⬅ HÚT NHAU!</strong> Hai quả cầu tích điện <b>TRÁI DẤU</b> (${sA} &amp; ${sB}) tác dụng lực hút kéo nhau xích lại sát gần!`;
+  }
+}
+
+function step(ts) {
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+
+  if (curMode === "rub") {
+    if (rub.rubAnim > 0) rub.rubAnim = Math.max(0, rub.rubAnim - dt * 2.2);
+    rub.flyingE.forEach((e) => { e.t += dt * 2.8; });
+    rub.flyingE = rub.flyingE.filter((e) => e.t < 1);
+    rub.sparks.forEach((s) => { s.life -= dt * 3.5; });
+    rub.sparks = rub.sparks.filter((s) => s.life > 0);
+
+    // Rod position from slider
+    const p = Number(posSlider.value) / 100;
+    const rubShift = Math.sin(rub.rubAnim * Math.PI * 4) * 28;
+    const rodCX = 178 + p * 332 + (p < 0.15 ? rubShift : 0);
+    const rodCY = 216 + p * 52;
+
+    // Paper attraction physics
+    const canAttract = rub.eTransferred > 0 && p > 0.62;
+    const maxAttract = Math.min(12, Math.round((rub.eTransferred / 10) * 12));
+    let stuckNow = 0;
+
+    rub.papers.forEach((pp, idx) => {
+      const shouldStick = canAttract && idx < maxAttract;
+      if (shouldStick) {
+        const tx = rodCX + pp.attachDx;
+        const ty = rodCY + 16;
+        pp.x += (tx - pp.x) * Math.min(1, dt * 11);
+        pp.y += (ty - pp.y) * Math.min(1, dt * 11);
+        pp.stuck = true;
+        stuckNow++;
+      } else {
+        pp.x += (pp.bx - pp.x) * Math.min(1, dt * 8);
+        pp.y += (pp.by - pp.y) * Math.min(1, dt * 8);
+        pp.stuck = false;
+      }
+    });
+
+    if (stuckNow > 0 && !rub.wasAttracting) {
+      rub.wasAttracting = true;
+      if (window.LabAudio) LabAudio.playSpark();
+      for (let i = 0; i < 6; i++) {
+        rub.sparks.push({ x: rodCX + (Math.random() - 0.5) * 140, y: rodCY + 22 + Math.random() * 26, life: 1 });
+      }
+    } else if (stuckNow === 0) {
+      rub.wasAttracting = false;
+    }
+
+    if (stuckNow !== rub.stuckCount) {
+      rub.stuckCount = stuckNow;
+      updateUI();
+    }
+    drawRub(rodCX, rodCY);
+  } else {
+    const dist = Number(distSlider.value); // 110..200
+    const strength = 22000 / (dist * dist); // stronger when closer
+    const same = balls.qA * balls.qB > 0;
+    // Target angle for A (left): negative = repel left, positive = attract right
+    const maxAttractAng = Math.asin(Math.min(0.85, (dist / 2 - 27) / 180));
+    const targetA = same ? -Math.min(0.42, 0.14 + strength * 0.15) : Math.min(maxAttractAng, 0.14 + strength * 0.18);
+    const targetB = -targetA;
+
+    const accA = 32 * (targetA - balls.angA) - 5.2 * balls.wA;
+    balls.wA += accA * dt;
+    balls.angA += balls.wA * dt;
+
+    const accB = 32 * (targetB - balls.angB) - 5.2 * balls.wB;
+    balls.wB += accB * dt;
+    balls.angB += balls.wB * dt;
+
+    document.getElementById("angOut").textContent = (Math.abs(balls.angA) * 180 / Math.PI).toFixed(1).replace(".", ",") + "°";
+    drawBalls(dist);
+  }
+  requestAnimationFrame(step);
+}
+
+function drawChargeDot(x, y, sign) {
+  ctx.fillStyle = sign === "+" ? "#dc2626" : "#2563eb";
+  ctx.beginPath();
+  ctx.arc(x, y, 7.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(sign, x, y + 0.5);
+  ctx.textBaseline = "alphabetic";
+}
+
+function drawRub(rodCX, rodCY) {
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  // Backdrop
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#eff6ff");
+  bg.addColorStop(0.84, "#f8fafc");
+  bg.addColorStop(0.84, "#cbd5e1");
+  bg.addColorStop(1, "#94a3b8");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#64748b";
+  ctx.fillRect(0, 346, W, 4);
+
+  // Wool Cloth (top-left)
+  const wx = 74, wy = 78, ww = 208, wh = 104;
+  ctx.fillStyle = "#fef3c7";
+  ctx.strokeStyle = "#d97706";
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.roundRect(wx, wy, ww, wh, 14);
+  ctx.fill();
+  ctx.stroke();
+
+  // Woven texture lines on wool
+  ctx.strokeStyle = "rgba(217, 119, 6, 0.16)";
+  ctx.lineWidth = 1;
+  for (let gx = wx + 16; gx < wx + ww; gx += 16) {
+    ctx.beginPath(); ctx.moveTo(gx, wy + 4); ctx.lineTo(gx, wy + wh - 4); ctx.stroke();
+  }
+
+  ctx.fillStyle = "#92400e";
+  ctx.font = "bold 12.5px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText(
+    rub.eTransferred > 0 ? `Mảnh vải len (Mất e⁻ → Nhiễm điện +)` : "Mảnh vải len (Trung hòa điện)",
+    wx + ww / 2, wy - 12
+  );
+
+  // Charges inside wool cloth: 10 fixed (+), (10 - eTransferred) remaining (−)
+  for (let i = 0; i < 10; i++) {
+    const col = i % 5, row = Math.floor(i / 5);
+    const px = wx + 24 + col * 38;
+    const py = wy + 30 + row * 44;
+    drawChargeDot(px, py, "+");
+    if (i >= rub.eTransferred) {
+      drawChargeDot(px + 17, py + 8, "−");
+    }
+  }
+
+  // Paper tray on bottom right
+  ctx.fillStyle = "#e2e8f0";
+  ctx.strokeStyle = "#475569";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(390, 336, 246, 12, 4);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText("Khay đựng 12 mẩu giấy vụn nhẹ", 513, 376);
+
+  // Draw paper scraps
+  rub.papers.forEach((pp) => {
+    ctx.save();
+    ctx.translate(pp.x, pp.y);
+    ctx.rotate(pp.rot);
+    ctx.fillStyle = pp.color;
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(-9, -5, 18, 10);
+    ctx.strokeRect(-9, -5, 18, 10);
+    ctx.restore();
+  });
+
+  // Plastic Rod
+  const rodW = 216, rodH = 30;
+  const rx = rodCX - rodW / 2, ry = rodCY - rodH / 2;
+  const rGrad = ctx.createLinearGradient(rx, ry, rx, ry + rodH);
+  rGrad.addColorStop(0, "#475569");
+  rGrad.addColorStop(1, "#1e293b");
+  ctx.fillStyle = rGrad;
+  ctx.strokeStyle = rub.eTransferred > 0 ? "#38bdf8" : "#0f172a";
+  ctx.lineWidth = rub.eTransferred > 0 ? 2.6 : 2;
+  ctx.beginPath();
+  ctx.roundRect(rx, ry, rodW, rodH, 14);
+  ctx.fill();
+  ctx.stroke();
+
+  // Charges inside Plastic Rod: 5 fixed (+), 5 base (−) + eTransferred extra (−)
+  for (let i = 0; i < 5; i++) {
+    drawChargeDot(rx + 24 + i * 42, rodCY - 5, "+");
+    drawChargeDot(rx + 36 + i * 42, rodCY + 6, "−");
+  }
+  for (let i = 0; i < rub.eTransferred; i++) {
+    const ex = rx + 18 + i * 19.5;
+    drawChargeDot(ex, rodCY + (i % 2 === 0 ? -7 : 7), "−");
+  }
+
+  // Rod label cleanly above rod (never colliding with wool)
+  const lblY = Number(posSlider.value) > 20 ? ry - 12 : ry + rodH + 20;
+  ctx.fillStyle = "#1b365d";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText(
+    rub.eTransferred > 0 ? `Thanh nhựa (Thừa ${rub.eTransferred} e⁻ → Nhiễm điện −)` : "Thanh nhựa PVC (Trung hòa)",
+    rodCX, lblY
+  );
+
+  // Flying electrons animation from wool to rod
+  rub.flyingE.forEach((e) => {
+    const k = e.t;
+    const fx = e.sx + (e.tx - e.sx) * k;
+    const fy = e.sy + (e.ty - e.sy) * k - Math.sin(k * Math.PI) * 24;
+    drawChargeDot(fx, fy, "−");
+  });
+
+  // Electric sparks
+  rub.sparks.forEach((s) => {
+    ctx.save();
+    ctx.globalAlpha = s.life;
+    ctx.strokeStyle = "#0ea5e9";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(s.x - 5, s.y - 10);
+    ctx.lineTo(s.x + 4, s.y);
+    ctx.lineTo(s.x - 3, s.y + 10);
+    ctx.stroke();
+    ctx.restore();
+  });
+}
+
+function drawBalls(dist) {
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#eff6ff");
+  bg.addColorStop(1, "#e2e8f0");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  const same = balls.qA * balls.qB > 0;
+  // Top rule badge
+  ctx.fillStyle = same ? "#fef3c7" : "#dcfce7";
+  ctx.strokeStyle = same ? "#d97706" : "#15803d";
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.roundRect(175, 14, 330, 32, 16);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = same ? "#92400e" : "#166534";
+  ctx.font = "bold 13px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText(same ? "⬅ ➡ CÙNG DẤU — HAI QUẢ CẦU ĐẨY NHAU!" : "➡ ⬅ TRÁI DẤU — HAI QUẢ CẦU HÚT NHAU!", 340, 35);
+
+  // Insulating support beam
+  const beamY = 74;
+  ctx.fillStyle = "#78350f";
+  ctx.strokeStyle = "#451a03";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(120, beamY - 12, 440, 14, 5);
+  ctx.fill();
+  ctx.stroke();
+
+  const pAx = 340 - dist / 2;
+  const pBx = 340 + dist / 2;
+  const L = 186;
+
+  // Vertical reference dashed lines
+  ctx.save();
+  ctx.strokeStyle = "#94a3b8";
+  ctx.setLineDash([4, 4]);
+  [pAx, pBx].forEach((px) => {
+    ctx.beginPath(); ctx.moveTo(px, beamY + 2); ctx.lineTo(px, beamY + L + 34); ctx.stroke();
+  });
+  ctx.restore();
+
+  const bAx = pAx + Math.sin(balls.angA) * L;
+  const bAy = beamY + Math.cos(balls.angA) * L;
+  const bBx = pBx + Math.sin(balls.angB) * L;
+  const bBy = beamY + Math.cos(balls.angB) * L;
+
+  // Silk threads
+  ctx.strokeStyle = "#334155";
+  ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.moveTo(pAx, beamY + 2); ctx.lineTo(bAx, bAy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(pBx, beamY + 2); ctx.lineTo(bBx, bBy); ctx.stroke();
+
+  // Force arrows
+  const drawHorizArrow = (x1, x2, y, col, label) => {
+    ctx.save();
+    ctx.strokeStyle = col;
+    ctx.fillStyle = col;
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke();
+    const dir = x2 > x1 ? 1 : -1;
+    ctx.beginPath();
+    ctx.moveTo(x2 - dir * 9, y - 5.5);
+    ctx.lineTo(x2 - dir * 9, y + 5.5);
+    ctx.lineTo(x2, y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.font = "bold 12px Segoe UI";
+    ctx.textAlign = "center";
+    ctx.fillText(label, (x1 + x2) / 2, y - 10);
+    ctx.restore();
+  };
+
+  if (same) {
+    drawHorizArrow(bAx - 28, bAx - 82, bAy, "#dc2626", "F đẩy");
+    drawHorizArrow(bBx + 28, bBx + 82, bBy, "#dc2626", "F đẩy");
+  } else {
+    drawHorizArrow(bAx - 82, bAx - 28, bAy, "#15803d", "F hút");
+    drawHorizArrow(bBx + 82, bBx + 28, bBy, "#15803d", "F hút");
+  }
+
+  // Draw spheres A & B (offset labels slightly outward when spheres attract close)
+  const closeGap = (bBx - bAx) < 110;
+  const drawSphere = (x, y, q, name, lblOffsetX) => {
+    const r = 24;
+    const g = ctx.createRadialGradient(x - 7, y - 7, 3, x, y, r);
+    if (q > 0) { g.addColorStop(0, "#fca5a5"); g.addColorStop(1, "#dc2626"); }
+    else { g.addColorStop(0, "#93c5fd"); g.addColorStop(1, "#1d4ed8"); }
+    ctx.fillStyle = g;
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 24px Segoe UI";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(q > 0 ? "+" : "−", x, y + 1);
+    ctx.textBaseline = "alphabetic";
+
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "bold 12px Segoe UI";
+    ctx.fillText(name, x + lblOffsetX, y + 42);
+  };
+
+  drawSphere(bAx, bAy, balls.qA, `Quả cầu A (${balls.qA > 0 ? "+" : "−"})`, closeGap ? -26 : 0);
+  drawSphere(bBx, bBy, balls.qB, `Quả cầu B (${balls.qB > 0 ? "+" : "−"})`, closeGap ? 26 : 0);
+
+  // Clean bottom explanation
+  ctx.fillStyle = "#334155";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText(`Khoảng cách 2 điểm treo: ${dist} mm — Kéo gần hơn để thấy lực tĩnh điện mạnh hơn!`, 340, 384);
+}
+
+posSlider.oninput = () => updateUI();
+distSlider.oninput = () => updateUI();
+
+initPapers();
+renderLabFooterNav("khtn8-05");
+updateUI();
+requestAnimationFrame(step);
+</script>
+</body>
+</html>

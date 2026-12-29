@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Đo chiều dài, Thể tích &amp; Nhiệt độ — KHTN 6</title>
+<link rel="stylesheet" href="lab-core.css">
+<style>
+  .big-pill-row { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 6px; }
+  .pill-btn {
+    flex: 1; min-width: 110px; padding: 8px 10px; border-radius: 8px;
+    border: 1.5px solid var(--border); background: #fff; color: var(--navy);
+    font-size: 12.5px; font-weight: 700; cursor: pointer; transition: all 0.14s;
+  }
+  .pill-btn.active { background: #1e40af; color: #fff; border-color: #1e40af; }
+  .pill-btn:hover:not(.active) { background: #eff6ff; border-color: #93c5fd; }
+  .mode-panel { display: none; }
+  .mode-panel.active { display: block; }
+</style>
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 6</span>
+    <div class="lab-title-block">
+      <h1>📏 Đo chiều dài, Thể tích bình chia độ &amp; Nhiệt độ (°C ↔ °F)</h1>
+      <p>KHTN 6 · Bài 5–8 (KNTT) — Thực hành đọc GHĐ – ĐCNN, đo thể tích vật rắn và đổi thang nhiệt độ</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span id="stageTitle">Thí nghiệm 1: Đo chiều dài bút chì bằng thước</span>
+      <span class="sgk-tag" id="stageTag">KHTN 6 · Bài 5</span>
+    </h2>
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tabLength" onclick="switchMode('length')">1. 📏 Đo chiều dài</button>
+      <button class="mode-tab" id="tabVolume" onclick="switchMode('volume')">2. 🧪 Bình chia độ (V)</button>
+      <button class="mode-tab" id="tabTemp" onclick="switchMode('temp')">3. 🌡️ Nhiệt kế (°C ↔ °F)</button>
+    </div>
+    <div class="canvas-stage">
+      <canvas id="labCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar" id="formulaBar">
+      GHĐ: giá trị lớn nhất ghi trên thước &nbsp;|&nbsp; ĐCNN: độ dài giữa hai vạch chia liên tiếp
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span>Bảng điều khiển đơn giản</span><span class="sgk-tag">Dễ hiểu · Lớp 6</span></h2>
+
+    <!-- TAB 1 CONTROLS: LENGTH -->
+    <div class="mode-panel active" id="panelLength">
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>1. Chọn loại thước đo</span><span class="ctrl-val" id="rulerBadge">ĐCNN: 0,1 cm</span></div>
+        <div class="big-pill-row">
+          <button class="pill-btn active" id="rulerFine" onclick="setRuler('fine')">Thước 15 cm<br><small>ĐCNN = 0,1 cm (1 mm)</small></button>
+          <button class="pill-btn" id="rulerCoarse" onclick="setRuler('coarse')">Thước 20 cm<br><small>ĐCNN = 0,5 cm (5 mm)</small></button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>2. Kéo độ dài bút chì (hoặc kéo trên hình)</span><span class="ctrl-val" id="lenSliderVal">10,4 cm</span></div>
+        <input type="range" id="lenSlider" min="3.5" max="14.5" step="0.1" value="10.4">
+      </div>
+
+      <div class="btn-row">
+        <button class="lab-btn accent" onclick="randomPencil()">🎲 Đổi bút chì mới</button>
+        <button class="lab-btn primary" onclick="checkLengthReading()">✔ Chốt kết quả đo</button>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-box"><div class="metric-lbl">Giới hạn đo (GHĐ)</div><div class="metric-num" id="mGhd">15 cm</div></div>
+        <div class="metric-box"><div class="metric-lbl">Độ chia nhỏ nhất (ĐCNN)</div><div class="metric-num" id="mDcnn">0,1 cm</div></div>
+        <div class="metric-box highlight"><div class="metric-lbl">Chiều dài thực bút chì</div><div class="metric-num" id="mRealLen">10,4 cm</div></div>
+        <div class="metric-box good"><div class="metric-lbl">Kết quả đọc theo ĐCNN</div><div class="metric-num" id="mReadLen">10,4 cm</div></div>
+      </div>
+
+      <div class="insight-box" id="insightLength">
+        <strong>Mẹo đo chuẩn SGK:</strong> Đặt đầu tẩy bút chì trùng đúng <b>vạch 0</b>, mắt nhìn <b>vuông góc</b> với thước tại đầu ngòi chì và đọc theo vạch chia gần nhất!
+      </div>
+    </div>
+
+    <!-- TAB 2 CONTROLS: VOLUME -->
+    <div class="mode-panel" id="panelVolume">
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>1. Chọn vật rắn cần đo thể tích</span><span class="ctrl-val" id="objNameVal">Hòn đá nhỏ</span></div>
+        <div class="big-pill-row">
+          <button class="pill-btn active" id="objStone" onclick="selectObj('stone')">⛰️ Hòn đá</button>
+          <button class="pill-btn" id="objIron" onclick="selectObj('iron')">⚫ Bi sắt</button>
+          <button class="pill-btn" id="objCopper" onclick="selectObj('copper')">🟧 Khối đồng</button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>2. Mực nước ban đầu V₁</span><span class="ctrl-val" id="v1SliderVal">50 mL</span></div>
+        <input type="range" id="v1Slider" min="40" max="60" step="2" value="50">
+      </div>
+
+      <div class="btn-row">
+        <button class="lab-btn primary" id="btnDropObj" onclick="toggleSubmerge()">💧 THẢ VẬT VÀO BÌNH</button>
+        <button class="lab-btn ghost" onclick="resetVolume()">↺ Nhấc vật lên</button>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-box"><div class="metric-lbl">Mực nước đầu V₁</div><div class="metric-num" id="mV1">50 mL</div></div>
+        <div class="metric-box warn"><div class="metric-lbl">Mực nước sau V₂</div><div class="metric-num" id="mV2">50 mL</div></div>
+        <div class="metric-box highlight"><div class="metric-lbl">Thể tích V = V₂ − V₁</div><div class="metric-num" id="mVdiff">—</div></div>
+        <div class="metric-box good"><div class="metric-lbl">Đổi ra cm³</div><div class="metric-num" id="mVcm3">—</div></div>
+      </div>
+
+      <div class="insight-box" id="insightVolume">
+        <strong>Cách làm:</strong> Nhấn <b>THẢ VẬT VÀO BÌNH</b> để quan sát nước dâng từ V₁ lên V₂. Phần nước dâng thêm chính bằng thể tích của vật (1 mL = 1 cm³)!
+      </div>
+    </div>
+
+    <!-- TAB 3 CONTROLS: TEMPERATURE -->
+    <div class="mode-panel" id="panelTemp">
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>1. Kéo nhiệt độ theo thang Celsius (°C)</span><span class="ctrl-val" id="tcSliderVal">25 °C</span></div>
+        <input type="range" id="tcSlider" min="-10" max="105" step="1" value="25">
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>2. Hoặc bấm chọn nhanh mốc quen thuộc</span><span class="ctrl-val">4 mốc chuẩn</span></div>
+        <div class="big-pill-row">
+          <button class="pill-btn" onclick="setTempPreset(0)">🧊 Nước đá tan<br><small>0 °C</small></button>
+          <button class="pill-btn" onclick="setTempPreset(25)">🌤️ Phòng học<br><small>25 °C</small></button>
+          <button class="pill-btn" onclick="setTempPreset(37)">🤒 Cơ thể người<br><small>37 °C</small></button>
+          <button class="pill-btn" onclick="setTempPreset(100)">♨️ Nước sôi<br><small>100 °C</small></button>
+        </div>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-box highlight"><div class="metric-lbl">Nhiệt độ Celsius (t_C)</div><div class="metric-num" id="mTc">25 °C</div></div>
+        <div class="metric-box warn"><div class="metric-lbl">Nhiệt độ Fahrenheit (t_F)</div><div class="metric-num" id="mTf">77,0 °F</div></div>
+        <div class="metric-box good" style="grid-column: span 2;">
+          <div class="metric-lbl">Phép tính đổi trực tiếp</div>
+          <div class="metric-num" id="mCalc" style="font-size:15px;">t_F = 1,8 × 25 + 32 = 77,0 °F</div>
+        </div>
+      </div>
+
+      <div class="insight-box" id="insightTemp">
+        <strong>Ghi nhớ KHTN 6:</strong> Trong thang Celsius, nước đá đang tan là <b>0 °C</b> (= 32 °F), nước đang sôi là <b>100 °C</b> (= 212 °F), thân nhiệt bình thường của người khoảng <b>37 °C</b> (= 98,6 °F).
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const canvas = document.getElementById("labCanvas");
+const ctx = canvas.getContext("2d");
+const fmt = (n, d = 1) => n.toFixed(d).replace(".", ",");
+
+let curMode = "length";
+
+// === STATE TAB 1: LENGTH ===
+let rulerType = "fine"; // 'fine': 15cm, 0.1cm | 'coarse': 20cm, 0.5cm
+let pencilLen = 10.4;
+let draggingPencil = false;
+
+// === STATE TAB 2: VOLUME ===
+const OBJECTS = {
+  stone:  { name: "Hòn đá nhỏ",  vol: 18, color: "#64748b", stroke: "#334155", shape: "stone" },
+  iron:   { name: "Viên bi sắt", vol: 26, color: "#334155", stroke: "#0f172a", shape: "sphere" },
+  copper: { name: "Khối đồng",   vol: 34, color: "#d97706", stroke: "#92400e", shape: "cube" }
+};
+let curObjKey = "stone";
+let v1 = 50;
+let objState = "up"; // 'up' | 'dropping' | 'down' | 'lifting'
+let objY = 72;
+let waterLevel = 50;
+let waveAmp = 0;
+let wavePhase = 0;
+let splashes = [];
+let bubbles = [];
+
+// === STATE TAB 3: TEMPERATURE ===
+let tempC = 25;
+let animT = 0;
+
+// === MODE SWITCH ===
+function switchMode(mode) {
+  curMode = mode;
+  ["tabLength", "tabVolume", "tabTemp"].forEach((id) => document.getElementById(id).classList.remove("active"));
+  ["panelLength", "panelVolume", "panelTemp"].forEach((id) => document.getElementById(id).classList.remove("active"));
+  if (mode === "length") {
+    document.getElementById("tabLength").classList.add("active");
+    document.getElementById("panelLength").classList.add("active");
+    document.getElementById("stageTitle").textContent = "Thí nghiệm 1: Đo chiều dài bút chì bằng thước";
+    document.getElementById("stageTag").textContent = "KHTN 6 · Bài 5";
+    document.getElementById("formulaBar").innerHTML = "GHĐ: giá trị lớn nhất ghi trên thước &nbsp;|&nbsp; ĐCNN: độ dài giữa hai vạch chia liên tiếp";
+  } else if (mode === "volume") {
+    document.getElementById("tabVolume").classList.add("active");
+    document.getElementById("panelVolume").classList.add("active");
+    document.getElementById("stageTitle").textContent = "Thí nghiệm 2: Đo thể tích bằng bình chia độ";
+    document.getElementById("stageTag").textContent = "KHTN 6 · Bài 5–6";
+    document.getElementById("formulaBar").innerHTML = "Thể tích vật rắn không thấm nước: <b>V = V₂ − V₁</b> &nbsp;|&nbsp; Quy đổi: <b>1 mL = 1 cm³</b>";
+  } else {
+    document.getElementById("tabTemp").classList.add("active");
+    document.getElementById("panelTemp").classList.add("active");
+    document.getElementById("stageTitle").textContent = "Thí nghiệm 3: Nhiệt kế hai thang đo (°C ↔ °F)";
+    document.getElementById("stageTag").textContent = "KHTN 6 · Bài 7";
+    document.getElementById("formulaBar").innerHTML = "Công thức đổi: <b>t(°F) = 1,8 × t(°C) + 32</b> &nbsp;|&nbsp; 0 °C = 32 °F &nbsp;|&nbsp; 100 °C = 212 °F";
+  }
+  if (window.LabAudio) LabAudio.playClick();
+  updateAllUI();
+}
+
+// === TAB 1 FUNCTIONS ===
+function setRuler(type) {
+  rulerType = type;
+  document.getElementById("rulerFine").classList.toggle("active", type === "fine");
+  document.getElementById("rulerCoarse").classList.toggle("active", type === "coarse");
+  if (window.LabAudio) LabAudio.playSwitch();
+  updateLengthUI();
+}
+
+function randomPencil() {
+  pencilLen = Math.round((4.2 + Math.random() * 9.8) * 10) / 10;
+  document.getElementById("lenSlider").value = pencilLen;
+  if (window.LabAudio) LabAudio.playClick();
+  updateLengthUI();
+}
+
+function checkLengthReading() {
+  const step = rulerType === "fine" ? 0.1 : 0.5;
+  const readVal = Math.round(pencilLen / step) * step;
+  const box = document.getElementById("insightLength");
+  box.className = "insight-box";
+  if (rulerType === "fine") {
+    box.innerHTML = `<strong>✔ Chính xác!</strong> Với thước ĐCNN = <b>0,1 cm</b>, bút chì dài đúng <b>${fmt(readVal, 1)} cm</b> (chính xác từng milimét!).`;
+  } else {
+    box.innerHTML = `<strong>✔ Đã chốt theo ĐCNN 0,5 cm!</strong> Chiều dài thực là ${fmt(pencilLen, 1)} cm, vạch gần nhất trên thước là <b>${fmt(readVal, 1)} cm</b>. Thước có ĐCNN càng nhỏ thì đo càng chính xác!`;
+  }
+  if (window.LabAudio) LabAudio.playSuccess();
+}
+
+function updateLengthUI() {
+  const ghd = rulerType === "fine" ? 15 : 20;
+  const dcnn = rulerType === "fine" ? 0.1 : 0.5;
+  const readVal = Math.round(pencilLen / dcnn) * dcnn;
+  document.getElementById("rulerBadge").textContent = "ĐCNN: " + fmt(dcnn, 1) + " cm";
+  document.getElementById("lenSliderVal").textContent = fmt(pencilLen, 1) + " cm";
+  document.getElementById("mGhd").textContent = ghd + " cm";
+  document.getElementById("mDcnn").textContent = fmt(dcnn, 1) + " cm";
+  document.getElementById("mRealLen").textContent = fmt(pencilLen, 1) + " cm";
+  document.getElementById("mReadLen").textContent = fmt(readVal, 1) + " cm";
+}
+
+// === TAB 2 FUNCTIONS ===
+function selectObj(key) {
+  curObjKey = key;
+  ["objStone", "objIron", "objCopper"].forEach((id) => document.getElementById(id).classList.remove("active"));
+  document.getElementById(key === "stone" ? "objStone" : key === "iron" ? "objIron" : "objCopper").classList.add("active");
+  if (window.LabAudio) LabAudio.playClick();
+  resetVolume(true);
+}
+
+function resetVolume(silent) {
+  objState = "up";
+  objY = 72;
+  waterLevel = v1;
+  waveAmp = 0;
+  splashes = [];
+  bubbles = [];
+  document.getElementById("btnDropObj").textContent = "💧 THẢ VẬT VÀO BÌNH";
+  if (!silent && window.LabAudio) LabAudio.playClick();
+  updateVolumeUI();
+}
+
+function toggleSubmerge() {
+  if (objState === "up" || objState === "lifting") {
+    objState = "dropping";
+    document.getElementById("btnDropObj").textContent = "⬆️ NHẤC VẬT LÊN";
+    if (window.LabAudio) LabAudio.playSwitch();
+  } else {
+    objState = "lifting";
+    document.getElementById("btnDropObj").textContent = "💧 THẢ VẬT VÀO BÌNH";
+    if (window.LabAudio) LabAudio.playClick();
+  }
+}
+
+function updateVolumeUI() {
+  const obj = OBJECTS[curObjKey];
+  document.getElementById("objNameVal").textContent = obj.name;
+  document.getElementById("v1SliderVal").textContent = v1 + " mL";
+  document.getElementById("mV1").textContent = v1 + " mL";
+  if (objState === "down") {
+    const v2 = v1 + obj.vol;
+    document.getElementById("mV2").textContent = v2 + " mL";
+    document.getElementById("mVdiff").textContent = obj.vol + " mL";
+    document.getElementById("mVcm3").textContent = obj.vol + " cm³";
+    document.getElementById("insightVolume").innerHTML =
+      `<strong>✔ Đo xong ${obj.name}!</strong> Nước dâng từ <b>${v1} mL</b> lên <b>${v2} mL</b> → Thể tích vật: <b>V = ${v2} − ${v1} = ${obj.vol} mL = ${obj.vol} cm³</b>.`;
+  } else {
+    document.getElementById("mV2").textContent = Math.round(waterLevel) + " mL";
+    document.getElementById("mVdiff").textContent = "Chờ thả...";
+    document.getElementById("mVcm3").textContent = "—";
+    document.getElementById("insightVolume").innerHTML =
+      `<strong>Hướng dẫn:</strong> Bình chia độ có GHĐ = 100 mL, ĐCNN = 2 mL. Nhấn <b>THẢ VẬT VÀO BÌNH</b> để xem nước dâng lên và tính V = V₂ − V₁!`;
+  }
+}
+
+// === TAB 3 FUNCTIONS ===
+function setTempPreset(c) {
+  tempC = c;
+  document.getElementById("tcSlider").value = c;
+  if (window.LabAudio) LabAudio.playSuccess();
+  updateTempUI();
+}
+
+function updateTempUI() {
+  const tF = 1.8 * tempC + 32;
+  document.getElementById("tcSliderVal").textContent = tempC + " °C";
+  document.getElementById("mTc").textContent = tempC + " °C";
+  document.getElementById("mTf").textContent = fmt(tF, 1) + " °F";
+  const tcStr = tempC < 0 ? `(${tempC})` : `${tempC}`;
+  document.getElementById("mCalc").textContent = `t_F = 1,8 × ${tcStr} + 32 = ${fmt(tF, 1)} °F`;
+  const box = document.getElementById("insightTemp");
+  if (tempC < 0) {
+    box.className = "insight-box";
+    box.innerHTML = `<strong>❄️ Dưới 0 °C (${tempC} °C = ${fmt(tF, 1)} °F):</strong> Rất lạnh! Nước đóng băng hoàn toàn thành nước đá cứng.`;
+  } else if (tempC === 0) {
+    box.className = "insight-box";
+    box.innerHTML = `<strong>🧊 Mốc chuẩn 0 °C = 32 °F:</strong> Đây là nhiệt độ nước đá đang tan ở áp suất tiêu chuẩn!`;
+  } else if (tempC === 37) {
+    box.className = "insight-box";
+    box.innerHTML = `<strong>💚 Mốc thân nhiệt 37 °C = 98,6 °F:</strong> Nhiệt độ bình thường của cơ thể người khỏe mạnh.`;
+  } else if (tempC >= 38 && tempC <= 42) {
+    box.className = "insight-box amber";
+    box.innerHTML = `<strong>🤒 Cảnh báo sốt (${tempC} °C = ${fmt(tF, 1)} °F):</strong> Thân nhiệt cao hơn 37,5 °C là dấu hiệu cơ thể đang bị sốt!`;
+  } else if (tempC >= 100) {
+    box.className = "insight-box amber";
+    box.innerHTML = `<strong>♨️ Mốc nước sôi (${tempC} °C = ${fmt(tF, 1)} °F):</strong> Nước sôi sùng sục ở 100 °C (= 212 °F), bốc hơi rất mạnh!`;
+  } else {
+    box.className = "insight-box";
+    box.innerHTML = `<strong>🌡️ Nhiệt độ ${tempC} °C = ${fmt(tF, 1)} °F:</strong> Mỗi khi tăng thêm 1 °C thì trên thang Fahrenheit tăng thêm <b>1,8 °F</b>!`;
+  }
+}
+
+function updateAllUI() {
+  updateLengthUI();
+  updateVolumeUI();
+  updateTempUI();
+}
+
+// === CANVAS INTERACTION FOR PENCIL DRAG ===
+function getCanvasPos(evt) {
+  const r = canvas.getBoundingClientRect();
+  return {
+    x: (evt.clientX - r.left) * (canvas.width / r.width),
+    y: (evt.clientY - r.top) * (canvas.height / r.height)
+  };
+}
+canvas.addEventListener("pointerdown", (e) => {
+  if (curMode !== "length") return;
+  const p = getCanvasPos(e);
+  if (p.y > 140 && p.y < 280) {
+    draggingPencil = true;
+    updatePencilFromX(p.x);
+  }
+});
+canvas.addEventListener("pointermove", (e) => {
+  if (!draggingPencil || curMode !== "length") return;
+  updatePencilFromX(getCanvasPos(e).x);
+});
+window.addEventListener("pointerup", () => { draggingPencil = false; });
+
+function updatePencilFromX(px) {
+  const maxCm = rulerType === "fine" ? 15 : 20;
+  const x0 = 56, spanPx = 568;
+  const cm = ((px - x0) / spanPx) * maxCm;
+  pencilLen = Math.max(3.5, Math.min(14.5, Math.round(cm * 10) / 10));
+  document.getElementById("lenSlider").value = pencilLen;
+  updateLengthUI();
+}
+
+// === DRAW TAB 1: LENGTH ===
+function drawLength() {
+  const W = canvas.width, H = canvas.height;
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#fffbeb"); bg.addColorStop(1, "#f1f5f9");
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+  const maxCm = rulerType === "fine" ? 15 : 20;
+  const dcnn = rulerType === "fine" ? 0.1 : 0.5;
+  const x0 = 56, spanPx = 568;
+  const pxPerCm = spanPx / maxCm;
+  const tipX = x0 + pencilLen * pxPerCm;
+
+  // Top header pill
+  ctx.fillStyle = "#1b365d";
+  ctx.beginPath(); ctx.roundRect(18, 14, 345, 34, 8); ctx.fill();
+  ctx.fillStyle = "#ffffff"; ctx.font = "bold 13px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText(`Thước đo: GHĐ = ${maxCm} cm  |  ĐCNN = ${fmt(dcnn, 1)} cm`, 30, 36);
+
+  // Eye icon looking perpendicularly at tip
+  const eyeY = 92;
+  ctx.save();
+  ctx.translate(tipX, eyeY);
+  ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#0f766e"; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.ellipse(0, 0, 20, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#0f766e";
+  ctx.beginPath(); ctx.arc(0, 2, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#0f172a";
+  ctx.beginPath(); ctx.arc(0, 3, 2.8, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = "#0f766e"; ctx.font = "bold 11.5px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("Mắt nhìn vuông góc", Math.max(88, Math.min(470, tipX)), eyeY - 18);
+
+  // Vertical dashed guide at 0 and at tip
+  ctx.save();
+  ctx.setLineDash([5, 4]);
+  ctx.strokeStyle = "#15803d"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x0, 165); ctx.lineTo(x0, 272); ctx.stroke();
+  ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(tipX, eyeY + 14); ctx.lineTo(tipX, 272); ctx.stroke();
+  ctx.restore();
+
+  // "Vạch 0" badge
+  ctx.fillStyle = "#dcfce7"; ctx.strokeStyle = "#15803d"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.roundRect(x0 - 30, 134, 60, 22, 6); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#166534"; ctx.font = "bold 11.5px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("Vạch 0", x0, 149);
+
+  // Draw realistic Wooden Pencil (from x0 to tipX, y = 188..224)
+  const py = 186, ph = 34;
+  const eraserW = 24, ferruleW = 14, tipConeW = 34;
+  const bodyEnd = Math.max(x0 + eraserW + ferruleW + 10, tipX - tipConeW);
+
+  // Soft shadow
+  ctx.fillStyle = "rgba(15,23,42,0.12)";
+  ctx.beginPath(); ctx.roundRect(x0 + 3, py + ph + 4, tipX - x0, 7, 4); ctx.fill();
+
+  // Pink eraser
+  ctx.fillStyle = "#f472b6"; ctx.strokeStyle = "#be185d"; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.roundRect(x0, py, eraserW, ph, [8, 0, 0, 8]); ctx.fill(); ctx.stroke();
+  // Silver metal ferrule
+  ctx.fillStyle = "#cbd5e1"; ctx.strokeStyle = "#475569";
+  ctx.fillRect(x0 + eraserW, py, ferruleW, ph);
+  ctx.strokeRect(x0 + eraserW, py, ferruleW, ph);
+  // Yellow hexagonal wooden shaft (3 shaded bands)
+  const bodyStart = x0 + eraserW + ferruleW;
+  const bodyW = bodyEnd - bodyStart;
+  ctx.fillStyle = "#facc15"; ctx.fillRect(bodyStart, py, bodyW, ph / 3);
+  ctx.fillStyle = "#eab308"; ctx.fillRect(bodyStart, py + ph / 3, bodyW, ph / 3);
+  ctx.fillStyle = "#ca8a04"; ctx.fillRect(bodyStart, py + (2 * ph) / 3, bodyW, ph / 3);
+  ctx.strokeStyle = "#854d0e"; ctx.lineWidth = 1.6;
+  ctx.strokeRect(bodyStart, py, bodyW, ph);
+  // Pencil label text if wide enough
+  if (bodyW > 95) {
+    ctx.fillStyle = "#713f12"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText("HB · KHTN 6", bodyStart + bodyW / 2, py + ph / 2 + 4);
+  }
+  // Wood cone
+  ctx.fillStyle = "#fde68a"; ctx.strokeStyle = "#854d0e"; ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(bodyEnd, py); ctx.lineTo(tipX, py + ph / 2); ctx.lineTo(bodyEnd, py + ph);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  // Graphite tip
+  const leadX = tipX - 11;
+  ctx.fillStyle = "#1e293b";
+  ctx.beginPath();
+  ctx.moveTo(leadX, py + ph * 0.34); ctx.lineTo(tipX, py + ph / 2); ctx.lineTo(leadX, py + ph * 0.66);
+  ctx.closePath(); ctx.fill();
+
+  // Draw Ruler (y = 264..352)
+  const ry = 264, rh = 86;
+  const rGrad = ctx.createLinearGradient(0, ry, 0, ry + rh);
+  rGrad.addColorStop(0, "#ffffff"); rGrad.addColorStop(1, "#dbeafe");
+  ctx.fillStyle = rGrad; ctx.strokeStyle = "#1e40af"; ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.roundRect(x0 - 20, ry, spanPx + 40, rh, 8); ctx.fill(); ctx.stroke();
+
+  // Ruler ticks
+  const totalSteps = Math.round(maxCm / dcnn);
+  for (let i = 0; i <= totalSteps; i++) {
+    const val = i * dcnn;
+    const tx = x0 + val * pxPerCm;
+    const isCm = Math.abs(val - Math.round(val)) < 0.001;
+    const isHalf = Math.abs((val % 1) - 0.5) < 0.001;
+    const tickH = isCm ? 30 : isHalf ? 20 : 12;
+    ctx.strokeStyle = isCm ? "#0f172a" : "#475569";
+    ctx.lineWidth = isCm ? 2 : 1.2;
+    ctx.beginPath(); ctx.moveTo(tx, ry); ctx.lineTo(tx, ry + tickH); ctx.stroke();
+    if (isCm) {
+      ctx.fillStyle = "#0f172a"; ctx.font = "bold 12.5px Segoe UI"; ctx.textAlign = "center";
+      ctx.fillText(Math.round(val), tx, ry + 48);
+    }
+  }
+  ctx.fillStyle = "#1e40af"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "right";
+  ctx.fillText("đơn vị: cm", x0 + spanPx + 10, ry + 72);
+
+  // Highlight nearest tick reading on ruler
+  const readVal = Math.round(pencilLen / dcnn) * dcnn;
+  const readX = x0 + readVal * pxPerCm;
+  ctx.fillStyle = "#dc2626";
+  ctx.beginPath(); ctx.moveTo(readX, ry + 2); ctx.lineTo(readX - 6, ry - 8); ctx.lineTo(readX + 6, ry - 8); ctx.closePath(); ctx.fill();
+
+  // Magnifying glass inset (top-right corner: cx=582, cy=88, r=66)
+  const mx = 582, my = 88, mr = 64;
+  ctx.save();
+  ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.fillStyle = "#ffffff"; ctx.fill();
+  ctx.clip();
+  const zoom = 2.6;
+  const zPxPerCm = pxPerCm * zoom;
+  const centerCm = pencilLen;
+  const zRulerY = my + 12;
+  ctx.fillStyle = "#eff6ff"; ctx.fillRect(mx - mr, zRulerY, mr * 2, mr);
+  ctx.strokeStyle = "#1e40af"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(mx - mr, zRulerY); ctx.lineTo(mx + mr, zRulerY); ctx.stroke();
+
+  const minShow = Math.max(0, Math.floor((centerCm - 1.5) / dcnn) * dcnn);
+  const maxShow = Math.min(maxCm, Math.ceil((centerCm + 1.5) / dcnn) * dcnn);
+  for (let v = minShow; v <= maxShow + 0.001; v += dcnn) {
+    const zx = mx + (v - centerCm) * zPxPerCm;
+    const isCm = Math.abs(v - Math.round(v)) < 0.001;
+    const isHalf = Math.abs((v % 1) - 0.5) < 0.001;
+    const th = isCm ? 26 : isHalf ? 18 : 11;
+    ctx.strokeStyle = isCm ? "#0f172a" : "#475569";
+    ctx.lineWidth = isCm ? 2.2 : 1.3;
+    ctx.beginPath(); ctx.moveTo(zx, zRulerY); ctx.lineTo(zx, zRulerY + th); ctx.stroke();
+    if (isCm) {
+      ctx.fillStyle = "#0f172a"; ctx.font = "bold 13px Segoe UI"; ctx.textAlign = "center";
+      ctx.fillText(Math.round(v), zx, zRulerY + 42);
+    }
+  }
+  // Zoomed pencil tip & red crosshair
+  ctx.fillStyle = "#fde68a"; ctx.strokeStyle = "#854d0e"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(mx - 70, my - 26); ctx.lineTo(mx, my - 10); ctx.lineTo(mx - 70, my + 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#1e293b";
+  ctx.beginPath(); ctx.moveTo(mx - 22, my - 15); ctx.lineTo(mx, my - 10); ctx.lineTo(mx - 22, my - 5); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
+  ctx.beginPath(); ctx.moveTo(mx, my - mr); ctx.lineTo(mx, my + mr); ctx.stroke();
+  ctx.restore();
+
+  // Magnifier frame & label
+  ctx.strokeStyle = "#1b365d"; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = "#1b365d"; ctx.font = "bold 11.5px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("🔍 Kính lúp đọc vạch", mx, my + mr + 16);
+
+  // Bottom readout banner
+  ctx.fillStyle = "#0f766e";
+  ctx.beginPath(); ctx.roundRect(175, 366, 330, 32, 8); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.font = "bold 14px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText(`Kết quả đọc trên thước: l = ${fmt(readVal, 1)} cm`, 340, 387);
+}
+
+// === DRAW TAB 2: VOLUME ===
+function stepVolume(dt) {
+  const obj = OBJECTS[curObjKey];
+  const cylBot = 358, cylTop = 88, cylH = cylBot - cylTop;
+  const targetWater = (objState === "down") ? (v1 + obj.vol) : v1;
+  const surfaceY = cylBot - (waterLevel / 100) * cylH;
+
+  if (objState === "dropping") {
+    const prevY = objY;
+    objY += 320 * dt;
+    if (prevY < surfaceY && objY >= surfaceY) {
+      waveAmp = 9;
+      if (window.LabAudio) LabAudio.playSplash();
+      for (let i = 0; i < 12; i++) {
+        splashes.push({
+          x: 235 + (Math.random() - 0.5) * 44,
+          y: surfaceY,
+          vx: (Math.random() - 0.5) * 120,
+          vy: -70 - Math.random() * 110,
+          r: 2.5 + Math.random() * 3,
+          life: 1
+        });
+      }
+      for (let i = 0; i < 8; i++) {
+        bubbles.push({
+          x: 235 + (Math.random() - 0.5) * 40,
+          y: surfaceY + 25 + Math.random() * 50,
+          r: 2 + Math.random() * 3.5,
+          vy: -45 - Math.random() * 35
+        });
+      }
+    }
+    if (objY >= cylBot - 28) {
+      objY = cylBot - 28;
+      objState = "down";
+      if (window.LabAudio) LabAudio.playSuccess();
+      updateVolumeUI();
+    }
+  } else if (objState === "lifting") {
+    objY -= 320 * dt;
+    if (objY <= 72) {
+      objY = 72;
+      objState = "up";
+      updateVolumeUI();
+    }
+  }
+
+  // Smooth water rise when object enters
+  const submergedRatio = Math.max(0, Math.min(1, (objY - (surfaceY - 22)) / 50));
+  const desiredWater = v1 + obj.vol * (objState === "down" ? 1 : submergedRatio);
+  waterLevel += (desiredWater - waterLevel) * Math.min(1, dt * 8);
+  waveAmp *= Math.pow(0.18, dt);
+  wavePhase += dt * 11;
+
+  splashes.forEach((s) => { s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 360 * dt; s.life -= dt * 1.4; });
+  splashes = splashes.filter((s) => s.life > 0);
+  bubbles.forEach((b) => { b.y += b.vy * dt; b.x += Math.sin(animT * 6 + b.y) * 0.4; });
+  bubbles = bubbles.filter((b) => b.y > surfaceY + 4);
+}
+
+function drawVolume() {
+  const W = canvas.width, H = canvas.height;
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#eff6ff"); bg.addColorStop(1, "#e2e8f0");
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+  // Workbench table
+  ctx.fillStyle = "#cbd5e1"; ctx.fillRect(0, 368, W, 42);
+  ctx.strokeStyle = "#64748b"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0, 368); ctx.lineTo(W, 368); ctx.stroke();
+
+  const cylX = 165, cylW = 140, cylTop = 88, cylBot = 358, cylH = cylBot - cylTop;
+  const cx = cylX + cylW / 2;
+  const obj = OBJECTS[curObjKey];
+
+  // Cylinder base stand
+  ctx.fillStyle = "#94a3b8"; ctx.strokeStyle = "#334155"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(cylX - 24, cylBot, cylW + 48, 14, 5); ctx.fill(); ctx.stroke();
+
+  // Glass back
+  ctx.fillStyle = "rgba(255,255,255,0.75)";
+  ctx.fillRect(cylX, cylTop, cylW, cylH);
+
+  // Water fill with gentle sinusoidal meniscus
+  const surfY = cylBot - (waterLevel / 100) * cylH;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(cylX + 2, cylBot);
+  ctx.lineTo(cylX + 2, surfY);
+  for (let x = cylX + 2; x <= cylX + cylW - 2; x += 6) {
+    const t = (x - cylX) / cylW;
+    const wy = surfY + Math.sin(t * Math.PI * 3 + wavePhase) * waveAmp;
+    ctx.lineTo(x, wy);
+  }
+  ctx.lineTo(cylX + cylW - 2, cylBot);
+  ctx.closePath();
+  const wGrad = ctx.createLinearGradient(0, surfY, 0, cylBot);
+  wGrad.addColorStop(0, "rgba(56, 189, 248, 0.72)");
+  wGrad.addColorStop(1, "rgba(2, 132, 199, 0.85)");
+  ctx.fillStyle = wGrad; ctx.fill();
+  ctx.restore();
+
+  // Bubbles inside water
+  ctx.fillStyle = "rgba(255,255,255,0.75)";
+  bubbles.forEach((b) => { ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill(); });
+
+  // Hanging string & Object
+  ctx.strokeStyle = "#475569"; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(cx, 18); ctx.lineTo(cx, objY - 14); ctx.stroke();
+  // Top hook bar
+  ctx.fillStyle = "#334155"; ctx.fillRect(cx - 24, 14, 48, 7);
+
+  ctx.save();
+  ctx.translate(cx, objY);
+  ctx.fillStyle = obj.color; ctx.strokeStyle = obj.stroke; ctx.lineWidth = 2.2;
+  if (obj.shape === "stone") {
+    ctx.beginPath();
+    ctx.moveTo(-22, -4); ctx.lineTo(-14, -18); ctx.lineTo(10, -16);
+    ctx.lineTo(24, -2); ctx.lineTo(18, 16); ctx.lineTo(-12, 18); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+  } else if (obj.shape === "sphere") {
+    ctx.beginPath(); ctx.arc(0, 0, 21, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,0.35)";
+    ctx.beginPath(); ctx.arc(-6, -6, 6, 0, Math.PI * 2); ctx.fill();
+  } else {
+    ctx.beginPath(); ctx.roundRect(-22, -20, 44, 40, 4); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,0.22)"; ctx.fillRect(-18, -16, 16, 32);
+  }
+  ctx.restore();
+
+  // Water splashes
+  ctx.fillStyle = "#0284c7";
+  splashes.forEach((s) => {
+    ctx.globalAlpha = Math.max(0, s.life);
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+
+  // Glass outline & graduation ticks (0..100 mL, ĐCNN = 2 mL)
+  ctx.strokeStyle = "#1e3a8a"; ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(cylX - 6, cylTop); ctx.lineTo(cylX, cylTop + 8);
+  ctx.lineTo(cylX, cylBot); ctx.lineTo(cylX + cylW, cylBot);
+  ctx.lineTo(cylX + cylW, cylTop + 8); ctx.lineTo(cylX + cylW + 6, cylTop);
+  ctx.stroke();
+
+  for (let ml = 10; ml <= 100; ml += 2) {
+    const ty = cylBot - (ml / 100) * cylH;
+    const is10 = ml % 10 === 0;
+    ctx.strokeStyle = is10 ? "#0f172a" : "#475569";
+    ctx.lineWidth = is10 ? 2 : 1;
+    const tw = is10 ? 22 : 11;
+    ctx.beginPath(); ctx.moveTo(cylX + cylW - tw, ty); ctx.lineTo(cylX + cylW, ty); ctx.stroke();
+    if (is10) {
+      ctx.fillStyle = "#0f172a"; ctx.font = "bold 11.5px Segoe UI"; ctx.textAlign = "right";
+      ctx.fillText(ml, cylX + cylW - 26, ty + 4);
+    }
+  }
+  ctx.fillStyle = "#1e40af"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("mL", cylX + cylW - 14, cylTop - 6);
+  ctx.fillText("Bình chia độ (GHĐ 100 mL · ĐCNN 2 mL)", cx, 396);
+
+  // V1 & V2 Level callout arrows on the right
+  const yV1 = cylBot - (v1 / 100) * cylH;
+  const yV2 = cylBot - ((v1 + obj.vol) / 100) * cylH;
+
+  ctx.save();
+  ctx.setLineDash([5, 4]); ctx.strokeStyle = "#0284c7"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(cylX + cylW + 4, yV1); ctx.lineTo(395, yV1); ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = "#0369a1"; ctx.font = "bold 13px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText(`V₁ = ${v1} mL`, 400, yV1 + 5);
+
+  if (objState === "down" || waterLevel > v1 + 2) {
+    ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(cylX + cylW + 4, surfY); ctx.lineTo(395, surfY); ctx.stroke();
+    ctx.fillStyle = "#dc2626"; ctx.font = "bold 13.5px Segoe UI";
+    ctx.fillText(`V₂ = ${Math.round(waterLevel)} mL`, 400, surfY + 5);
+
+    // Vertical delta bracket between V1 and V2
+    const bx = 365;
+    ctx.strokeStyle = "#15803d"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(bx, yV1); ctx.lineTo(bx, surfY); ctx.stroke();
+    ctx.fillStyle = "#15803d";
+    ctx.beginPath(); ctx.moveTo(bx, surfY); ctx.lineTo(bx - 5, surfY + 9); ctx.lineTo(bx + 5, surfY + 9); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(bx, yV1); ctx.lineTo(bx - 5, yV1 - 9); ctx.lineTo(bx + 5, yV1 - 9); ctx.closePath(); ctx.fill();
+  }
+
+  // Right Info Card
+  ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#93c5fd"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(476, 56, 186, 260, 12); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#1b365d"; ctx.font = "bold 14px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("CÔNG THỨC ĐO V", 569, 84);
+  ctx.fillStyle = "#475569"; ctx.font = "12.5px Segoe UI";
+  ctx.fillText("Vật đang chọn:", 569, 114);
+  ctx.fillStyle = "#0f172a"; ctx.font = "bold 14.5px Segoe UI";
+  ctx.fillText(obj.name, 569, 136);
+  ctx.fillStyle = "#0369a1"; ctx.font = "bold 13.5px Segoe UI";
+  ctx.fillText(`Mực đầu V₁ = ${v1} mL`, 569, 174);
+  ctx.fillStyle = objState === "down" ? "#dc2626" : "#94a3b8";
+  ctx.fillText(objState === "down" ? `Mực sau V₂ = ${v1 + obj.vol} mL` : "Chưa thả vật...", 569, 202);
+
+  ctx.fillStyle = objState === "down" ? "#dcfce7" : "#f1f5f9";
+  ctx.strokeStyle = objState === "down" ? "#16a34a" : "#cbd5e1"; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.roundRect(492, 224, 154, 72, 9); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#166534"; ctx.font = "bold 12.5px Segoe UI";
+  ctx.fillText("V = V₂ − V₁", 569, 246);
+  ctx.font = "bold 19px Segoe UI";
+  ctx.fillText(objState === "down" ? `${obj.vol} cm³` : "? cm³", 569, 278);
+}
+
+// === DRAW TAB 3: TEMPERATURE ===
+function drawTemp() {
+  const W = canvas.width, H = canvas.height;
+  const tF = 1.8 * tempC + 32;
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  if (tempC <= 5) { bg.addColorStop(0, "#dbeafe"); bg.addColorStop(1, "#e0f2fe"); }
+  else if (tempC >= 70) { bg.addColorStop(0, "#ffedd5"); bg.addColorStop(1, "#fee2e2"); }
+  else { bg.addColorStop(0, "#f0fdf4"); bg.addColorStop(1, "#fefce8"); }
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+  // Dual-scale Thermometer (x center = 175)
+  const tx = 175, topY = 58, botY = 312, span = botY - topY;
+  // Backing board
+  ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(66, 22, 220, 366, 16); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = "#1e40af"; ctx.font = "bold 14px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("°C", tx - 52, 46);
+  ctx.fillStyle = "#b45309";
+  ctx.fillText("°F", tx + 52, 46);
+
+  // Glass stem
+  ctx.fillStyle = "#f1f5f9"; ctx.strokeStyle = "#64748b"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(tx - 11, topY - 12, 22, span + 24, 11); ctx.fill(); ctx.stroke();
+
+  // Liquid column height (-10°C .. 110°C)
+  const norm = (tempC - (-10)) / 120;
+  const liqY = botY - norm * span;
+  const liqColor = tempC <= 0 ? "#0284c7" : tempC >= 50 ? "#dc2626" : "#ef4444";
+  ctx.fillStyle = liqColor;
+  ctx.fillRect(tx - 6, liqY, 12, botY - liqY + 26);
+
+  // Bulb
+  ctx.beginPath(); ctx.arc(tx, 344, 24, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#64748b"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = "rgba(255,255,255,0.4)";
+  ctx.beginPath(); ctx.arc(tx - 7, 336, 7, 0, Math.PI * 2); ctx.fill();
+
+  // Scale ticks (-10 to 110 step 10°C)
+  for (let c = -10; c <= 110; c += 10) {
+    const ty = botY - ((c + 10) / 120) * span;
+    const fVal = Math.round(1.8 * c + 32);
+    const major = c === 0 || c === 100 || c === 50;
+    ctx.strokeStyle = major ? "#0f172a" : "#64748b";
+    ctx.lineWidth = major ? 2 : 1.2;
+    // Left °C tick
+    ctx.beginPath(); ctx.moveTo(tx - 26, ty); ctx.lineTo(tx - 12, ty); ctx.stroke();
+    ctx.fillStyle = c === 0 ? "#0284c7" : c === 100 ? "#dc2626" : "#1e293b";
+    ctx.font = major ? "bold 12px Segoe UI" : "11px Segoe UI";
+    ctx.textAlign = "right";
+    ctx.fillText(c + "°", tx - 30, ty + 4);
+    // Right °F tick
+    ctx.beginPath(); ctx.moveTo(tx + 12, ty); ctx.lineTo(tx + 26, ty); ctx.stroke();
+    ctx.fillStyle = c === 0 ? "#0284c7" : c === 100 ? "#dc2626" : "#92400e";
+    ctx.textAlign = "left";
+    ctx.fillText(fVal + "°", tx + 30, ty + 4);
+  }
+
+  // Horizontal live indicator line across thermometer
+  ctx.strokeStyle = "#0f766e"; ctx.lineWidth = 2.2; ctx.setLineDash([4, 3]);
+  ctx.beginPath(); ctx.moveTo(74, liqY); ctx.lineTo(280, liqY); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Right Scene & Big Conversion Card (x = 314..658)
+  ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(316, 22, 342, 366, 16); ctx.fill(); ctx.stroke();
+
+  // Digital dual display at top
+  ctx.fillStyle = "#eff6ff"; ctx.strokeStyle = "#93c5fd"; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.roundRect(336, 40, 144, 78, 10); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#1e40af"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("THANG CELSIUS", 408, 60);
+  ctx.font = "bold 28px Segoe UI";
+  ctx.fillText(`${tempC} °C`, 408, 98);
+
+  ctx.fillStyle = "#fffbeb"; ctx.strokeStyle = "#fcd34d";
+  ctx.beginPath(); ctx.roundRect(496, 40, 144, 78, 10); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#b45309"; ctx.font = "bold 12px Segoe UI";
+  ctx.fillText("THANG FAHRENHEIT", 568, 60);
+  ctx.font = "bold 26px Segoe UI";
+  ctx.fillText(`${fmt(tF, 1)} °F`, 568, 98);
+
+  // Conversion arrow badge
+  ctx.fillStyle = "#0f766e";
+  ctx.beginPath(); ctx.roundRect(336, 130, 304, 34, 8); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.font = "bold 13.5px Segoe UI"; ctx.textAlign = "center";
+  const cDisp = tempC < 0 ? `(${tempC})` : `${tempC}`;
+  ctx.fillText(`t_F = 1,8 × ${cDisp} + 32 = ${fmt(tF, 1)} °F`, 488, 152);
+
+  // Visual Scene Illustration (x = 336..640, y = 180..366)
+  ctx.save();
+  ctx.beginPath(); ctx.roundRect(336, 178, 304, 192, 12); ctx.clip();
+  let sceneLabel = "";
+  if (tempC <= 0) {
+    ctx.fillStyle = "#0ea5e9"; ctx.fillRect(336, 178, 304, 192);
+    // Ice cube + falling snow
+    ctx.fillStyle = "#e0f2fe"; ctx.strokeStyle = "#0284c7"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect(442, 232, 92, 82, 12); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    for (let i = 0; i < 16; i++) {
+      const sx = 346 + ((i * 53 + animT * 22) % 288);
+      const sy = 186 + ((i * 37 + animT * 38) % 160);
+      ctx.beginPath(); ctx.arc(sx, sy, 3.2, 0, Math.PI * 2); ctx.fill();
+    }
+    sceneLabel = tempC === 0 ? "🧊 Nước đá đang tan (0 °C = 32 °F)" : "❄️ Băng giá lạnh buốt (< 0 °C)";
+  } else if (tempC < 35) {
+    ctx.fillStyle = "#bae6fd"; ctx.fillRect(336, 178, 304, 192);
+    ctx.fillStyle = "#86efac"; ctx.fillRect(336, 308, 304, 62);
+    // Sun & fluffy cloud
+    ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.arc(580, 224, 24, 0, Math.PI * 2); ctx.fill();
+    const cxCloud = 415 + Math.sin(animT * 0.9) * 14;
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath(); ctx.arc(cxCloud, 232, 20, 0, Math.PI * 2); ctx.arc(cxCloud + 22, 226, 24, 0, Math.PI * 2); ctx.arc(cxCloud + 46, 234, 18, 0, Math.PI * 2); ctx.fill();
+    sceneLabel = tempC <= 18 ? "🌬️ Thời tiết se lạnh" : "🌤️ Nhiệt độ phòng mát mẻ dễ chịu";
+  } else if (tempC <= 45) {
+    ctx.fillStyle = tempC >= 38 ? "#fee2e2" : "#dcfce7"; ctx.fillRect(336, 178, 304, 192);
+    // Stylized smiling or feverish face icon
+    ctx.fillStyle = tempC >= 38 ? "#fca5a5" : "#fde68a";
+    ctx.strokeStyle = tempC >= 38 ? "#dc2626" : "#b45309"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(488, 260, 44, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#1e293b";
+    ctx.beginPath(); ctx.arc(473, 250, 4.5, 0, Math.PI * 2); ctx.arc(503, 250, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    if (tempC >= 38) ctx.arc(488, 286, 14, Math.PI * 1.15, Math.PI * 1.85);
+    else ctx.arc(488, 266, 16, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+    sceneLabel = tempC === 37 ? "💚 Thân nhiệt người khỏe mạnh (37 °C)" : tempC >= 38 ? "🤒 Cơ thể đang sốt cao!" : "☀️ Trời nắng nóng";
+  } else {
+    ctx.fillStyle = "#fef3c7"; ctx.fillRect(336, 178, 304, 192);
+    // Pot of hot / boiling water
+    ctx.fillStyle = "#475569"; ctx.beginPath(); ctx.roundRect(422, 262, 132, 74, 10); ctx.fill();
+    ctx.fillStyle = "#38bdf8"; ctx.fillRect(430, 272, 116, 56);
+    // Rising steam / boiling bubbles
+    const intensity = Math.min(1, (tempC - 45) / 55);
+    ctx.strokeStyle = "rgba(100,116,139,0.6)"; ctx.lineWidth = 3;
+    for (let i = 0; i < 4; i++) {
+      const sx = 446 + i * 28;
+      const offset = (animT * (30 + 60 * intensity) + i * 19) % 52;
+      ctx.beginPath();
+      ctx.moveTo(sx, 260 - offset);
+      ctx.quadraticCurveTo(sx + 8, 246 - offset, sx, 232 - offset);
+      ctx.stroke();
+    }
+    if (tempC >= 95) {
+      ctx.fillStyle = "#ffffff";
+      for (let i = 0; i < 9; i++) {
+        const bx = 440 + ((i * 29) % 96);
+        const by = 324 - ((animT * 75 + i * 23) % 48);
+        ctx.beginPath(); ctx.arc(bx, by, 4.5, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    sceneLabel = tempC >= 100 ? "♨️ Nước đang sôi (100 °C = 212 °F)" : "☕ Nước nóng bốc hơi mạnh";
+  }
+  ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+  ctx.fillRect(336, 338, 304, 32);
+  ctx.fillStyle = "#ffffff"; ctx.font = "bold 12.5px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText(sceneLabel, 488, 359);
+  ctx.restore();
+}
+
+// === ANIMATION LOOP ===
+let lastTime = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  animT += dt;
+  if (curMode === "length") drawLength();
+  else if (curMode === "volume") { stepVolume(dt); drawVolume(); }
+  else drawTemp();
+  requestAnimationFrame(loop);
+}
+
+// === INPUT BINDINGS ===
+document.getElementById("lenSlider").oninput = (e) => {
+  pencilLen = Number(e.target.value);
+  updateLengthUI();
+};
+document.getElementById("v1Slider").oninput = (e) => {
+  v1 = Number(e.target.value);
+  resetVolume(true);
+};
+document.getElementById("tcSlider").oninput = (e) => {
+  tempC = Number(e.target.value);
+  updateTempUI();
+};
+
+renderLabFooterNav("khtn6-01");
+updateAllUI();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

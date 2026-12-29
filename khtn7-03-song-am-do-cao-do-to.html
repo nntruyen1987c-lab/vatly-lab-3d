@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sóng âm: Độ cao, Độ to &amp; Chuông trong chân không — KHTN 7</title>
+<link rel="stylesheet" href="lab-core.css">
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 7</span>
+    <div class="lab-title-block">
+      <h1>🔊 Sóng âm: Độ cao (f), Độ to (A) &amp; Chuông trong chân không</h1>
+      <p>KHTN 7 · Bài 12–13 (KNTT) — Phát âm thanh thật theo tần số (Hz), biên độ dao động và thí nghiệm hút chân không</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span id="stageTitle">Loa rung &amp; Dao động kí sóng âm trực tiếp</span>
+      <span class="sgk-tag">Phát âm thật · Web Audio</span>
+    </h2>
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tabWave" onclick="setMode('wave')">1. Độ cao (f) &amp; Độ to (A)</button>
+      <button class="mode-tab" id="tabVac" onclick="setMode('vacuum')">2. Chuông điện trong chân không</button>
+    </div>
+    <div class="canvas-stage">
+      <canvas id="soundCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar" id="formulaBar">
+      Tần số f (Hz) càng lớn → âm càng bổng (cao) &nbsp;&nbsp;|&nbsp;&nbsp; Biên độ A càng lớn → âm càng to!
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span>Bảng điều khiển âm thanh</span><span class="sgk-tag" id="ctrlTag">2 thanh trượt</span></h2>
+
+    <!-- MODE 1 CONTROLS -->
+    <div id="ctrlWave">
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Tần số dao động (f)</span><span class="ctrl-val" id="fVal">440 Hz · Âm trung</span></div>
+        <input type="range" id="fSlider" min="150" max="1200" step="10" value="440">
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Biên độ dao động (A)</span><span class="ctrl-val" id="aVal">55% · Vừa phải</span></div>
+        <input type="range" id="aSlider" min="10" max="100" step="5" value="55">
+      </div>
+
+      <div class="btn-row">
+        <button class="lab-btn primary" id="btnTone" onclick="toggleTone()">▶ PHÁT ÂM THANH</button>
+        <button class="lab-btn ghost" onclick="resetWave()">↺ Đặt lại</button>
+      </div>
+    </div>
+
+    <!-- MODE 2 CONTROLS -->
+    <div id="ctrlVac" style="display:none;">
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Lượng không khí trong bình</span><span class="ctrl-val" id="airVal">100% (Đầy khí)</span></div>
+        <input type="range" id="airSlider" min="0" max="100" step="5" value="100">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:#64748b;margin-top:3px;">
+          <span>0% (Chân không)</span>
+          <span>50% (Khí loãng)</span>
+          <span>100% (Đầy không khí)</span>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="lab-btn primary" id="btnBell" onclick="toggleBell()">🔔 BẬT CHUÔNG ĐIỆN</button>
+        <button class="lab-btn accent" onclick="pumpVacuum()">💨 Hút về 0%</button>
+      </div>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-box highlight"><div class="metric-lbl" id="m1Lbl">Tần số (f)</div><div class="metric-num" id="m1Val">440 Hz</div></div>
+      <div class="metric-box warn"><div class="metric-lbl" id="m2Lbl">Biên độ (A)</div><div class="metric-num" id="m2Val">55%</div></div>
+      <div class="metric-box good"><div class="metric-lbl" id="m3Lbl">Độ cao cảm nhận</div><div class="metric-num" id="m3Val">Âm trung</div></div>
+      <div class="metric-box"><div class="metric-lbl" id="m4Lbl">Trạng thái loa</div><div class="metric-num" id="m4Val">Đang tắt</div></div>
+    </div>
+
+    <div class="insight-box" id="insightBox">
+      <strong>Thử nghe ngay:</strong> Bấm <b>▶ PHÁT ÂM THANH</b> rồi kéo thanh <b>Tần số f</b> (150–1200 Hz) để nghe âm trầm – bổng, và kéo <b>Biên độ A</b> để nghe âm nhỏ – to!
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const canvas = document.getElementById("soundCanvas");
+const ctx = canvas.getContext("2d");
+
+const fSlider = document.getElementById("fSlider");
+const aSlider = document.getElementById("aSlider");
+const airSlider = document.getElementById("airSlider");
+
+let mode = "wave"; // wave | vacuum
+let toneOn = false;
+let bellOn = false;
+let animT = 0;
+let lastTs = 0;
+let rafId = null;
+
+// Air molecules inside bell jar (deterministic positions)
+const molecules = [];
+for (let i = 0; i < 80; i++) {
+  const ang = (i * 2.39996) % (Math.PI * 2);
+  const rad = Math.sqrt((i + 0.5) / 80);
+  molecules.push({
+    x: 270 + Math.cos(ang) * rad * 102,
+    y: 195 + Math.sin(ang) * rad * 112,
+    vx: (Math.random() - 0.5) * 46,
+    vy: (Math.random() - 0.5) * 46
+  });
+}
+
+function stopAllSound() {
+  toneOn = false;
+  bellOn = false;
+  if (window.LabAudio) LabAudio.stopTone();
+  updatePlayButtons();
+  updateMetrics();
+}
+
+function setMode(m) {
+  stopAllSound();
+  mode = m;
+  document.getElementById("tabWave").classList.toggle("active", m === "wave");
+  document.getElementById("tabVac").classList.toggle("active", m === "vacuum");
+  document.getElementById("ctrlWave").style.display = m === "wave" ? "" : "none";
+  document.getElementById("ctrlVac").style.display = m === "vacuum" ? "" : "none";
+  document.getElementById("stageTitle").textContent =
+    m === "wave" ? "Loa rung & Dao động kí sóng âm trực tiếp" : "Thí nghiệm chuông điện trong bình hút chân không";
+  document.getElementById("ctrlTag").textContent = m === "wave" ? "2 thanh trượt" : "Bơm hút chân không";
+  document.getElementById("formulaBar").innerHTML =
+    m === "wave"
+      ? "Tần số f (Hz) càng lớn → âm càng bổng (cao) &nbsp;&nbsp;|&nbsp;&nbsp; Biên độ A càng lớn → âm càng to!"
+      : "Sóng âm truyền được trong chất rắn, lỏng, khí &nbsp;&nbsp;|&nbsp;&nbsp; <b>Sóng âm KHÔNG truyền được trong chân không!</b>";
+  if (window.LabAudio) LabAudio.playClick();
+  updateLabels();
+  updateMetrics();
+  updateInsight();
+}
+
+function getPitchLabel(f) {
+  if (f < 300) return "Âm trầm (thấp)";
+  if (f <= 700) return "Âm trung";
+  return "Âm bổng (cao)";
+}
+
+function getLoudLabel(a) {
+  if (a < 35) return "Nhỏ (êm)";
+  if (a <= 70) return "Vừa phải";
+  return "Rất to";
+}
+
+function updateLabels() {
+  const f = Number(fSlider.value);
+  const a = Number(aSlider.value);
+  const air = Number(airSlider.value);
+  document.getElementById("fVal").textContent = f + " Hz · " + getPitchLabel(f);
+  document.getElementById("aVal").textContent = a + "% · " + getLoudLabel(a);
+  document.getElementById("airVal").textContent =
+    air === 0 ? "0% (Chân không!)" : air < 40 ? air + "% (Khí rất loãng)" : air + "% (Có không khí)";
+}
+
+function updatePlayButtons() {
+  const bTone = document.getElementById("btnTone");
+  bTone.textContent = toneOn ? "⏹ DỪNG ÂM THANH" : "▶ PHÁT ÂM THANH";
+  bTone.className = toneOn ? "lab-btn danger" : "lab-btn primary";
+
+  const bBell = document.getElementById("btnBell");
+  bBell.textContent = bellOn ? "⏹ TẮT CHUÔNG ĐIỆN" : "🔔 BẬT CHUÔNG ĐIỆN";
+  bBell.className = bellOn ? "lab-btn danger" : "lab-btn primary";
+}
+
+function toggleTone() {
+  if (toneOn) {
+    stopAllSound();
+  } else {
+    toneOn = true;
+    const f = Number(fSlider.value);
+    const amp = (Number(aSlider.value) / 100) * 0.26;
+    if (window.LabAudio) LabAudio.startTone(f, amp, "sine");
+    updatePlayButtons();
+    updateMetrics();
+    updateInsight();
+  }
+}
+
+function resetWave() {
+  stopAllSound();
+  fSlider.value = 440;
+  aSlider.value = 55;
+  updateLabels();
+  updateMetrics();
+  updateInsight();
+}
+
+function toggleBell() {
+  if (bellOn) {
+    stopAllSound();
+  } else {
+    bellOn = true;
+    const air = Number(airSlider.value);
+    const amp = (air / 100) * 0.22;
+    if (window.LabAudio) LabAudio.startTone(780, amp, "triangle");
+    updatePlayButtons();
+    updateMetrics();
+    updateInsight();
+  }
+}
+
+function pumpVacuum() {
+  airSlider.value = 0;
+  updateLabels();
+  syncBellAudio();
+  updateMetrics();
+  updateInsight();
+}
+
+function syncWaveAudio() {
+  if (!toneOn || !window.LabAudio) return;
+  const f = Number(fSlider.value);
+  const amp = (Number(aSlider.value) / 100) * 0.26;
+  LabAudio.updateTone(f, amp);
+}
+
+function syncBellAudio() {
+  if (!bellOn || !window.LabAudio) return;
+  const air = Number(airSlider.value);
+  const baseAmp = (air / 100) * 0.22;
+  // Gentle realistic bell trill modulation
+  const trill = Math.sin(animT * 52) > 0 ? 840 : 760;
+  const amp = air === 0 ? 0 : baseAmp * (0.78 + 0.22 * Math.abs(Math.sin(animT * 26)));
+  LabAudio.updateTone(trill, amp);
+}
+
+function updateMetrics() {
+  if (mode === "wave") {
+    const f = Number(fSlider.value);
+    const a = Number(aSlider.value);
+    document.getElementById("m1Lbl").textContent = "Tần số (f)";
+    document.getElementById("m1Val").textContent = f + " Hz";
+    document.getElementById("m2Lbl").textContent = "Biên độ (A)";
+    document.getElementById("m2Val").textContent = a + "%";
+    document.getElementById("m3Lbl").textContent = "Độ cao cảm nhận";
+    document.getElementById("m3Val").textContent = getPitchLabel(f);
+    document.getElementById("m4Lbl").textContent = "Trạng thái loa";
+    document.getElementById("m4Val").textContent = toneOn ? "🔊 Đang phát" : "Đang tắt";
+  } else {
+    const air = Number(airSlider.value);
+    const db = bellOn && air > 0 ? Math.round(20 + (air / 100) * 58) : 0;
+    document.getElementById("m1Lbl").textContent = "Không khí trong bình";
+    document.getElementById("m1Val").textContent = air + "%";
+    document.getElementById("m2Lbl").textContent = "Búa chuông điện";
+    document.getElementById("m2Val").textContent = bellOn ? "Đang rung gõ!" : "Đứng yên";
+    document.getElementById("m3Lbl").textContent = "Độ to nghe thấy";
+    document.getElementById("m3Val").textContent = air === 0 && bellOn ? "0 dB (Tắt hẳn)" : db + " dB";
+    document.getElementById("m4Lbl").textContent = "Môi trường";
+    document.getElementById("m4Val").textContent = air === 0 ? "Chân không" : "Có không khí";
+  }
+}
+
+function updateInsight() {
+  const box = document.getElementById("insightBox");
+  if (mode === "wave") {
+    const f = Number(fSlider.value);
+    const a = Number(aSlider.value);
+    box.className = "insight-box";
+    box.innerHTML = `<strong>Quan sát dao động kí:</strong> Khi tăng <b>f = ${f} Hz</b>, số đỉnh sóng dày đặc hơn → <b>${getPitchLabel(f)}</b>. Khi tăng <b>A = ${a}%</b>, đỉnh sóng cao hơn → loa rung mạnh hơn và âm <b>${getLoudLabel(a).toLowerCase()}</b>.`;
+  } else {
+    const air = Number(airSlider.value);
+    if (air === 0 && bellOn) {
+      box.className = "insight-box amber";
+      box.innerHTML = "<strong>✔ ĐÃ HÚT CHÂN KHÔNG (0%):</strong> Hãy nhìn kỹ — búa chuông vẫn rung gõ liên tục vào chuông đồng, nhưng <b>không còn hạt không khí nào để truyền dao động</b> nên tai ta KHÔNG nghe thấy tiếng chuông!";
+    } else if (bellOn) {
+      box.className = "insight-box";
+      box.innerHTML = `<strong>Chuông đang kêu (${air}% không khí):</strong> Hãy kéo thanh lượng không khí từ từ về <b>0%</b> để nghe tiếng chuông nhỏ dần rồi tắt hẳn!`;
+    } else {
+      box.className = "insight-box";
+      box.innerHTML = "<strong>Thí nghiệm chân không:</strong> Nhấn <b>🔔 BẬT CHUÔNG ĐIỆN</b>, sau đó kéo thanh <i>Lượng không khí</i> xuống 0% để tự mình kiểm chứng sóng âm không truyền qua chân không!";
+    }
+  }
+}
+
+function drawWaveMode() {
+  const W = canvas.width, H = canvas.height;
+  const f = Number(fSlider.value);
+  const aPct = Number(aSlider.value);
+  const aNorm = aPct / 100;
+
+  ctx.fillStyle = "#f8fafc";
+  ctx.fillRect(0, 0, W, H);
+
+  // Top status bar
+  ctx.fillStyle = toneOn ? "#dcfce7" : "#eff6ff";
+  ctx.strokeStyle = toneOn ? "#16a34a" : "#93c5fd";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(16, 12, W - 32, 30, 8);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = toneOn ? "#166534" : "#1e3a8a";
+  ctx.font = "bold 12.5px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText(
+    toneOn
+      ? "🔊 ĐANG PHÁT ÂM THẬT: f = " + f + " Hz (" + getPitchLabel(f) + ")  •  Biên độ A = " + aPct + "%"
+      : "Nhấn nút ▶ PHÁT ÂM THANH bên phải để nghe trực tiếp sóng âm từ loa",
+    W / 2,
+    31
+  );
+
+  // ===== LEFT: VIBRATING LOUDSPEAKER (x = 16..226) =====
+  const spX = 86, spY = 225;
+  const vibRate = 10 + (f / 1200) * 35;
+  const vibOffset = toneOn ? Math.sin(animT * vibRate) * (2 + aNorm * 9) : 0;
+
+  // Sound wave arcs coming out of speaker
+  if (toneOn) {
+    const waveSpacing = 44 - ((f - 150) / 1050) * 24; // higher freq = tighter waves
+    const speed = 78;
+    for (let k = 0; k < 6; k++) {
+      const r = ((animT * speed + k * waveSpacing) % 130) + 18;
+      const alpha = (1 - (r - 18) / 130) * (0.25 + 0.7 * aNorm);
+      ctx.strokeStyle = "rgba(37, 99, 235, " + alpha.toFixed(2) + ")";
+      ctx.lineWidth = 1.5 + aNorm * 2.5;
+      ctx.beginPath();
+      ctx.arc(spX + 32, spY, r, -0.68, 0.68);
+      ctx.stroke();
+    }
+  }
+
+  // Speaker box
+  ctx.fillStyle = "#1e293b";
+  ctx.strokeStyle = "#0f172a";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(22, spY - 64, 62, 128, 10);
+  ctx.fill();
+  ctx.stroke();
+
+  // Speaker cone (vibrates horizontally with vibOffset!)
+  ctx.fillStyle = "#475569";
+  ctx.beginPath();
+  ctx.moveTo(84, spY - 26);
+  ctx.lineTo(116 + vibOffset, spY - 68);
+  ctx.lineTo(116 + vibOffset, spY + 68);
+  ctx.lineTo(84, spY + 26);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Center dome
+  ctx.fillStyle = "#38bdf8";
+  ctx.beginPath();
+  ctx.ellipse(98 + vibOffset * 0.7, spY, 10, 22, 0, -Math.PI / 2, Math.PI / 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#1b365d";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText("Loa phát âm", 76, 336);
+  ctx.fillStyle = "#475569";
+  ctx.font = "11px Segoe UI";
+  ctx.fillText(toneOn ? "Màng loa rung " + f + " lần/s" : "Đang đứng yên", 76, 353);
+
+  // ===== RIGHT: OSCILLOSCOPE SCREEN (x = 240..664, y = 58..374) =====
+  const oX = 244, oY = 58, oW = 420, oH = 316;
+  ctx.fillStyle = "#0f172a";
+  ctx.strokeStyle = "#334155";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(oX, oY, oW, oH, 12);
+  ctx.fill();
+  ctx.stroke();
+
+  // Grid
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.14)";
+  ctx.lineWidth = 1;
+  for (let gx = oX + 35; gx < oX + oW; gx += 35) {
+    ctx.beginPath(); ctx.moveTo(gx, oY + 28); ctx.lineTo(gx, oY + oH - 22); ctx.stroke();
+  }
+  for (let gy = oY + 48; gy < oY + oH - 20; gy += 34) {
+    ctx.beginPath(); ctx.moveTo(oX + 14, gy); ctx.lineTo(oX + oW - 14, gy); ctx.stroke();
+  }
+
+  // Center equilibrium line
+  const midY = oY + oH / 2 + 6;
+  ctx.strokeStyle = "rgba(148, 163, 184, 0.55)";
+  ctx.lineWidth = 1.4;
+  ctx.setLineDash([6, 4]);
+  ctx.beginPath();
+  ctx.moveTo(oX + 16, midY);
+  ctx.lineTo(oX + oW - 16, midY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Scope header
+  ctx.fillStyle = "#7dd3fc";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillText("DAO ĐỘNG KÍ — SÓNG ÂM HÌNH SIN", oX + 14, oY + 21);
+  ctx.fillStyle = "#fde047";
+  ctx.textAlign = "right";
+  ctx.fillText("f = " + f + " Hz  |  A = " + aPct + "%", oX + oW - 14, oY + 21);
+
+  // Sine wave curve
+  const cycles = 1.5 + ((f - 150) / 1050) * 9.5; // 1.5 cycles at 150 Hz -> 11 cycles at 1200 Hz
+  const maxPxAmp = 104 * aNorm;
+  const phaseShift = toneOn ? animT * (4 + (f / 400) * 3) : 0;
+
+  ctx.strokeStyle = toneOn ? "#22d3ee" : "#64748b";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  const plotL = oX + 20, plotR = oX + oW - 20, plotW = plotR - plotL;
+  for (let px = 0; px <= plotW; px += 2) {
+    const u = px / plotW;
+    const y = midY - Math.sin(u * cycles * Math.PI * 2 - phaseShift) * maxPxAmp;
+    if (px === 0) ctx.moveTo(plotL + px, y);
+    else ctx.lineTo(plotL + px, y);
+  }
+  ctx.stroke();
+
+  // Amplitude bracket annotation (left side of scope, clear)
+  const ampArrowX = oX + 32;
+  ctx.strokeStyle = "#facc15";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(ampArrowX, midY);
+  ctx.lineTo(ampArrowX, midY - maxPxAmp);
+  ctx.moveTo(ampArrowX - 5, midY - maxPxAmp);
+  ctx.lineTo(ampArrowX + 5, midY - maxPxAmp);
+  ctx.stroke();
+  ctx.fillStyle = "#fde047";
+  ctx.font = "bold 11.5px Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillText("Biên độ A", ampArrowX + 7, midY - maxPxAmp / 2 + 4);
+
+  // Bottom scope axis hint
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "11px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText("Trục thời gian t  →  (Sóng càng dày: tần số f càng lớn, âm càng cao)", oX + oW / 2, oY + oH - 8);
+}
+
+function drawVacuumMode() {
+  const W = canvas.width, H = canvas.height;
+  const air = Number(airSlider.value);
+  const airNorm = air / 100;
+
+  // Backdrop
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#0f172a");
+  bg.addColorStop(1, "#1e293b");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Top status
+  ctx.fillStyle = air === 0 && bellOn ? "rgba(245, 158, 11, 0.22)" : "rgba(56, 189, 248, 0.16)";
+  ctx.strokeStyle = air === 0 && bellOn ? "#f59e0b" : "#38bdf8";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(16, 12, W - 32, 30, 8);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = air === 0 && bellOn ? "#fde047" : "#e0f2fe";
+  ctx.font = "bold 12.5px Segoe UI";
+  ctx.textAlign = "center";
+  const topTxt = !bellOn
+    ? "Nhấn 🔔 BẬT CHUÔNG ĐIỆN rồi kéo thanh hút hết không khí về 0%!"
+    : air === 0
+    ? "🔇 CHÂN KHÔNG (0% KHÍ): Búa vẫn gõ liên tục nhưng KHÔNG NGHE THẤY TIẾNG!"
+    : "🔔 Đang phát chuông (" + air + "% không khí) — Kéo về 0% để nghe tiếng nhỏ dần!";
+  ctx.fillText(topTxt, W / 2, 31);
+
+  const jarCX = 270, jarTop = 76, jarBot = 330, jarR = 108;
+
+  // Rubber vacuum base plate
+  ctx.fillStyle = "#334155";
+  ctx.strokeStyle = "#64748b";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(jarCX - 138, jarBot, 276, 28, 8);
+  ctx.fill();
+  ctx.stroke();
+
+  // Vacuum pump tube going left
+  ctx.strokeStyle = "#94a3b8";
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.moveTo(jarCX - 138, jarBot + 14);
+  ctx.lineTo(54, jarBot + 14);
+  ctx.lineTo(54, 286);
+  ctx.stroke();
+
+  // Pump unit on left
+  ctx.fillStyle = "#475569";
+  ctx.strokeStyle = "#94a3b8";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(22, 232, 66, 62, 8);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 11px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText("Bơm hút", 55, 258);
+  ctx.fillText("chân không", 55, 274);
+
+  // Glass bell jar dome (apex at y = 76 + 92 - 108 = 60)
+  ctx.fillStyle = "rgba(186, 230, 253, " + (0.04 + 0.1 * airNorm).toFixed(2) + ")";
+  ctx.strokeStyle = "#7dd3fc";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(jarCX - jarR, jarBot);
+  ctx.lineTo(jarCX - jarR, jarTop + 92);
+  ctx.arc(jarCX, jarTop + 92, jarR, Math.PI, 0, false);
+  ctx.lineTo(jarCX + jarR, jarBot);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Air molecules inside jar (count strictly proportional to air%)
+  const visibleMols = Math.round((air / 100) * molecules.length);
+  ctx.fillStyle = "#7dd3fc";
+  for (let i = 0; i < visibleMols; i++) {
+    const m = molecules[i];
+    ctx.beginPath();
+    ctx.arc(m.x, m.y, 2.7, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Hanging wire from apex of jar dome (y = 60)
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(jarCX, 60);
+  ctx.lineTo(jarCX, 148);
+  ctx.stroke();
+
+  // Sound wave rings inside & outside jar (opacity = airNorm!)
+  if (bellOn && air > 0) {
+    for (let k = 0; k < 4; k++) {
+      const r = ((animT * 95 + k * 42) % 165) + 26;
+      const alpha = (1 - (r - 26) / 165) * airNorm * 0.85;
+      ctx.strokeStyle = "rgba(250, 204, 21, " + alpha.toFixed(2) + ")";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(jarCX, 210, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  // Electric bell body
+  // Mounting plate
+  ctx.fillStyle = "#475569";
+  ctx.fillRect(jarCX - 38, 148, 76, 20);
+  // Brass gong dome
+  const gongShake = bellOn ? Math.sin(animT * 65) * 1.5 : 0;
+  ctx.fillStyle = "#f59e0b";
+  ctx.strokeStyle = "#fef08a";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(jarCX + gongShake, 215, 42, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#78350f";
+  ctx.beginPath();
+  ctx.arc(jarCX + gongShake, 215, 7, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Hammer arm (keeps vibrating even at 0% vacuum!)
+  const hammerSwing = bellOn ? Math.sin(animT * 52) * 13 : -14;
+  ctx.strokeStyle = "#e2e8f0";
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.moveTo(jarCX + 26, 162);
+  ctx.lineTo(jarCX + 56 + hammerSwing * 0.6, 212);
+  ctx.stroke();
+  ctx.fillStyle = "#ef4444";
+  ctx.beginPath();
+  ctx.arc(jarCX + 56 + hammerSwing * 0.6, 212, 8, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Label under jar
+  ctx.fillStyle = "#cbd5e1";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText(
+    air === 0 ? "Bình thủy tinh — CHÂN KHÔNG (0 hạt khí)" : "Bình thủy tinh — Còn " + air + "% không khí",
+    jarCX,
+    382
+  );
+
+  // ===== RIGHT PANEL: SOUND LEVEL METER (dB) =====
+  const mX = 468, mY = 82, mW = 184, mH = 276;
+  ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+  ctx.strokeStyle = "#475569";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(mX, mY, mW, mH, 12);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 12.5px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText("👂 TAI NGƯỜI NGHE", mX + mW / 2, mY + 26);
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "11px Segoe UI";
+  ctx.fillText("(Độ to âm bên ngoài bình)", mX + mW / 2, mY + 44);
+
+  // Vertical loudness meter bar
+  const barX = mX + 68, barY = mY + 62, barW = 48, barH = 156;
+  ctx.fillStyle = "#1e293b";
+  ctx.beginPath();
+  ctx.roundRect(barX, barY, barW, barH, 8);
+  ctx.fill();
+
+  const level = bellOn ? airNorm : 0;
+  const fillH = level * (barH - 8);
+  if (fillH > 1) {
+    const grd = ctx.createLinearGradient(0, barY + barH, 0, barY);
+    grd.addColorStop(0, "#22c55e");
+    grd.addColorStop(0.6, "#facc15");
+    grd.addColorStop(1, "#ef4444");
+    ctx.fillStyle = grd;
+    ctx.beginPath();
+    ctx.roundRect(barX + 4, barY + barH - 4 - fillH, barW - 8, fillH, 5);
+    ctx.fill();
+  }
+
+  const dbNum = bellOn && air > 0 ? Math.round(20 + airNorm * 58) : 0;
+  ctx.fillStyle = level === 0 ? "#94a3b8" : "#fde047";
+  ctx.font = "bold 18px Segoe UI";
+  ctx.fillText(dbNum + " dB", mX + mW / 2, mY + 244);
+  ctx.fillStyle = air === 0 && bellOn ? "#fca5a5" : "#cbd5e1";
+  ctx.font = "bold 11.5px Segoe UI";
+  ctx.fillText(
+    !bellOn ? "Chuông đang tắt" : air === 0 ? "Không nghe thấy gì!" : air < 40 ? "Nghe rất nhỏ" : "Nghe rõ tiếng chuông",
+    mX + mW / 2,
+    mY + 264
+  );
+}
+
+function animate(ts) {
+  const dt = Math.min(0.04, (ts - lastTs) / 1000 || 0.016);
+  lastTs = ts;
+  animT += dt;
+
+  // Move air molecules gently inside jar
+  if (mode === "vacuum") {
+    molecules.forEach((m) => {
+      m.x += m.vx * dt;
+      m.y += m.vy * dt;
+      if (m.x < 164 || m.x > 376) m.vx *= -1;
+      if (m.y < 92 || m.y > 316) m.vy *= -1;
+    });
+    if (bellOn) syncBellAudio();
+    drawVacuumMode();
+  } else {
+    drawWaveMode();
+  }
+  rafId = requestAnimationFrame(animate);
+}
+
+fSlider.oninput = () => { updateLabels(); syncWaveAudio(); updateMetrics(); updateInsight(); };
+aSlider.oninput = () => { updateLabels(); syncWaveAudio(); updateMetrics(); updateInsight(); };
+airSlider.oninput = () => { updateLabels(); syncBellAudio(); updateMetrics(); updateInsight(); };
+
+window.addEventListener("beforeunload", stopAllSound);
+document.addEventListener("visibilitychange", () => { if (document.hidden) stopAllSound(); });
+
+renderLabFooterNav("khtn7-03");
+updateLabels();
+updatePlayButtons();
+updateMetrics();
+updateInsight();
+rafId = requestAnimationFrame(animate);
+</script>
+</body>
+</html>

@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Các pha của Mặt Trăng &amp; Hệ Mặt Trời — KHTN 6</title>
+<link rel="stylesheet" href="lab-core.css">
+<style>
+  .quick-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+  .q-btn {
+    padding: 7px 4px; border-radius: 7px; border: 1.5px solid var(--border);
+    background: #fff; color: var(--navy); font-weight: 800; font-size: 11.5px; cursor: pointer;
+  }
+  .q-btn:hover { background: #eff6ff; border-color: #60a5fa; }
+  .q-btn.active { background: #1e40af; color: #fff; border-color: #1e40af; }
+  .mode-panel { display: none; }
+  .mode-panel.active { display: block; }
+</style>
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 6</span>
+    <div class="lab-title-block">
+      <h1>🌙 Các pha của Mặt Trăng &amp; 8 hành tinh Hệ Mặt Trời</h1>
+      <p>KHTN 6 · Bài 52–55 (KNTT) — Khám phá Tuần Trăng theo ngày Âm lịch và quỹ đạo 8 hành tinh quanh Mặt Trời</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span id="stageTitle">Chế độ 1: Các pha của Mặt Trăng (Tuần Trăng ~29,5 ngày)</span>
+      <span class="sgk-tag" id="stageTag">KHTN 6 · Bài 53</span>
+    </h2>
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tabMoon" onclick="switchMode('moon')">1. 🌙 Các pha Mặt Trăng (Ngày Âm lịch)</button>
+      <button class="mode-tab" id="tabSolar" onclick="switchMode('solar')">2. 🌍 Hệ Mặt Trời (8 hành tinh)</button>
+    </div>
+    <div class="canvas-stage">
+      <canvas id="astroCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar" id="formulaBar">
+      Mặt Trăng <b>không tự phát sáng</b> — ta thấy Mặt Trăng sáng nhờ nó phản chiếu ánh sáng Mặt Trời ở các góc nhìn khác nhau!
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span>Bảng điều khiển thiên văn</span><span class="sgk-tag">Dễ quan sát · Lớp 6</span></h2>
+
+    <!-- MODE 1: MOON PHASES -->
+    <div class="mode-panel active" id="panelMoon">
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>1. Kéo ngày Âm lịch (Mùng 1 → 30)</span><span class="ctrl-val" id="dayVal">Ngày 15 (Rằm)</span></div>
+        <input type="range" id="daySlider" min="1" max="30" step="0.5" value="15">
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>2. Chọn nhanh 4 mốc pha nổi tiếng</span><span class="ctrl-val">Chu kì 29,5 ngày</span></div>
+        <div class="quick-grid">
+          <button class="q-btn" onclick="jumpDay(1)">🌑 Mùng 1<br><small>Không Trăng</small></button>
+          <button class="q-btn" onclick="jumpDay(8)">🌓 Mùng 8<br><small>Bán nguyệt</small></button>
+          <button class="q-btn" onclick="jumpDay(15)">🌕 Rằm 15<br><small>Trăng tròn</small></button>
+          <button class="q-btn" onclick="jumpDay(23)">🌗 Ngày 23<br><small>Bán nguyệt</small></button>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="lab-btn primary" id="btnMoonPlay" onclick="toggleMoonPlay()">▶ Tự quay quanh Trái Đất</button>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-box highlight"><div class="metric-lbl">Ngày Âm lịch</div><div class="metric-num" id="mDay">Ngày 15</div></div>
+        <div class="metric-box warn"><div class="metric-lbl">Tên pha Mặt Trăng</div><div class="metric-num" id="mPhase" style="font-size:14px;">Trăng tròn (Rằm)</div></div>
+        <div class="metric-box good"><div class="metric-lbl">Phần đĩa sáng thấy được</div><div class="metric-num" id="mLit">100%</div></div>
+        <div class="metric-box"><div class="metric-lbl">Phía sáng (bán cầu Bắc)</div><div class="metric-num" id="mSide" style="font-size:14px;">Toàn bộ đĩa</div></div>
+      </div>
+
+      <div class="insight-box" id="insightMoon">
+        <strong>Ngày Rằm (15 Âm lịch):</strong> Trái Đất nằm giữa Mặt Trời và Mặt Trăng (không thẳng hàng tuyệt đối), toàn bộ nửa được Mặt Trời chiếu sáng hướng trọn về Trái Đất nên ta thấy <b>Trăng tròn</b>!
+      </div>
+    </div>
+
+    <!-- MODE 2: SOLAR SYSTEM -->
+    <div class="mode-panel" id="panelSolar">
+      <div class="btn-row" style="margin-top:0;">
+        <button class="lab-btn primary" id="btnSolarPlay" onclick="toggleSolarPlay()">⏸ Tạm dừng quay</button>
+        <button class="lab-btn accent" onclick="alignPlanets()">📏 Xếp thẳng hàng</button>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Bấm chọn hành tinh (hoặc click trực tiếp trên hình!)</span><span class="ctrl-val" id="plBadge">Trái Đất</span></div>
+        <div class="quick-grid" id="planetBtns"></div>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-box highlight"><div class="metric-lbl">Khoảng cách tới Mặt Trời</div><div class="metric-num" id="mAu">1,00 AU</div></div>
+        <div class="metric-box warn"><div class="metric-lbl">Chu kì quanh Mặt Trời</div><div class="metric-num" id="mYear" style="font-size:14.5px;">365,2 ngày</div></div>
+        <div class="metric-box"><div class="metric-lbl">Chu kì tự quay (1 ngày)</div><div class="metric-num" id="mRot" style="font-size:14.5px;">1 ngày</div></div>
+        <div class="metric-box good"><div class="metric-lbl">Nhóm hành tinh</div><div class="metric-num" id="mGroup" style="font-size:13.5px;">Vòng trong (Đá)</div></div>
+      </div>
+
+      <div class="insight-box" id="insightSolar">
+        <strong>Trái Đất (1 AU ≈ 150 triệu km):</strong> Hành tinh thứ 3 tính từ Mặt Trời, là hành tinh duy nhất được biết có sự sống và nước lỏng dồi dào!
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const canvas = document.getElementById("astroCanvas");
+const ctx = canvas.getContext("2d");
+const fmt = (n, d = 1) => n.toFixed(d).replace(".", ",");
+
+let curMode = "moon";
+
+// Starfield generated deterministically once
+const STARS = [];
+for (let i = 0; i < 85; i++) {
+  STARS.push({
+    x: ((i * 97 + 23) % 680),
+    y: ((i * 61 + 17) % 410),
+    r: (i % 4 === 0) ? 1.8 : 1.0,
+    phase: i * 0.7
+  });
+}
+
+// === MODE 1: MOON PHASES ===
+let lunarDay = 15.0; // 1 .. 30
+let moonPlaying = false;
+const SYNODIC = 29.0; // Maps Mùng 1 -> 0%, Rằm 15 -> 100%, Ngày 30 -> 0% cleanly!
+
+// === MODE 2: SOLAR SYSTEM (Exact SGK KHTN 6 KNTT Bài 54 data!) ===
+const PLANETS = [
+  { id: 0, name: "Thuỷ tinh",       au: "0,39 AU", year: "88 ngày",      rot: "58,9 ngày",  group: "Vòng trong (Đá)",
+    orbitR: 36,  r: 5.0,  color: "#a8a29e", speed: 1.65, angle: 0.4,
+    desc: "Hành tinh nhỏ nhất và gần Mặt Trời nhất! Ban ngày rất nóng (~430 °C), ban đêm cực lạnh vì hầu như không có khí quyển." },
+  { id: 1, name: "Kim tinh",        au: "0,72 AU", year: "224,7 ngày",   rot: "244 ngày",   group: "Vòng trong (Đá)",
+    orbitR: 52,  r: 7.0,  color: "#fcd34d", speed: 1.18, angle: 1.7,
+    desc: "Hành tinh nóng nhất Hệ Mặt Trời (Sao Hôm / Sao Mai sáng rực trên bầu trời) nhờ khí quyển dày giữ hiệu ứng nhà kính cực mạnh." },
+  { id: 2, name: "Trái Đất",        au: "1,00 AU", year: "365,2 ngày",   rot: "1 ngày",     group: "Vòng trong (Đá)",
+    orbitR: 69,  r: 7.6,  color: "#38bdf8", speed: 0.90, angle: 2.8, isEarth: true,
+    desc: "Khoảng cách tới Mặt Trời là 1 AU (≈ 150 triệu km). Hành tinh duy nhất được biết có nước lỏng, khí quyển giàu oxygen và sự sống!" },
+  { id: 3, name: "Hoả tinh",        au: "1,52 AU", year: "687 ngày",     rot: "1,03 ngày",  group: "Vòng trong (Đá)",
+    orbitR: 86,  r: 6.0,  color: "#ef4444", speed: 0.68, angle: 4.3,
+    desc: "Hành tinh Đỏ nổi tiếng với bụi oxit sắt, có ngọn núi lửa Olympus cao nhất Hệ Mặt Trời và một ngày dài gần bằng Trái Đất!" },
+  { id: 4, name: "Mộc tinh",        au: "5,20 AU", year: "4 343,5 ngày", rot: "0,41 ngày",  group: "Vòng ngoài (Khí)",
+    orbitR: 111, r: 12.6, color: "#fb923c", speed: 0.44, angle: 0.9, isJupiter: true,
+    desc: "Hành tinh lớn nhất Hệ Mặt Trời! Cấu tạo chủ yếu từ khí hydrogen và helium, có cơn bão khổng lồ Vết Đỏ Lớn." },
+  { id: 5, name: "Thổ tinh",        au: "9,54 AU", year: "10 767,5 ngày",rot: "0,43 ngày",  group: "Vòng ngoài (Khí)",
+    orbitR: 135, r: 10.4, color: "#fde68a", speed: 0.32, angle: 3.6, hasRings: true,
+    desc: "Nổi tiếng với hệ thống vành đai băng đá rộng lớn, rực rỡ nhất Hệ Mặt Trời — cấu tạo chủ yếu từ khí khổng lồ." },
+  { id: 6, name: "Thiên Vương tinh",au: "19,2 AU", year: "30 587 ngày",  rot: "0,72 ngày",  group: "Vòng ngoài (Khí)",
+    orbitR: 155, r: 8.2,  color: "#67e8f9", speed: 0.22, angle: 5.3,
+    desc: "Hành tinh băng khổng lồ màu xanh ngọc, trục tự quay nghiêng gần như nằm ngang so với mặt phẳng quỹ đạo!" },
+  { id: 7, name: "Hải Vương tinh",  au: "30,07 AU",year: "60 152 ngày",  rot: "0,67 ngày",  group: "Vòng ngoài (Khí)",
+    orbitR: 174, r: 8.2,  color: "#3b82f6", speed: 0.16, angle: 2.1,
+    desc: "Hành tinh xa Mặt Trời nhất (gấp 30 lần khoảng cách Trái Đất!), rất lạnh với những cơn bão gió siêu thanh màu xanh dương đậm." }
+];
+
+let solarPlaying = true;
+let selectedPlanet = 2; // Trái Đất default
+let animT = 0;
+
+// Build 8 quick buttons for planets
+(function buildPlanetButtons() {
+  const host = document.getElementById("planetBtns");
+  host.innerHTML = PLANETS.map((p) =>
+    `<button class="q-btn${p.id === selectedPlanet ? " active" : ""}" id="pbtn_${p.id}" onclick="selectPlanet(${p.id})">${p.name.replace(" tinh", "")}</button>`
+  ).join("");
+})();
+
+function switchMode(m) {
+  curMode = m;
+  document.getElementById("tabMoon").classList.toggle("active", m === "moon");
+  document.getElementById("tabSolar").classList.toggle("active", m === "solar");
+  document.getElementById("panelMoon").classList.toggle("active", m === "moon");
+  document.getElementById("panelSolar").classList.toggle("active", m === "solar");
+  if (m === "moon") {
+    document.getElementById("stageTitle").textContent = "Chế độ 1: Các pha của Mặt Trăng (Tuần Trăng ~29,5 ngày)";
+    document.getElementById("stageTag").textContent = "KHTN 6 · Bài 53";
+    document.getElementById("formulaBar").innerHTML = "Mặt Trăng <b>không tự phát sáng</b> — ta thấy các pha khác nhau vì nhìn phần Mặt Trăng được Mặt Trời chiếu sáng từ các góc khác nhau!";
+  } else {
+    document.getElementById("stageTitle").textContent = "Chế độ 2: Hệ Mặt Trời — Click chọn từng hành tinh!";
+    document.getElementById("stageTag").textContent = "KHTN 6 · Bài 54";
+    document.getElementById("formulaBar").innerHTML = "1 AU (đơn vị thiên văn) ≈ <b>150 triệu km</b> (khoảng cách Trái Đất → Mặt Trời) &nbsp;|&nbsp; 4 hành tinh vòng trong (đá) · 4 hành tinh vòng ngoài (khí)";
+  }
+  if (window.LabAudio) LabAudio.playClick();
+  updateUI();
+}
+
+function getMoonPhaseInfo(day) {
+  const p = (((day - 1) % SYNODIC) + SYNODIC) % SYNODIC / SYNODIC; // 0..1
+  const litPct = Math.round(((1 - Math.cos(p * Math.PI * 2)) / 2) * 100);
+  let name = "", side = "", tip = "";
+  if (day <= 1.8 || day >= 29.0) {
+    name = "Không Trăng (Trăng mới)"; side = "Nửa tối hướng về TĐ";
+    tip = "Mặt Trăng nằm cùng phía với Mặt Trời, nửa tối hướng hoàn toàn về Trái Đất nên ta không nhìn thấy Trăng.";
+  } else if (day < 6.5) {
+    name = "Trăng lưỡi liềm đầu tháng"; side = "Sáng bên PHẢI";
+    tip = "Đầu tháng Âm lịch, ta thấy một dải lưỡi liềm mỏng sáng ở phía bên phải bầu trời chiều tối.";
+  } else if (day <= 9.2) {
+    name = "Trăng bán nguyệt đầu tháng"; side = "Nửa sáng bên PHẢI";
+    tip = "Mặt Trăng đi được 1/4 quỹ đạo (~ngày 7–8 Âm lịch), ta nhìn thấy đúng một nửa đĩa Trăng sáng bên phải!";
+  } else if (day < 13.8) {
+    name = "Trăng khuyết đầu tháng"; side = "Gần tròn (phải)";
+    tip = "Phần Mặt Trăng được chiếu sáng hướng về Trái Đất ngày càng lớn dần, sắp đến ngày Rằm!";
+  } else if (day <= 16.5) {
+    name = "Trăng tròn (Rằm)"; side = "Toàn bộ đĩa sáng";
+    tip = "Khoảng ngày 15 Âm lịch, nửa Mặt Trăng hướng về Trái Đất nhận trọn ánh sáng Mặt Trời nên ta thấy Trăng tròn vành vạnh!";
+  } else if (day < 21.2) {
+    name = "Trăng khuyết cuối tháng"; side = "Gần tròn (trái)";
+    tip = "Sau ngày Rằm, phần sáng dần thu hẹp lại từ phía bên phải, phần sáng tập trung ở bên trái.";
+  } else if (day <= 24.2) {
+    name = "Trăng bán nguyệt cuối tháng"; side = "Nửa sáng bên TRÁI";
+    tip = "Khoảng ngày 22–23 Âm lịch, Mặt Trăng đi được 3/4 quỹ đạo, ta thấy nửa đĩa sáng bên trái (ngược với đầu tháng)!";
+  } else {
+    name = "Trăng lưỡi liềm cuối tháng"; side = "Sáng bên TRÁI";
+    tip = "Cuối tháng Âm lịch, chỉ còn lưỡi liềm sáng mảnh bên trái trước khi trở về ngày Không Trăng (Mùng 1)!";
+  }
+  return { p, litPct, name, side, tip };
+}
+
+function jumpDay(d) {
+  lunarDay = d;
+  moonPlaying = false;
+  document.getElementById("daySlider").value = d;
+  document.getElementById("btnMoonPlay").textContent = "▶ Tự quay quanh Trái Đất";
+  if (window.LabAudio) LabAudio.playSuccess();
+  updateUI();
+}
+
+function toggleMoonPlay() {
+  moonPlaying = !moonPlaying;
+  document.getElementById("btnMoonPlay").textContent = moonPlaying ? "⏸ Tạm dừng quỹ đạo" : "▶ Tự quay quanh Trái Đất";
+  if (window.LabAudio) LabAudio.playSwitch();
+}
+
+function toggleSolarPlay() {
+  solarPlaying = !solarPlaying;
+  document.getElementById("btnSolarPlay").textContent = solarPlaying ? "⏸ Tạm dừng quay" : "▶ Tiếp tục quay";
+  if (window.LabAudio) LabAudio.playSwitch();
+}
+
+function alignPlanets() {
+  PLANETS.forEach((p) => { p.angle = 0; });
+  solarPlaying = false;
+  document.getElementById("btnSolarPlay").textContent = "▶ Tiếp tục quay";
+  if (window.LabAudio) LabAudio.playClick();
+}
+
+function selectPlanet(id) {
+  selectedPlanet = id;
+  PLANETS.forEach((p) => {
+    const el = document.getElementById("pbtn_" + p.id);
+    if (el) el.classList.toggle("active", p.id === id);
+  });
+  if (window.LabAudio) LabAudio.playClick();
+  updateUI();
+}
+
+function updateUI() {
+  // Moon UI
+  const info = getMoonPhaseInfo(lunarDay);
+  const dStr = Number.isInteger(lunarDay) ? `Ngày ${lunarDay}` : `Ngày ${fmt(lunarDay, 1)}`;
+  document.getElementById("dayVal").textContent = `${dStr} Âm lịch`;
+  document.getElementById("mDay").textContent = dStr;
+  document.getElementById("mPhase").textContent = info.name;
+  document.getElementById("mLit").textContent = info.litPct + "%";
+  document.getElementById("mSide").textContent = info.side;
+  document.getElementById("insightMoon").innerHTML = `<strong>${info.name} (${dStr}):</strong> ${info.tip}`;
+
+  // Solar UI
+  const p = PLANETS[selectedPlanet];
+  document.getElementById("plBadge").textContent = p.name;
+  document.getElementById("mAu").textContent = p.au;
+  document.getElementById("mYear").textContent = p.year;
+  document.getElementById("mRot").textContent = p.rot;
+  document.getElementById("mGroup").textContent = p.group;
+  document.getElementById("insightSolar").innerHTML = `<strong>${p.name} (${p.au}):</strong> ${p.desc}`;
+}
+
+// Click planet directly on canvas in Solar mode!
+canvas.addEventListener("pointerdown", (e) => {
+  if (curMode !== "solar") return;
+  const r = canvas.getBoundingClientRect();
+  const mx = (e.clientX - r.left) * (canvas.width / r.width);
+  const my = (e.clientY - r.top) * (canvas.height / r.height);
+  const cx = 340, cy = 200;
+  let bestId = -1, bestDist = 24;
+  PLANETS.forEach((p) => {
+    const px = cx + Math.cos(p.angle) * p.orbitR;
+    const py = cy - Math.sin(p.angle) * p.orbitR;
+    const d = Math.hypot(mx - px, my - py);
+    if (d < Math.max(bestDist, p.r + 12)) {
+      bestDist = d; bestId = p.id;
+    }
+  });
+  if (bestId >= 0) {
+    selectPlanet(bestId);
+    if (window.LabAudio) LabAudio.playSuccess();
+  }
+});
+
+// === DRAW STARS BACKDROP ===
+function drawStars() {
+  const W = canvas.width, H = canvas.height;
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, "#050b1a"); bg.addColorStop(1, "#0f172a");
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  STARS.forEach((s) => {
+    const a = 0.4 + 0.5 * Math.sin(animT * 2.2 + s.phase);
+    ctx.fillStyle = `rgba(255,255,255,${a})`;
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+  });
+}
+
+// === DRAW MODE 1: MOON PHASES ===
+function drawMoonScene() {
+  drawStars();
+  const info = getMoonPhaseInfo(lunarDay);
+  const cx = 250, cy = 212, orbitR = 122;
+
+  // Sun edge on far left + parallel golden sunlight rays (matches SGK KHTN 6 Hình 53.2!)
+  const sunGrad = ctx.createRadialGradient(-28, cy, 18, -28, cy, 92);
+  sunGrad.addColorStop(0, "#fef08a"); sunGrad.addColorStop(0.55, "#f59e0b"); sunGrad.addColorStop(1, "rgba(245,158,11,0)");
+  ctx.fillStyle = sunGrad; ctx.beginPath(); ctx.arc(-28, cy, 92, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.arc(-28, cy, 56, 0, Math.PI * 2); ctx.fill();
+
+  // Sunlight arrows
+  ctx.strokeStyle = "rgba(253, 224, 71, 0.72)"; ctx.fillStyle = "#fde047"; ctx.lineWidth = 2.2;
+  [104, 158, 212, 266, 320].forEach((ry) => {
+    ctx.beginPath(); ctx.moveTo(36, ry); ctx.lineTo(92, ry); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(96, ry); ctx.lineTo(86, ry - 4.5); ctx.lineTo(86, ry + 4.5); ctx.closePath(); ctx.fill();
+  });
+  ctx.fillStyle = "#fef08a"; ctx.font = "bold 11.5px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText("☀️ Ánh sáng", 12, 52);
+  ctx.fillText("Mặt Trời →", 12, 68);
+
+  // Orbit path
+  ctx.save(); ctx.setLineDash([6, 5]); ctx.strokeStyle = "rgba(148, 163, 184, 0.55)"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(cx, cy, orbitR, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+
+  // Small directional arrows on orbit (counter-clockwise)
+  ctx.fillStyle = "#94a3b8"; ctx.font = "11px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("Mùng 1", cx - orbitR, cy - 28);
+  ctx.fillText("Mùng 8", cx, cy + orbitR + 28);
+  ctx.fillText("Rằm 15", cx + orbitR, cy - 28);
+  ctx.fillText("Ngày 23", cx, cy - orbitR - 22);
+
+  // Earth in center (left half lit by Sun, right half night!)
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy, 32, 0, Math.PI * 2); ctx.clip();
+  ctx.fillStyle = "#0284c7"; ctx.fillRect(cx - 34, cy - 34, 68, 68);
+  ctx.fillStyle = "#22c55e";
+  ctx.beginPath(); ctx.arc(cx - 10, cy - 8, 12, 0, Math.PI * 2); ctx.arc(cx + 8, cy + 10, 10, 0, Math.PI * 2); ctx.fill();
+  // Night shadow on right half of Earth
+  ctx.fillStyle = "rgba(2, 6, 23, 0.58)"; ctx.fillRect(cx, cy - 34, 34, 68);
+  ctx.restore();
+  ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(cx, cy, 32, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = "#e0f2fe"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("Trái Đất", cx, cy + 48);
+
+  // Moon position on orbit:
+  // p=0 (day 1) -> left (angle = PI); p=0.25 (day 8) -> bottom (PI/2); p=0.5 (day 15) -> right (0); p=0.75 (day 23) -> top (-PI/2)
+  const orbAng = Math.PI - info.p * Math.PI * 2;
+  const mx = cx + Math.cos(orbAng) * orbitR;
+  const my = cy + Math.sin(orbAng) * orbitR;
+
+  // Line of sight from Earth to Moon
+  ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = "rgba(56, 189, 248, 0.7)"; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(mx, my); ctx.stroke();
+  ctx.restore();
+
+  // Moon on space view: LEFT half ALWAYS lit by Sun, RIGHT half ALWAYS dark!
+  const mr = 18;
+  ctx.save();
+  ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.clip();
+  ctx.fillStyle = "#fef9c3"; ctx.fillRect(mx - mr, my - mr, mr, mr * 2); // sunlit left half
+  ctx.fillStyle = "#1e293b"; ctx.fillRect(mx, my - mr, mr, mr * 2);      // dark right half
+  ctx.restore();
+  ctx.strokeStyle = "#fde047"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.stroke();
+
+  // --- RIGHT PANEL: "NHÌN TỪ TRÁI ĐẤT" EXACT PHASE DISC ---
+  const px = 450, py = 26, pw = 214, ph = 358;
+  ctx.fillStyle = "rgba(15, 23, 42, 0.92)"; ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 14); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = "#7dd3fc"; ctx.font = "bold 13.5px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("🔭 NHÌN TỪ TRÁI ĐẤT", px + pw / 2, py + 28);
+  ctx.fillStyle = "#cbd5e1"; ctx.font = "12px Segoe UI";
+  const dDisp = Number.isInteger(lunarDay) ? `Ngày ${lunarDay}` : `Ngày ${fmt(lunarDay, 1)}`;
+  ctx.fillText(`${dDisp} Âm lịch`, px + pw / 2, py + 48);
+
+  // Mathematically exact illuminated phase circle
+  const vx = px + pw / 2, vy = py + 158, vr = 66;
+  ctx.save();
+  // Soft moon glow proportional to litPct
+  if (info.litPct > 5) {
+    const mg = ctx.createRadialGradient(vx, vy, vr * 0.7, vx, vy, vr + 24);
+    mg.addColorStop(0, `rgba(254, 249, 195, ${(info.litPct / 100) * 0.32})`);
+    mg.addColorStop(1, "rgba(254, 249, 195, 0)");
+    ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(vx, vy, vr + 24, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.beginPath(); ctx.arc(vx, vy, vr, 0, Math.PI * 2); ctx.clip();
+
+  // Base dark moon disc
+  ctx.fillStyle = "#1e293b"; ctx.fillRect(vx - vr, vy - vr, vr * 2, vr * 2);
+
+  // Illuminated shape using exact terminator ellipse!
+  const alpha = info.p * Math.PI * 2; // 0=new, PI=full
+  const cosA = Math.cos(alpha);       // +1 at new, 0 at quarters, -1 at full
+  const rx = Math.abs(cosA) * vr;
+  const waxing = info.p <= 0.5;       // Waxing: lit on RIGHT; Waning: lit on LEFT
+
+  ctx.fillStyle = "#fef3c7";
+  ctx.beginPath();
+  if (waxing) {
+    // Right semicircle always lit
+    ctx.arc(vx, vy, vr, -Math.PI / 2, Math.PI / 2, false);
+    if (cosA < 0) {
+      // Gibbous: add left half-ellipse
+      ctx.ellipse(vx, vy, rx, vr, 0, Math.PI / 2, -Math.PI / 2, false);
+    } else {
+      // Crescent: cut back right half-ellipse
+      ctx.ellipse(vx, vy, rx, vr, 0, Math.PI / 2, -Math.PI / 2, true);
+    }
+  } else {
+    // Left semicircle always lit
+    ctx.arc(vx, vy, vr, Math.PI / 2, -Math.PI / 2, false);
+    if (cosA < 0) {
+      // Gibbous: add right half-ellipse
+      ctx.ellipse(vx, vy, rx, vr, 0, -Math.PI / 2, Math.PI / 2, false);
+    } else {
+      // Crescent: cut back left half-ellipse
+      ctx.ellipse(vx, vy, rx, vr, 0, -Math.PI / 2, Math.PI / 2, true);
+    }
+  }
+  ctx.closePath();
+  ctx.fill();
+
+  // Subtle lunar maria / craters overlaid softly
+  ctx.fillStyle = "rgba(100, 116, 139, 0.22)";
+  [[-18, -16, 16], [12, -22, 11], [20, 8, 15], [-22, 18, 12], [-2, 6, 10]].forEach(([dx, dy, cr]) => {
+    ctx.beginPath(); ctx.arc(vx + dx, vy + dy, cr, 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.restore();
+
+  // Crisp subtle outline
+  ctx.strokeStyle = "rgba(148, 163, 184, 0.55)"; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.arc(vx, vy, vr, 0, Math.PI * 2); ctx.stroke();
+
+  // Phase Name & Percentage inside right panel
+  ctx.fillStyle = "#fde047"; ctx.font = "bold 14px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText(info.name, px + pw / 2, py + 266);
+  ctx.fillStyle = "#e2e8f0"; ctx.font = "bold 13px Segoe UI";
+  ctx.fillText(`Phần nhìn thấy sáng: ${info.litPct}%`, px + pw / 2, py + 294);
+  ctx.fillStyle = "#94a3b8"; ctx.font = "11.5px Segoe UI";
+  ctx.fillText(info.side, px + pw / 2, py + 318);
+  ctx.fillStyle = "#38bdf8"; ctx.font = "bold 11px Segoe UI";
+  ctx.fillText("Góc nhìn: Bắc Bán Cầu", px + pw / 2, py + 342);
+}
+
+// === DRAW MODE 2: SOLAR SYSTEM ===
+function drawSolarScene() {
+  drawStars();
+  const cx = 340, cy = 200;
+
+  // Asteroid belt ring between Mars (86) and Jupiter (111) -> r = 98
+  ctx.save();
+  ctx.setLineDash([2, 6]); ctx.strokeStyle = "rgba(148, 163, 184, 0.35)"; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.arc(cx, cy, 98, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+
+  // Concentric Orbits
+  PLANETS.forEach((p) => {
+    const isSel = p.id === selectedPlanet;
+    ctx.strokeStyle = isSel ? "rgba(250, 204, 21, 0.85)" : "rgba(148, 163, 184, 0.28)";
+    ctx.lineWidth = isSel ? 2.2 : 1.2;
+    ctx.beginPath(); ctx.arc(cx, cy, p.orbitR, 0, Math.PI * 2); ctx.stroke();
+  });
+
+  // Glowing Sun at center
+  const sg = ctx.createRadialGradient(cx, cy, 8, cx, cy, 34);
+  sg.addColorStop(0, "#fef9c3"); sg.addColorStop(0.55, "#f59e0b"); sg.addColorStop(1, "rgba(245,158,11,0)");
+  ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(cx, cy, 34, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.arc(cx, cy, 20, 0, Math.PI * 2); ctx.fill();
+
+  // Draw all 8 planets
+  PLANETS.forEach((p) => {
+    const px = cx + Math.cos(p.angle) * p.orbitR;
+    const py = cy - Math.sin(p.angle) * p.orbitR;
+    const isSel = p.id === selectedPlanet;
+
+    // Saturn rings (behind & over)
+    if (p.hasRings) {
+      ctx.save(); ctx.translate(px, py); ctx.rotate(-0.32);
+      ctx.strokeStyle = "rgba(253, 230, 138, 0.82)"; ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.ellipse(0, 0, p.r * 1.95, p.r * 0.65, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+
+    // Planet body
+    ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(px, py, p.r, 0, Math.PI * 2); ctx.fill();
+
+    // Detail accents for Earth & Jupiter
+    if (p.isEarth) {
+      ctx.fillStyle = "#22c55e";
+      ctx.beginPath(); ctx.arc(px - 2, py - 1, 3, 0, Math.PI * 2); ctx.fill();
+      // Tiny orbiting Moon
+      const mAng = animT * 4.5;
+      ctx.fillStyle = "#e2e8f0";
+      ctx.beginPath(); ctx.arc(px + Math.cos(mAng) * 12, py + Math.sin(mAng) * 12, 2.2, 0, Math.PI * 2); ctx.fill();
+    } else if (p.isJupiter) {
+      ctx.strokeStyle = "#b45309"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(px - 10, py - 3); ctx.lineTo(px + 10, py - 3); ctx.moveTo(px - 10, py + 4); ctx.lineTo(px + 10, py + 4); ctx.stroke();
+    }
+
+    // Selection target ring
+    if (isSel) {
+      ctx.strokeStyle = "#fde047"; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(px, py, p.r + 6, 0, Math.PI * 2); ctx.stroke();
+    }
+  });
+
+  // Top-left selected planet info card (zero overlap with planets!)
+  const sp = PLANETS[selectedPlanet];
+  ctx.fillStyle = "rgba(15, 23, 42, 0.88)"; ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(14, 14, 198, 76, 10); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#fde047"; ctx.font = "bold 14.5px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText(`🌍 ${sp.name}`, 26, 36);
+  ctx.fillStyle = "#e2e8f0"; ctx.font = "bold 12px Segoe UI";
+  ctx.fillText(`Cách Mặt Trời: ${sp.au}`, 26, 56);
+  ctx.fillStyle = "#7dd3fc"; ctx.font = "11.5px Segoe UI";
+  ctx.fillText(`Quanh Mặt Trời: ${sp.year}`, 26, 76);
+
+  // Top-right concise hint badge
+  ctx.fillStyle = "rgba(15, 23, 42, 0.82)"; ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.roundRect(472, 14, 194, 48, 9); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#7dd3fc"; ctx.font = "bold 11.5px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("👆 Bấm vào hành tinh bất kì", 569, 34);
+  ctx.fillStyle = "#cbd5e1"; ctx.font = "11px Segoe UI";
+  ctx.fillText("để xem khoảng cách AU!", 569, 51);
+
+  // Bottom-left legend
+  ctx.fillStyle = "#94a3b8"; ctx.font = "11px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText("☀️ Mặt Trời ở tâm · 4 hành tinh vòng trong · Vành đai tiểu hành tinh · 4 hành tinh vòng ngoài", 16, 398);
+}
+
+// === LOOP & INPUT ===
+document.getElementById("daySlider").oninput = (e) => {
+  lunarDay = Number(e.target.value);
+  moonPlaying = false;
+  document.getElementById("btnMoonPlay").textContent = "▶ Tự quay quanh Trái Đất";
+  updateUI();
+};
+
+let prevTs = performance.now();
+function loop(ts) {
+  const dt = Math.min(0.05, (ts - prevTs) / 1000);
+  prevTs = ts;
+  animT += dt;
+
+  if (curMode === "moon" && moonPlaying) {
+    lunarDay += dt * 2.4;
+    if (lunarDay > 30) lunarDay -= SYNODIC;
+    document.getElementById("daySlider").value = Math.round(lunarDay * 2) / 2;
+    updateUI();
+  }
+  if (curMode === "solar" && solarPlaying) {
+    PLANETS.forEach((p) => { p.angle += dt * p.speed; });
+  }
+
+  if (curMode === "moon") drawMoonScene();
+  else drawSolarScene();
+  requestAnimationFrame(loop);
+}
+
+renderLabFooterNav("khtn6-06");
+updateUI();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

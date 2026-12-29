@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bảo toàn Động lượng: Va chạm đàn hồi &amp; Va chạm mềm — Vật lí 10</title>
+<link rel="stylesheet" href="lab-core.css">
+<style>
+.preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 9px;
+}
+.preset-btn {
+  flex: 1;
+  min-width: 96px;
+  padding: 5px 7px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border-radius: 7px;
+  border: 1.5px solid #cbd5e1;
+  background: #fff;
+  color: #1b365d;
+  cursor: pointer;
+}
+.preset-btn:hover { background: #eff6ff; border-color: #1e40af; }
+.two-col-ctrl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+</style>
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 10</span>
+    <div class="lab-title-block">
+      <h1>💥 Bảo toàn Động lượng: Va chạm đàn hồi &amp; Va chạm mềm</h1>
+      <p>Vật lí 10 · Bài 28–29 (KNTT) — Đệm khí không ma sát, đối chiếu Tổng động lượng &amp; Động năng trước – sau va chạm</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span>Đệm khí không ma sát &amp; Biểu đồ Động lượng – Động năng</span>
+      <span class="sgk-tag">Hệ kín (F_ms = 0)</span>
+    </h2>
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tabElastic" onclick="setMode('elastic')">1. Va chạm đàn hồi (Nảy nhau)</button>
+      <button class="mode-tab" id="tabInelastic" onclick="setMode('inelastic')">2. Va chạm mềm (Dính nhau)</button>
+    </div>
+    <div class="canvas-stage">
+      <canvas id="colCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar" id="formulaBar">
+      p_trước = m₁v₁ + m₂v₂ = m₁v₁' + m₂v₂' = p_sau &nbsp;|&nbsp; Va chạm đàn hồi: W_đ,trước = W_đ,sau (ΔW_đ = 0 J)
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span>Thông số 2 xe &amp; Bảng đối chiếu Trước – Sau</span><span class="sgk-tag">4 biến số</span></h2>
+
+    <div class="preset-row">
+      <button class="preset-btn" onclick="applyPreset(2, 5, 2, -2)">Cùng m (m₁ = m₂)</button>
+      <button class="preset-btn" onclick="applyPreset(5, 6, 1.5, 0)">Xe nặng đâm xe nhẹ</button>
+      <button class="preset-btn" onclick="applyPreset(1.5, 6, 5, 0)">Xe nhẹ đâm xe nặng</button>
+    </div>
+
+    <div class="two-col-ctrl">
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>m₁ (Xe xanh)</span><span class="ctrl-val" id="m1Val">2,0 kg</span></div>
+        <input type="range" id="m1Slider" min="1" max="6" step="0.5" value="2">
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>v₁ ban đầu</span><span class="ctrl-val" id="v1Val">+5,0 m/s</span></div>
+        <input type="range" id="v1Slider" min="1" max="8" step="0.5" value="5">
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>m₂ (Xe cam)</span><span class="ctrl-val" id="m2Val">2,0 kg</span></div>
+        <input type="range" id="m2Slider" min="1" max="6" step="0.5" value="2">
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>v₂ ban đầu</span><span class="ctrl-val" id="v2Val">-2,0 m/s</span></div>
+        <input type="range" id="v2Slider" min="-6" max="4" step="0.5" value="-2">
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="lab-btn primary" id="btnRun" onclick="toggleRun()">▶ Cho va chạm</button>
+      <button class="lab-btn ghost" onclick="resetSim()">↺ Đặt lại</button>
+    </div>
+
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Đại lượng</th>
+          <th>Trước va chạm</th>
+          <th>Sau va chạm</th>
+          <th>Nhận xét</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>Vận tốc xe 1 (v₁)</b></td>
+          <td id="tbV1b">+5,00 m/s</td>
+          <td id="tbV1a">-2,00 m/s</td>
+          <td id="tbV1n">Đổi vận tốc</td>
+        </tr>
+        <tr>
+          <td><b>Vận tốc xe 2 (v₂)</b></td>
+          <td id="tbV2b">-2,00 m/s</td>
+          <td id="tbV2a">+5,00 m/s</td>
+          <td id="tbV2n">Đổi vận tốc</td>
+        </tr>
+        <tr style="background:#f0fdf4; font-weight:700;">
+          <td><b>Tổng động lượng p</b></td>
+          <td id="tbPb">+6,00 kg·m/s</td>
+          <td id="tbPa">+6,00 kg·m/s</td>
+          <td style="color:#15803d;">✔ Bảo toàn!</td>
+        </tr>
+        <tr>
+          <td><b>Tổng động năng W_đ</b></td>
+          <td id="tbKb">29,00 J</td>
+          <td id="tbKa">29,00 J</td>
+          <td id="tbKn" style="font-weight:700;">✔ Bảo toàn</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="metrics-grid">
+      <div class="metric-box good"><div class="metric-lbl">Độ biến thiên Δp = p_sau − p_trước</div><div class="metric-num" id="mDp">0,00 kg·m/s</div></div>
+      <div class="metric-box" id="boxDk"><div class="metric-lbl">Hao hụt động năng ΔW_đ (tỏa nhiệt)</div><div class="metric-num" id="mDk">0,00 J</div></div>
+    </div>
+
+    <div class="insight-box" id="insightBox">
+      <strong>Định luật Bảo toàn Động lượng:</strong> Nhấn <b>Cho va chạm</b> để quan sát hai xe trên đệm khí và đối chiếu bảng số liệu trước – sau!
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const canvas = document.getElementById("colCanvas");
+const ctx = canvas.getContext("2d");
+
+const m1Slider = document.getElementById("m1Slider");
+const v1Slider = document.getElementById("v1Slider");
+const m2Slider = document.getElementById("m2Slider");
+const v2Slider = document.getElementById("v2Slider");
+const btnRun = document.getElementById("btnRun");
+
+let mode = "elastic"; // "elastic" | "inelastic"
+let running = false;
+let collided = false;
+let flashTimer = 0;
+let flashX = 340;
+let rafId = null;
+let lastTs = 0;
+
+// Track positions in meters (track spans 0..16 m)
+const TRACK_M = 16.0;
+let x1 = 4.2, x2 = 11.4;
+let curV1 = 5.0, curV2 = -2.0;
+
+function fmt(n, d = 2) {
+  return (Math.abs(n) < 1e-9 ? 0 : n).toFixed(d).replace(".", ",");
+}
+
+function fmtSigned(n, d = 2) {
+  const val = Math.abs(n) < 1e-9 ? 0 : n;
+  return (val > 0 ? "+" : "") + val.toFixed(d).replace(".", ",");
+}
+
+function getCartWidthM(m) {
+  // Visual cart width in meters (1.25 m to 1.85 m)
+  return 1.18 + m * 0.11;
+}
+
+function calcCollision() {
+  const m1 = Number(m1Slider.value);
+  const v1 = Number(v1Slider.value);
+  const m2 = Number(m2Slider.value);
+  const v2 = Number(v2Slider.value);
+  const canCollide = v1 > v2 + 1e-6;
+
+  const pBefore = m1 * v1 + m2 * v2;
+  const kBefore = 0.5 * m1 * v1 * v1 + 0.5 * m2 * v2 * v2;
+
+  let v1p = v1, v2p = v2;
+  if (canCollide) {
+    if (mode === "elastic") {
+      v1p = ((m1 - m2) * v1 + 2 * m2 * v2) / (m1 + m2);
+      v2p = ((m2 - m1) * v2 + 2 * m1 * v1) / (m1 + m2);
+    } else {
+      const vc = pBefore / (m1 + m2);
+      v1p = vc;
+      v2p = vc;
+    }
+  }
+  const pAfter = m1 * v1p + m2 * v2p;
+  const kAfter = 0.5 * m1 * v1p * v1p + 0.5 * m2 * v2p * v2p;
+  const dkLoss = Math.max(0, kBefore - kAfter);
+  const lossPct = kBefore > 1e-6 ? (dkLoss / kBefore) * 100 : 0;
+
+  return { m1, v1, m2, v2, canCollide, v1p, v2p, pBefore, pAfter, kBefore, kAfter, dkLoss, lossPct };
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById("tabElastic").classList.toggle("active", m === "elastic");
+  document.getElementById("tabInelastic").classList.toggle("active", m === "inelastic");
+  document.getElementById("formulaBar").innerHTML = m === "elastic"
+    ? "p_trước = m₁v₁ + m₂v₂ = m₁v₁' + m₂v₂' = p_sau &nbsp;|&nbsp; Va chạm đàn hồi: W_đ,trước = W_đ,sau (ΔW_đ = 0 J)"
+    : "p_trước = m₁v₁ + m₂v₂ = (m₁ + m₂)·v' &nbsp;|&nbsp; Va chạm mềm: Động lượng bảo toàn, Động năng hao hụt ΔW_đ = W_đ,trước − W_đ,sau &gt; 0";
+  if (window.LabAudio) LabAudio.playClick();
+  resetSim();
+}
+
+function applyPreset(m1, v1, m2, v2) {
+  m1Slider.value = m1;
+  v1Slider.value = v1;
+  m2Slider.value = m2;
+  v2Slider.value = v2;
+  if (window.LabAudio) LabAudio.playClick();
+  resetSim();
+}
+
+function updateUI() {
+  const c = calcCollision();
+  document.getElementById("m1Val").textContent = fmt(c.m1, 1) + " kg";
+  document.getElementById("v1Val").textContent = fmtSigned(c.v1, 1) + " m/s";
+  document.getElementById("m2Val").textContent = fmt(c.m2, 1) + " kg";
+  document.getElementById("v2Val").textContent = fmtSigned(c.v2, 1) + " m/s";
+
+  document.getElementById("tbV1b").textContent = fmtSigned(c.v1, 2) + " m/s";
+  document.getElementById("tbV2b").textContent = fmtSigned(c.v2, 2) + " m/s";
+  document.getElementById("tbPb").textContent = fmtSigned(c.pBefore, 2) + " kg·m/s";
+  document.getElementById("tbKb").textContent = fmt(c.kBefore, 2) + " J";
+
+  if (!c.canCollide) {
+    document.getElementById("tbV1a").textContent = "Không va chạm";
+    document.getElementById("tbV2a").textContent = "Không va chạm";
+    document.getElementById("tbPa").textContent = fmtSigned(c.pBefore, 2) + " kg·m/s";
+    document.getElementById("tbKa").textContent = fmt(c.kBefore, 2) + " J";
+    document.getElementById("tbV1n").textContent = "v₁ ≤ v₂";
+    document.getElementById("tbV2n").textContent = "Chạy xa nhau";
+    document.getElementById("tbKn").textContent = "Không đổi";
+    document.getElementById("tbKn").style.color = "#475569";
+  } else {
+    document.getElementById("tbV1a").textContent = fmtSigned(c.v1p, 2) + " m/s";
+    document.getElementById("tbV2a").textContent = fmtSigned(c.v2p, 2) + " m/s";
+    document.getElementById("tbPa").textContent = fmtSigned(c.pAfter, 2) + " kg·m/s";
+    document.getElementById("tbKa").textContent = fmt(c.kAfter, 2) + " J";
+    document.getElementById("tbV1n").textContent = mode === "inelastic" ? "Dính chung v'" : (Math.abs(c.m1 - c.m2) < 1e-6 ? "Trao đổi v!" : "Đổi vận tốc");
+    document.getElementById("tbV2n").textContent = mode === "inelastic" ? "Dính chung v'" : (Math.abs(c.m1 - c.m2) < 1e-6 ? "Trao đổi v!" : "Đổi vận tốc");
+    if (mode === "elastic") {
+      document.getElementById("tbKn").textContent = "✔ Bảo toàn";
+      document.getElementById("tbKn").style.color = "#15803d";
+    } else {
+      document.getElementById("tbKn").textContent = `−${fmt(c.lossPct, 0)}% tỏa nhiệt`;
+      document.getElementById("tbKn").style.color = "#b45309";
+    }
+  }
+
+  document.getElementById("mDp").textContent = "0,00 kg·m/s";
+  document.getElementById("mDk").textContent = fmt(c.dkLoss, 2) + " J";
+  document.getElementById("boxDk").className = c.dkLoss > 0.01 ? "metric-box warn" : "metric-box good";
+
+  const box = document.getElementById("insightBox");
+  if (!c.canCollide) {
+    box.className = "insight-box amber";
+    box.innerHTML = `<strong>⚠ Không xảy ra va chạm (v₁ ≤ v₂):</strong> Xe 2 ở phía trước chạy nhanh bằng hoặc hơn xe 1 cùng chiều (+x). Hãy tăng <b>v₁</b> hoặc giảm <b>v₂</b> sao cho <b>v₁ &gt; v₂</b>!`;
+  } else if (mode === "elastic") {
+    box.className = "insight-box";
+    const eqMassNote = Math.abs(c.m1 - c.m2) < 1e-6
+      ? " Đặc biệt: khi <b>m₁ = m₂</b>, hai xe <b>trao đổi hoàn toàn vận tốc</b> cho nhau!"
+      : "";
+    box.innerHTML = `<strong>✔ Va chạm đàn hồi:</strong> Cả <b>Tổng động lượng p = ${fmtSigned(c.pBefore, 2)} kg·m/s</b> và <b>Tổng động năng W_đ = ${fmt(c.kBefore, 2)} J</b> đều được <b>bảo toàn tuyệt đối</b> (ΔW_đ = 0 J).${eqMassNote}`;
+  } else {
+    box.className = "insight-box amber";
+    box.innerHTML = `<strong>🔥 Va chạm mềm (dính nhau):</strong> Tổng động lượng vẫn <b>bảo toàn tuyệt đối</b> (p = ${fmtSigned(c.pBefore, 2)} kg·m/s, v' = ${fmtSigned(c.v1p, 2)} m/s), nhưng động năng bị hao hụt <b>ΔW_đ = ${fmt(c.dkLoss, 2)} J (${fmt(c.lossPct, 1)}%)</b> chuyển hóa thành nhiệt năng và biến dạng!`;
+  }
+}
+
+function drawArrow(x1, y1, x2, y2, color, lw = 2.8) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  if (len < 3) return;
+  const ang = Math.atan2(dy, dx);
+  const head = Math.min(10, Math.max(6.5, len * 0.34));
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = lw;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2 - Math.cos(ang) * head * 0.6, y2 - Math.sin(ang) * head * 0.6);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - head * Math.cos(ang - 0.42), y2 - head * Math.sin(ang - 0.42));
+  ctx.lineTo(x2 - head * Math.cos(ang + 0.42), y2 - head * Math.sin(ang + 0.42));
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawAirTrack(c) {
+  const W = canvas.width;
+  const trackBottom = 248;
+
+  const sky = ctx.createLinearGradient(0, 0, 0, trackBottom);
+  sky.addColorStop(0, "#eff6ff");
+  sky.addColorStop(1, "#f8fafc");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, trackBottom);
+
+  // Air track rail
+  const railY = 204;
+  ctx.fillStyle = "#475569";
+  ctx.fillRect(16, railY, W - 32, 16);
+  ctx.fillStyle = "#94a3b8";
+  ctx.fillRect(16, railY, W - 32, 4);
+
+  // Tiny air-cushion vent dots
+  ctx.fillStyle = "#7dd3fc";
+  for (let gx = 32; gx < W - 32; gx += 18) {
+    ctx.beginPath();
+    ctx.arc(gx, railY + 2, 1.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Track stands
+  ctx.fillStyle = "#334155";
+  ctx.fillRect(54, railY + 16, 18, 22);
+  ctx.fillRect(W - 72, railY + 16, 18, 22);
+
+  // Axis +x indicator
+  drawArrow(W - 115, railY + 30, W - 38, railY + 30, "#1b365d", 2);
+  ctx.fillStyle = "#1b365d";
+  ctx.font = "bold 11.5px Segoe UI";
+  ctx.textAlign = "right";
+  ctx.fillText("Chiều dương (+x)", W - 122, railY + 34);
+
+  // Coordinate map
+  const xL = 32, xR = W - 32;
+  const mapX = (xm) => xL + (xm / TRACK_M) * (xR - xL);
+  const pxPerM = (xR - xL) / TRACK_M;
+
+  const w1px = getCartWidthM(c.m1) * pxPerM;
+  const w2px = getCartWidthM(c.m2) * pxPerM;
+  const h1px = 34 + c.m1 * 3.5;
+  const h2px = 34 + c.m2 * 3.5;
+  const c1x = mapX(x1);
+  const c2x = mapX(x2);
+
+  // Helper to draw each cart
+  const drawCart = (cx, w, h, fill, stroke, label, vNow, isLeft) => {
+    const topY = railY - h - 5;
+    // Air-cushion blue glow
+    ctx.fillStyle = "rgba(56, 189, 248, 0.35)";
+    ctx.fillRect(cx - w / 2 + 4, railY - 4, w - 8, 4);
+
+    // Body
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(cx - w / 2, topY, w, h, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    // Coupler (elastic spring vs inelastic velcro pad)
+    const sideX = isLeft ? cx + w / 2 : cx - w / 2;
+    const dir = isLeft ? 1 : -1;
+    if (mode === "elastic") {
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(sideX, topY + h / 2);
+      ctx.lineTo(sideX + dir * 4, topY + h / 2 - 6);
+      ctx.lineTo(sideX + dir * 8, topY + h / 2 + 6);
+      ctx.lineTo(sideX + dir * 11, topY + h / 2);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(isLeft ? sideX : sideX - 6, topY + h / 2 - 8, 6, 16);
+    }
+
+    // Mass label inside cart
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 12px Segoe UI";
+    ctx.textAlign = "center";
+    ctx.fillText(label, cx, topY + h / 2 + 4);
+
+    // Velocity vector cleanly above cart
+    const vy = topY - 18;
+    const vScale = 8.5;
+    if (Math.abs(vNow) > 0.08) {
+      const vx2 = Math.max(18, Math.min(W - 18, cx + vNow * vScale));
+      drawArrow(cx, vy, vx2, vy, fill, 3);
+      ctx.fillStyle = fill;
+      ctx.font = "bold 11.5px Segoe UI";
+      ctx.textAlign = "center";
+      ctx.fillText(`v = ${fmtSigned(vNow, 1)} m/s`, Math.max(58, Math.min(W - 58, cx)), vy - 12);
+    } else {
+      ctx.fillStyle = "#475569";
+      ctx.font = "bold 11.5px Segoe UI";
+      ctx.textAlign = "center";
+      ctx.fillText("v = 0 m/s", cx, vy - 6);
+    }
+  };
+
+  drawCart(c1x, w1px, h1px, "#1e40af", "#0f172a", `m₁=${fmt(c.m1, 1)}kg`, curV1, true);
+  drawCart(c2x, w2px, h2px, "#d97706", "#78350f", `m₂=${fmt(c.m2, 1)}kg`, curV2, false);
+
+  // Brief impact shockwave flash
+  if (flashTimer > 0) {
+    const prog = 1 - flashTimer / 0.35;
+    const rad = 10 + prog * 36;
+    ctx.save();
+    ctx.strokeStyle = mode === "elastic" ? `rgba(14, 165, 233, ${1 - prog})` : `rgba(239, 68, 68, ${1 - prog})`;
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.arc(flashX, railY - 26, rad, 0, Math.PI * 2);
+    ctx.stroke();
+    if (mode === "inelastic") {
+      ctx.fillStyle = `rgba(220, 38, 38, ${1 - prog})`;
+      ctx.font = "bold 12px Segoe UI";
+      ctx.textAlign = "center";
+      ctx.fillText(`Tỏa nhiệt ΔW_đ = ${fmt(c.dkLoss, 1)} J!`, flashX, railY - 68 - prog * 18);
+    }
+    ctx.restore();
+  }
+
+  // Phase badge top-left
+  const phaseTxt = !c.canCollide ? "Không xảy ra va chạm (v₁ ≤ v₂)"
+    : collided ? (mode === "inelastic" ? "SAU VA CHẠM MỀM (Hai xe dính liền)" : "SAU VA CHẠM ĐÀN HỒI")
+    : (running ? "TRƯỚC VA CHẠM (Đang tiến lại gần)" : "Sẵn sàng trên đệm khí");
+  ctx.fillStyle = collided ? "rgba(15, 118, 110, 0.92)" : "rgba(15, 23, 42, 0.84)";
+  ctx.beginPath();
+  ctx.roundRect(12, 10, 270, 24, 6);
+  ctx.fill();
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 11.5px Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillText(phaseTxt, 20, 26);
+
+  // Divider
+  ctx.strokeStyle = "#94a3b8";
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(0, trackBottom);
+  ctx.lineTo(W, trackBottom);
+  ctx.stroke();
+}
+
+function drawComparisonCharts(c) {
+  const y0 = 256, gh = 148;
+  // Left chart: Total Momentum (Before vs After)
+  drawBarBox(10, y0, 324, gh, "Tổng động lượng p (kg·m/s) — LUÔN BẢO TOÀN", [
+    { label: "Trước va chạm", val: c.pBefore, col: "#1e40af" },
+    { label: "Sau va chạm", val: c.canCollide ? c.pAfter : c.pBefore, col: "#0f766e" }
+  ], true);
+
+  // Right chart: Total Kinetic Energy (Before vs After + Heat Loss)
+  drawEnergyBox(346, y0, 324, gh, c);
+}
+
+function drawBarBox(x0, y0, gw, gh, title, bars, signed) {
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(x0, y0, gw, gh);
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 1.1;
+  ctx.strokeRect(x0, y0, gw, gh);
+
+  ctx.fillStyle = "#1b365d";
+  ctx.font = "bold 11px Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillText(title, x0 + 8, y0 + 16);
+
+  const maxAbs = Math.max(8, ...bars.map((b) => Math.abs(b.val))) * 1.28;
+  const zeroY = signed ? y0 + 78 : y0 + gh - 26;
+  const maxH = signed ? 46 : gh - 58;
+
+  ctx.strokeStyle = "#475569";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(x0 + 18, zeroY);
+  ctx.lineTo(x0 + gw - 18, zeroY);
+  ctx.stroke();
+
+  const barW = 72;
+  bars.forEach((b, i) => {
+    const bx = x0 + 56 + i * 136;
+    const bh = (b.val / maxAbs) * maxH;
+    ctx.fillStyle = b.col;
+    if (bh >= 0) {
+      ctx.fillRect(bx, zeroY - bh, barW, bh);
+    } else {
+      ctx.fillRect(bx, zeroY, barW, -bh);
+    }
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "bold 11.5px Segoe UI";
+    ctx.textAlign = "center";
+    ctx.fillText(fmtSigned(b.val, 2), bx + barW / 2, bh >= 0 ? zeroY - bh - 6 : zeroY - bh + 13);
+    ctx.fillStyle = "#475569";
+    ctx.font = "11px Segoe UI";
+    ctx.fillText(b.label, bx + barW / 2, y0 + gh - 8);
+  });
+}
+
+function drawEnergyBox(x0, y0, gw, gh, c) {
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(x0, y0, gw, gh);
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 1.1;
+  ctx.strokeRect(x0, y0, gw, gh);
+
+  ctx.fillStyle = "#1b365d";
+  ctx.font = "bold 11px Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillText(mode === "elastic" ? "Tổng động năng W_đ (J) — BẢO TOÀN" : "Tổng động năng W_đ (J) — HAO HỤT NHIỆT", x0 + 8, y0 + 16);
+
+  const baseY = y0 + gh - 26;
+  const maxH = gh - 62;
+  const maxK = Math.max(10, c.kBefore) * 1.22;
+  ctx.strokeStyle = "#475569";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(x0 + 18, baseY);
+  ctx.lineTo(x0 + gw - 18, baseY);
+  ctx.stroke();
+
+  const barW = 72;
+  const bx1 = x0 + 56, bx2 = x0 + 192;
+  const hBefore = (c.kBefore / maxK) * maxH;
+  const hAfter = ((c.canCollide ? c.kAfter : c.kBefore) / maxK) * maxH;
+  const hLoss = Math.max(0, hBefore - hAfter);
+
+  // Before bar
+  ctx.fillStyle = "#1e40af";
+  ctx.fillRect(bx1, baseY - hBefore, barW, hBefore);
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "bold 11.5px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText(fmt(c.kBefore, 1) + " J", bx1 + barW / 2, baseY - hBefore - 6);
+  ctx.fillStyle = "#475569";
+  ctx.font = "11px Segoe UI";
+  ctx.fillText("Trước va chạm", bx1 + barW / 2, y0 + gh - 8);
+
+  // After bar (remaining KE + dashed red thermal loss on top!)
+  ctx.fillStyle = "#0f766e";
+  ctx.fillRect(bx2, baseY - hAfter, barW, hAfter);
+  if (hLoss > 1.5) {
+    ctx.fillStyle = "rgba(220, 38, 38, 0.25)";
+    ctx.fillRect(bx2, baseY - hAfter - hLoss, barW, hLoss);
+    ctx.save();
+    ctx.strokeStyle = "#dc2626";
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([4, 3]);
+    ctx.strokeRect(bx2, baseY - hAfter - hLoss, barW, hLoss);
+    ctx.restore();
+    ctx.fillStyle = "#dc2626";
+    ctx.font = "bold 10.5px Segoe UI";
+    ctx.fillText(`−${fmt(c.dkLoss, 1)} J nhiệt`, bx2 + barW / 2, baseY - hBefore - 6);
+  } else {
+    ctx.fillStyle = "#15803d";
+    ctx.font = "bold 11.5px Segoe UI";
+    ctx.fillText(fmt(c.canCollide ? c.kAfter : c.kBefore, 1) + " J", bx2 + barW / 2, baseY - hAfter - 6);
+  }
+  ctx.fillStyle = "#475569";
+  ctx.font = "11px Segoe UI";
+  ctx.fillText("Sau va chạm", bx2 + barW / 2, y0 + gh - 8);
+}
+
+function render() {
+  const c = calcCollision();
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#f1f5f9";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  drawAirTrack(c);
+  drawComparisonCharts(c);
+}
+
+function step(ts) {
+  if (!running) return;
+  const dt = Math.min(0.035, (ts - lastTs) / 1000);
+  lastTs = ts;
+  const c = calcCollision();
+
+  const w1 = getCartWidthM(c.m1);
+  const w2 = getCartWidthM(c.m2);
+  const minSep = (w1 + w2) / 2 + 0.16;
+
+  // Sub-step integration for exact collision detection
+  const sub = 6;
+  const hdt = dt / sub;
+  for (let i = 0; i < sub; i++) {
+    x1 += curV1 * hdt;
+    x2 += curV2 * hdt;
+
+    if (!collided && c.canCollide && x2 - x1 <= minSep) {
+      const mid = (x1 + w1 / 2 + x2 - w2 / 2) / 2;
+      x1 = mid - w1 / 2 - 0.08;
+      x2 = mid + w2 / 2 + 0.08;
+      curV1 = c.v1p;
+      curV2 = c.v2p;
+      collided = true;
+      flashTimer = 0.35;
+      const xL = 32, xR = canvas.width - 32;
+      flashX = xL + (mid / TRACK_M) * (xR - xL);
+      const relSpd = Math.abs(c.v1 - c.v2);
+      if (window.LabAudio) LabAudio.playImpact(Math.min(1.0, 0.35 + relSpd / 14));
+    }
+  }
+
+  if (flashTimer > 0) flashTimer = Math.max(0, flashTimer - dt);
+
+  // Stop gracefully when either cart reaches track edge
+  const hitWall = (x1 - w1 / 2 <= 0.15) || (x2 + w2 / 2 >= TRACK_M - 0.15);
+  if (hitWall) {
+    running = false;
+    btnRun.textContent = "▶ Chạy lại";
+    btnRun.className = "lab-btn primary";
+    render();
+    return;
+  }
+
+  render();
+  rafId = requestAnimationFrame(step);
+}
+
+function toggleRun() {
+  if (running) {
+    running = false;
+    if (rafId) cancelAnimationFrame(rafId);
+    btnRun.textContent = "▶ Tiếp tục";
+    btnRun.className = "lab-btn primary";
+    if (window.LabAudio) LabAudio.playClick();
+    return;
+  }
+  const c = calcCollision();
+  const w1 = getCartWidthM(c.m1);
+  const w2 = getCartWidthM(c.m2);
+  if ((x1 - w1 / 2 <= 0.25) || (x2 + w2 / 2 >= TRACK_M - 0.25)) {
+    resetSim();
+  }
+  running = true;
+  lastTs = performance.now();
+  btnRun.textContent = "⏸ Tạm dừng";
+  btnRun.className = "lab-btn accent";
+  if (window.LabAudio) LabAudio.playSwitch();
+  rafId = requestAnimationFrame(step);
+}
+
+function resetSim() {
+  running = false;
+  collided = false;
+  flashTimer = 0;
+  if (rafId) cancelAnimationFrame(rafId);
+  const c = calcCollision();
+  // Smart start positions so collision happens near track center
+  x1 = c.v2 < 0 ? 4.2 : 2.6;
+  x2 = c.v2 < 0 ? 11.6 : 9.0;
+  curV1 = c.v1;
+  curV2 = c.v2;
+  btnRun.textContent = "▶ Cho va chạm";
+  btnRun.className = "lab-btn primary";
+  updateUI();
+  render();
+}
+
+[m1Slider, v1Slider, m2Slider, v2Slider].forEach((sl) => {
+  sl.oninput = resetSim;
+});
+
+renderLabFooterNav("vl10-06");
+resetSim();
+</script>
+</body>
+</html>

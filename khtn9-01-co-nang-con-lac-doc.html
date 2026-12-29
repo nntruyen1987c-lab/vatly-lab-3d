@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Động năng – Thế năng – Bảo toàn Cơ năng — KHTN 9</title>
+<link rel="stylesheet" href="lab-core.css">
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 9</span>
+    <div class="lab-title-block">
+      <h1>🎢 Động năng – Thế năng – Bảo toàn Cơ năng (Máng trượt cong)</h1>
+      <p>KHTN 9 · Bài 2–4 (KNTT) — Quan sát sự chuyển hóa giữa Động năng, Thế năng và Nhiệt năng hao phí</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span>Mô phỏng máng cong parabol &amp; Biểu đồ 3 cột năng lượng</span>
+      <span class="sgk-tag">KHTN 9 · Bài 2–4</span>
+    </h2>
+    <div class="canvas-stage">
+      <canvas id="labCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar">
+      W<sub>đ</sub> = ½·m·v² &nbsp;|&nbsp; W<sub>t</sub> = P·h = 10·m·h &nbsp;|&nbsp; Cơ năng: W = W<sub>đ</sub> + W<sub>t</sub> &nbsp;(Không ma sát: W = hằng số)
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span>Bảng điều khiển thí nghiệm</span><span class="sgk-tag">3 biến số</span></h2>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Khối lượng viên bi m</span><span class="ctrl-val" id="mVal">2,0 kg</span></div>
+      <input type="range" id="mSlider" min="1" max="5" step="0.5" value="2">
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Độ cao thả ban đầu h₀</span><span class="ctrl-val" id="hVal">8,0 m</span></div>
+      <input type="range" id="hSlider" min="2" max="10" step="0.5" value="8">
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Ma sát trên mặt máng</span><span class="ctrl-val" id="fVal">Không ma sát</span></div>
+      <select class="lab-select" id="fricSel">
+        <option value="off">Tắt ma sát (lí tưởng — Bảo toàn cơ năng)</option>
+        <option value="on">Bật ma sát nhỏ (μ = 0,06 — Có nhiệt hao phí Q)</option>
+      </select>
+    </div>
+
+    <div class="btn-row">
+      <button class="lab-btn primary" id="btnRun" onclick="toggleRun()">▶ Thả viên bi</button>
+      <button class="lab-btn ghost" onclick="resetSim()">↺ Đặt lại</button>
+    </div>
+
+    <div class="metrics-grid cols3">
+      <div class="metric-box highlight"><div class="metric-lbl">Động năng W<sub>đ</sub></div><div class="metric-num" id="outWd">0,0 J</div></div>
+      <div class="metric-box good"><div class="metric-lbl">Thế năng W<sub>t</sub></div><div class="metric-num" id="outWt">160,0 J</div></div>
+      <div class="metric-box"><div class="metric-lbl">Cơ năng W</div><div class="metric-num" id="outW">160,0 J</div></div>
+      <div class="metric-box warn"><div class="metric-lbl">Nhiệt hao phí Q</div><div class="metric-num" id="outQ">0,0 J</div></div>
+      <div class="metric-box"><div class="metric-lbl">Độ cao tức thời h</div><div class="metric-num" id="outH">8,00 m</div></div>
+      <div class="metric-box"><div class="metric-lbl">Tốc độ tức thời v</div><div class="metric-num" id="outV">0,00 m/s</div></div>
+    </div>
+
+    <div class="insight-box" id="insightBox">
+      <strong>Quan sát thực nghiệm:</strong> Nhấn <b>Thả viên bi</b> để thấy khi bi lăn xuống đáy, <b>Thế năng</b> giảm dần chuyển hóa hoàn toàn thành <b>Động năng</b>, rồi lại chuyển ngược thành Thế năng khi lên dốc!
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const canvas = document.getElementById("labCanvas");
+const ctx = canvas.getContext("2d");
+
+const g = 10.0; // KHTN 9 KNTT: P = 10*m => Wt = P*h = 10*m*h
+const A_CURVE = 0.1; // y(x) = 0.1 * x^2, x in [-10, 10] m => y in [0, 10] m
+const MU_FRIC = 0.06;
+
+const mSlider = document.getElementById("mSlider");
+const hSlider = document.getElementById("hSlider");
+const fricSel = document.getElementById("fricSel");
+const btnRun = document.getElementById("btnRun");
+
+let running = false;
+let settled = false;
+let rafId = null;
+let lastTs = 0;
+
+let posX = 0;     // m
+let velS = 0;     // tangential speed along curve (m/s), positive to right
+let heatQ = 0;    // J
+let peakH = 8.0;  // last turning height
+let prevSign = 0;
+let trail = [];
+
+function fmt(n, d = 1) {
+  return n.toFixed(d).replace(".", ",");
+}
+
+function trackY(x) {
+  return A_CURVE * x * x;
+}
+
+function trackSlope(x) {
+  return 2 * A_CURVE * x;
+}
+
+function updateLabels() {
+  document.getElementById("mVal").textContent = fmt(Number(mSlider.value), 1) + " kg";
+  document.getElementById("hVal").textContent = fmt(Number(hSlider.value), 1) + " m";
+  document.getElementById("fVal").textContent = fricSel.value === "on" ? "Có ma sát nhỏ" : "Không ma sát";
+}
+
+function resetSim() {
+  running = false;
+  settled = false;
+  if (rafId) cancelAnimationFrame(rafId);
+  btnRun.textContent = "▶ Thả viên bi";
+  btnRun.className = "lab-btn primary";
+
+  const h0 = Number(hSlider.value);
+  posX = -Math.sqrt(h0 / A_CURVE);
+  velS = 0;
+  heatQ = 0;
+  peakH = h0;
+  prevSign = 0;
+  trail = [];
+
+  updateReadout();
+  drawScene();
+  updateInsight();
+}
+
+function toggleRun() {
+  if (settled) {
+    resetSim();
+  }
+  running = !running;
+  if (window.LabAudio) LabAudio.playSwitch();
+  if (running) {
+    btnRun.textContent = "⏸ Tạm dừng";
+    btnRun.className = "lab-btn accent";
+    lastTs = performance.now();
+    rafId = requestAnimationFrame(step);
+  } else {
+    btnRun.textContent = "▶ Tiếp tục";
+    btnRun.className = "lab-btn primary";
+    if (rafId) cancelAnimationFrame(rafId);
+  }
+}
+
+function step(ts) {
+  if (!running) return;
+  const dtReal = Math.min(0.035, (ts - lastTs) / 1000);
+  lastTs = ts;
+
+  const m = Number(mSlider.value);
+  const h0 = Number(hSlider.value);
+  const W0 = m * g * h0;
+  const fricOn = fricSel.value === "on";
+
+  const sub = 12;
+  const dt = dtReal / sub;
+
+  for (let i = 0; i < sub; i++) {
+    const yp = trackSlope(posX);
+    const denom = Math.sqrt(1 + yp * yp);
+    const sinT = yp / denom;
+    const cosT = 1 / denom;
+    const kappa = (2 * A_CURVE) / Math.pow(1 + yp * yp, 1.5);
+
+    let aT = -g * sinT;
+    if (fricOn) {
+      const normalAcc = g * cosT + kappa * velS * velS;
+      if (Math.abs(velS) > 0.004) {
+        aT -= Math.sign(velS) * MU_FRIC * normalAcc;
+      } else if (Math.abs(g * sinT) <= MU_FRIC * g * cosT) {
+        velS = 0;
+        aT = 0;
+        settled = true;
+      }
+    }
+
+    const prevV = velS;
+    velS += aT * dt;
+    posX += (velS / denom) * dt;
+
+    const maxX = Math.sqrt(h0 / A_CURVE);
+    if (!fricOn) {
+      // Exact mechanical energy preservation when friction is OFF
+      if (Math.abs(posX) >= maxX) {
+        posX = Math.sign(posX) * maxX;
+        velS = 0;
+      } else {
+        const curY = trackY(posX);
+        const exactSpeed = Math.sqrt(Math.max(0, 2 * g * (h0 - curY)));
+        const dir = velS >= 0 ? 1 : -1;
+        velS = dir * exactSpeed;
+      }
+      heatQ = 0;
+    } else {
+      if (Math.abs(posX) > 10) {
+        posX = Math.sign(posX) * 10;
+        velS = 0;
+      }
+      const curY = trackY(posX);
+      const mech = 0.5 * m * velS * velS + m * g * curY;
+      heatQ = Math.max(heatQ, Math.min(W0, W0 - mech));
+      // Stop smoothly once nearly at rest near bottom
+      if (Math.abs(velS) < 0.05 && curY < 0.03) {
+        velS = 0;
+        posX *= 0.92;
+        if (Math.abs(posX) < 0.03) {
+          posX = 0;
+          settled = true;
+          heatQ = W0;
+        }
+      }
+    }
+
+    // Subtle audio tick at turning points
+    if (prevV !== 0 && velS !== 0 && Math.sign(prevV) !== Math.sign(velS)) {
+      peakH = trackY(posX);
+      if (window.LabAudio && peakH > 0.4) LabAudio.playClick();
+    }
+  }
+
+  // Record visual trail
+  trail.push({ x: posX, y: trackY(posX) });
+  if (trail.length > 36) trail.shift();
+
+  updateReadout();
+  drawScene();
+  updateInsight();
+
+  if (settled) {
+    running = false;
+    btnRun.textContent = "↺ Thả lại từ đầu";
+    btnRun.className = "lab-btn primary";
+    if (window.LabAudio) LabAudio.playSuccess();
+    return;
+  }
+  rafId = requestAnimationFrame(step);
+}
+
+function getEnergies() {
+  const m = Number(mSlider.value);
+  const h0 = Number(hSlider.value);
+  const W0 = m * g * h0;
+  const h = trackY(posX);
+  const Wt = m * g * h;
+  const Wd = Math.max(0, 0.5 * m * velS * velS);
+  const W = fricSel.value === "on" ? Math.min(W0, Wd + Wt) : W0;
+  const Q = fricSel.value === "on" ? Math.max(0, W0 - W) : 0;
+  return { m, h0, W0, h, Wt, Wd, W, Q };
+}
+
+function updateReadout() {
+  const e = getEnergies();
+  document.getElementById("outWd").textContent = fmt(e.Wd, 1) + " J";
+  document.getElementById("outWt").textContent = fmt(e.Wt, 1) + " J";
+  document.getElementById("outW").textContent = fmt(e.W, 1) + " J";
+  document.getElementById("outQ").textContent = fmt(e.Q, 1) + " J";
+  document.getElementById("outH").textContent = fmt(e.h, 2) + " m";
+  document.getElementById("outV").textContent = fmt(Math.abs(velS), 2) + " m/s";
+}
+
+function updateInsight() {
+  const box = document.getElementById("insightBox");
+  const e = getEnergies();
+  const fricOn = fricSel.value === "on";
+  if (settled) {
+    box.className = "insight-box amber";
+    box.innerHTML = `<strong>✔ Viên bi đã dừng ở đáy máng!</strong> Toàn bộ cơ năng ban đầu <b>${fmt(e.W0, 1)} J</b> đã chuyển hóa thành nhiệt năng hao phí <b>Q = ${fmt(e.Q, 1)} J</b> do lực ma sát. Năng lượng tổng vẫn được bảo toàn!`;
+  } else if (!running && trail.length === 0) {
+    box.className = "insight-box";
+    box.innerHTML = `<strong>Sẵn sàng thả bi:</strong> Tại độ cao h₀ = ${fmt(e.h0, 1)} m, viên bi có Thế năng cực đại <b>W<sub>t</sub> = ${fmt(e.W0, 1)} J</b> và Động năng <b>W<sub>đ</sub> = 0 J</b>. Hãy bấm <b>Thả viên bi</b>!`;
+  } else if (!fricOn) {
+    box.className = "insight-box";
+    box.innerHTML = `<strong>Định luật Bảo toàn Cơ năng:</strong> Khi không có ma sát, viên bi luôn leo lên đúng độ cao ban đầu <b>h₀ = ${fmt(e.h0, 1)} m</b> ở hai bên máng. Tổng <b>W = W<sub>đ</sub> + W<sub>t</sub> = ${fmt(e.W0, 1)} J</b> luôn không đổi!`;
+  } else {
+    box.className = "insight-box amber";
+    box.innerHTML = `<strong>Ảnh hưởng của ma sát:</strong> Cơ năng W giảm dần (${fmt(e.W, 1)} J) nên mỗi lần lên dốc bi không đạt lại độ cao cũ. Phần hao hụt biến thành nhiệt <b>Q = ${fmt(e.Q, 1)} J</b> (cột đỏ cam), sao cho <b>W + Q = ${fmt(e.W0, 1)} J</b>!`;
+  }
+}
+
+function drawScene() {
+  const Wc = canvas.width, Hc = canvas.height;
+  const e = getEnergies();
+  const fricOn = fricSel.value === "on";
+
+  ctx.clearRect(0, 0, Wc, Hc);
+
+  // Soft lab backdrop
+  const bg = ctx.createLinearGradient(0, 0, 0, Hc);
+  bg.addColorStop(0, "#eff6ff");
+  bg.addColorStop(1, "#f8fafc");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, Wc, Hc);
+
+  // Left zone: Track geometry
+  const cx = 236;
+  const baseY = 358;
+  const topY = 74;
+  const pxPerM_Y = (baseY - topY) / 10; // 28.4 px/m
+  const pxPerM_X = 16.5; // [-10, 10] => 330 px wide (71..401)
+  const toScr = (xm, ym) => [cx + xm * pxPerM_X, baseY - ym * pxPerM_Y];
+
+  // Top left title & status pill
+  ctx.fillStyle = "#1b365d";
+  ctx.font = "bold 13px Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillText("Máng trượt cong chữ U (P = 10m)", 18, 25);
+
+  // Status badge cleanly placed at top-middle-left
+  ctx.fillStyle = fricOn ? "#fef3c7" : "#dcfce7";
+  ctx.strokeStyle = fricOn ? "#f59e0b" : "#16a34a";
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.roundRect(245, 9, 172, 23, 11);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = fricOn ? "#92400e" : "#166534";
+  ctx.font = "bold 11.5px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText(fricOn ? "🔥 Ma sát BẬT (μ = 0,06)" : "✔ Không ma sát (Bảo toàn)", 331, 24);
+
+  // Horizontal height grid & left ruler
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 1;
+  ctx.font = "11px Segoe UI";
+  ctx.textAlign = "right";
+  for (let hm = 0; hm <= 10; hm += 2) {
+    const ry = baseY - hm * pxPerM_Y;
+    ctx.beginPath();
+    ctx.moveTo(56, ry);
+    ctx.lineTo(412, ry);
+    ctx.stroke();
+    ctx.fillStyle = "#475569";
+    ctx.fillText(hm + " m", 50, ry + 4);
+  }
+
+  // Ground reference plane
+  ctx.fillStyle = "#cbd5e1";
+  ctx.fillRect(16, baseY + 12, 404, 16);
+  ctx.strokeStyle = "#64748b";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(16, baseY + 12); ctx.lineTo(420, baseY + 12); ctx.stroke();
+  ctx.fillStyle = "#334155";
+  ctx.font = "bold 11.5px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText("Mốc tính thế năng (h = 0 m)", cx, baseY + 41);
+
+  // Track support pillars
+  const [lx10, ly10] = toScr(-10, 10);
+  const [rx10, ry10] = toScr(10, 10);
+  ctx.fillStyle = "#94a3b8";
+  ctx.fillRect(lx10 - 6, ly10, 10, baseY + 12 - ly10);
+  ctx.fillRect(rx10 - 4, ry10, 10, baseY + 12 - ry10);
+
+  // Release height dashed line h0
+  const yH0 = baseY - e.h0 * pxPerM_Y;
+  ctx.save();
+  ctx.strokeStyle = "#d97706";
+  ctx.lineWidth = 1.6;
+  ctx.setLineDash([6, 4]);
+  ctx.beginPath();
+  ctx.moveTo(62, yH0);
+  ctx.lineTo(410, yH0);
+  ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = "#b45309";
+  ctx.font = "bold 11px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText("Độ cao thả h₀ = " + fmt(e.h0, 1) + " m", cx, yH0 - 6);
+
+  // Draw parabolic track body (thick metallic rail)
+  ctx.save();
+  ctx.lineCap = "round";
+  // Outer rail shadow
+  ctx.strokeStyle = "#334155";
+  ctx.lineWidth = 11;
+  ctx.beginPath();
+  for (let i = 0; i <= 80; i++) {
+    const xm = -10 + (20 * i) / 80;
+    const [px, py] = toScr(xm, trackY(xm));
+    if (i === 0) ctx.moveTo(px, py + 5); else ctx.lineTo(px, py + 5);
+  }
+  ctx.stroke();
+  // Inner rail surface (amber roughness tint if friction ON, glossy blue-grey if OFF)
+  ctx.strokeStyle = fricOn ? "#b45309" : "#38bdf8";
+  ctx.lineWidth = 4.5;
+  ctx.beginPath();
+  for (let i = 0; i <= 80; i++) {
+    const xm = -10 + (20 * i) / 80;
+    const [px, py] = toScr(xm, trackY(xm));
+    if (i === 0) ctx.moveTo(px, py + 3); else ctx.lineTo(px, py + 3);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  // Motion trail
+  if (trail.length > 2) {
+    for (let i = 0; i < trail.length; i++) {
+      const pt = trail[i];
+      const [tx, ty] = toScr(pt.x, pt.y);
+      ctx.fillStyle = `rgba(37, 99, 235, ${(i / trail.length) * 0.35})`;
+      ctx.beginPath();
+      ctx.arc(tx, ty - 10, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Ball position offset slightly inward perpendicular to track
+  const rBall = 11 + e.m * 1.4;
+  const [bxRaw, byRaw] = toScr(posX, e.h);
+  // Screen tangent vector: dx_scr = pxPerM_X, dy_scr = -trackSlope(posX) * pxPerM_Y
+  const txScr = pxPerM_X;
+  const tyScr = -trackSlope(posX) * pxPerM_Y;
+  const tLen = Math.hypot(txScr, tyScr);
+  // Inward normal (pointing upward-inward into the U)
+  const nxScr = tyScr / tLen;
+  const nyScr = -txScr / tLen;
+  const bx = bxRaw + nxScr * (rBall + 1);
+  const by = byRaw + nyScr * (rBall + 1);
+
+  // Height drop dashed indicator from ball to h=0
+  if (e.h > 0.25) {
+    ctx.save();
+    ctx.strokeStyle = "#16a34a";
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(bx, by + rBall);
+    ctx.lineTo(bx, baseY + 12);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Velocity vector arrow when moving
+  if (Math.abs(velS) > 0.35) {
+    const dir = velS >= 0 ? 1 : -1;
+    const vLen = Math.min(68, Math.abs(velS) * 4.2);
+    const vx2 = bx + dir * (txScr / tLen) * vLen;
+    const vy2 = by + dir * (tyScr / tLen) * vLen;
+    ctx.strokeStyle = "#1d4ed8";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(bx, by);
+    ctx.lineTo(vx2, vy2);
+    ctx.stroke();
+    // Arrowhead
+    const ang = Math.atan2(vy2 - by, vx2 - bx);
+    ctx.fillStyle = "#1d4ed8";
+    ctx.beginPath();
+    ctx.moveTo(vx2, vy2);
+    ctx.lineTo(vx2 - 9 * Math.cos(ang - 0.42), vy2 - 9 * Math.sin(ang - 0.42));
+    ctx.lineTo(vx2 - 9 * Math.cos(ang + 0.42), vy2 - 9 * Math.sin(ang + 0.42));
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Draw metallic ball
+  const grad = ctx.createRadialGradient(bx - rBall * 0.32, by - rBall * 0.35, 2, bx, by, rBall);
+  grad.addColorStop(0, "#93c5fd");
+  grad.addColorStop(0.45, "#1e40af");
+  grad.addColorStop(1, "#0f172a");
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(bx, by, rBall, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 10px Segoe UI";
+  ctx.textAlign = "center";
+  const mTxt = Number.isInteger(e.m) ? e.m.toFixed(0) : fmt(e.m, 1);
+  ctx.fillText(mTxt + "kg", bx, by + 3.5);
+
+  // ================= RIGHT ZONE: 3-COLUMN ENERGY CHART =================
+  const px = 434, py = 12, pw = 234, ph = 386;
+  ctx.fillStyle = "#ffffff";
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(px, py, pw, ph, 10);
+  ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = "#1b365d";
+  ctx.font = "bold 13px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText("BIỂU ĐỒ NĂNG LƯỢNG (J)", px + pw / 2, py + 24);
+
+  // Compact legend inside energy panel (top)
+  ctx.font = "10.5px Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#2563eb"; ctx.fillRect(px + 14, py + 36, 10, 10);
+  ctx.fillStyle = "#334155"; ctx.fillText("Wđ", px + 28, py + 45);
+  ctx.fillStyle = "#16a34a"; ctx.fillRect(px + 60, py + 36, 10, 10);
+  ctx.fillStyle = "#334155"; ctx.fillText("Wt", px + 74, py + 45);
+  ctx.fillStyle = "#1b365d"; ctx.fillRect(px + 104, py + 36, 10, 10);
+  ctx.fillStyle = "#334155"; ctx.fillText("Cơ năng", px + 118, py + 45);
+  ctx.fillStyle = "#ef4444"; ctx.fillRect(px + 174, py + 36, 10, 10);
+  ctx.fillStyle = "#334155"; ctx.fillText("Nhiệt Q", px + 188, py + 45);
+
+  // Bar plot area
+  const chartTop = py + 84;
+  const chartBot = py + 332;
+  const chartH = chartBot - chartTop; // 248 px
+  const maxE = Math.max(10, e.W0);
+
+  // Dashed reference line W0
+  ctx.save();
+  ctx.strokeStyle = "#94a3b8";
+  ctx.lineWidth = 1.3;
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(px + 16, chartTop);
+  ctx.lineTo(px + pw - 16, chartTop);
+  ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = "#475569";
+  ctx.font = "bold 11px Segoe UI";
+  ctx.textAlign = "right";
+  ctx.fillText("Mức W₀ = " + fmt(e.W0, 0) + " J", px + pw - 16, chartTop - 6);
+
+  // Baseline
+  ctx.strokeStyle = "#334155";
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(px + 16, chartBot);
+  ctx.lineTo(px + pw - 16, chartBot);
+  ctx.stroke();
+
+  const barW = 46;
+  const cols = [
+    { x: px + 26,  val: e.Wd, col: "#2563eb", lbl: "Wđ",    sub: "Động năng" },
+    { x: px + 94,  val: e.Wt, col: "#16a34a", lbl: "Wt",    sub: "Thế năng"  },
+    { x: px + 162, val: e.W,  col: "#1b365d", lbl: "W + Q", sub: "Cơ năng"   }
+  ];
+
+  // Bar 1 (Wd) & Bar 2 (Wt)
+  for (let i = 0; i < 2; i++) {
+    const b = cols[i];
+    const bh = Math.max(0, Math.min(chartH, (b.val / maxE) * chartH));
+    ctx.fillStyle = b.col;
+    ctx.beginPath();
+    ctx.roundRect(b.x, chartBot - bh, barW, bh, [5, 5, 0, 0]);
+    ctx.fill();
+
+    // Numeric label cleanly above bar
+    ctx.fillStyle = b.col;
+    ctx.font = "bold 11.5px Segoe UI";
+    ctx.textAlign = "center";
+    ctx.fillText(fmt(b.val, 0) + " J", b.x + barW / 2, Math.max(chartTop + 12, chartBot - bh - 6));
+
+    // Bottom labels
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "bold 12px Segoe UI";
+    ctx.fillText(b.lbl, b.x + barW / 2, chartBot + 17);
+    ctx.fillStyle = "#64748b";
+    ctx.font = "10px Segoe UI";
+    ctx.fillText(b.sub, b.x + barW / 2, chartBot + 31);
+  }
+
+  // Bar 3: Stacked W (navy) + Heat Q (red-orange)
+  const b3 = cols[2];
+  const hW = Math.max(0, Math.min(chartH, (e.W / maxE) * chartH));
+  const hQ = Math.max(0, Math.min(chartH - hW, (e.Q / maxE) * chartH));
+
+  if (hW > 0.5) {
+    ctx.fillStyle = "#1b365d";
+    ctx.beginPath();
+    ctx.roundRect(b3.x, chartBot - hW, barW, hW, hQ > 1 ? [0, 0, 0, 0] : [5, 5, 0, 0]);
+    ctx.fill();
+  }
+  if (hQ > 0.5) {
+    ctx.fillStyle = "#ef4444";
+    ctx.beginPath();
+    ctx.roundRect(b3.x, chartBot - hW - hQ, barW, hQ, [5, 5, 0, 0]);
+    ctx.fill();
+    // Show Q value inside or beside heat bar if tall enough
+    if (hQ >= 22) {
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 10.5px Segoe UI";
+      ctx.textAlign = "center";
+      ctx.fillText("Q:" + fmt(e.Q, 0), b3.x + barW / 2, chartBot - hW - hQ / 2 + 4);
+    }
+  }
+  if (hW >= 22) {
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 10.5px Segoe UI";
+    ctx.textAlign = "center";
+    ctx.fillText("W:" + fmt(e.W, 0), b3.x + barW / 2, chartBot - hW / 2 + 4);
+  }
+
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText(fricOn ? "W + Q" : "Cơ năng W", b3.x + barW / 2, chartBot + 17);
+  ctx.fillStyle = "#64748b";
+  ctx.font = "10px Segoe UI";
+  ctx.fillText(fricOn ? "Tổng bảo toàn" : "Không đổi", b3.x + barW / 2, chartBot + 31);
+}
+
+mSlider.oninput = () => { updateLabels(); resetSim(); };
+hSlider.oninput = () => { updateLabels(); resetSim(); };
+fricSel.onchange = () => { if (window.LabAudio) LabAudio.playClick(); updateLabels(); resetSim(); };
+
+renderLabFooterNav("khtn9-01");
+updateLabels();
+resetSim();
+</script>
+</body>
+</html>

@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Định luật Phóng xạ &amp; Chu kì bán rã — Vật lí 12</title>
+<link rel="stylesheet" href="lab-core.css">
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 12</span>
+    <div class="lab-title-block">
+      <h1>☢️ Định luật Phóng xạ (N = N₀·2⁻ᵗ/ᵀ) &amp; Định tuổi Carbon-14</h1>
+      <p>Vật lí 12 · Bài 23–24 (KNTT) — 256 hạt nhân phân rã ngẫu nhiên, Tiếng máy đếm Geiger thật &amp; Đường cong phân rã</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span>Lưới 256 hạt nhân &amp; Đồ thị thực nghiệm vs lí thuyết</span>
+      <span class="sgk-tag" id="isoBadge">Sim: T = 4,0 s</span>
+    </h2>
+    <div class="canvas-stage">
+      <canvas id="simCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar">
+      N(t) = N₀ · 2⁻ᵗ/ᵀ = N₀ · e⁻λt &nbsp;|&nbsp; ΔN = N₀(1 − 2⁻ᵗ/ᵀ) &nbsp;|&nbsp; H(t) = λN(t) = H₀ · 2⁻ᵗ/ᵀ &nbsp;(λ = ln 2 / T)
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span>Bảng điều khiển &amp; Đối chiếu các mốc T, 2T, 3T</span><span class="sgk-tag">Tiếng Geiger</span></h2>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Chọn đồng vị phóng xạ mẫu</span><span class="ctrl-val" id="isoVal">T = 4,0 giây</span></div>
+      <select class="lab-select" id="isoSel">
+        <option value="sim">Đồng vị mô phỏng (T = 4,0 giây — quan sát thực 1:1)</option>
+        <option value="i131">Iodine-131 · ¹³¹I (T = 8,0 ngày — Y học hạt nhân)</option>
+        <option value="c14">Carbon-14 · ¹⁴C (T = 5730 năm — Định tuổi khảo cổ)</option>
+      </select>
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Số hạt nhân ban đầu N₀</span><span class="ctrl-val" id="n0Val">256 hạt (16×16)</span></div>
+      <select class="lab-select" id="n0Sel">
+        <option value="256">256 hạt nhân (Lưới 16×16 — Rất sát lí thuyết)</option>
+        <option value="128">128 hạt nhân (Lưới 16×8 — Dao động thống kê nhẹ)</option>
+        <option value="64">64 hạt nhân (Lưới 8×8 — Thấy rõ tính ngẫu nhiên)</option>
+      </select>
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Tốc độ thời gian mô phỏng</span><span class="ctrl-val" id="spdVal">1,0×</span></div>
+      <input type="range" id="spdSlider" min="0.25" max="2.0" step="0.25" value="1.0">
+    </div>
+
+    <div class="btn-row">
+      <button class="lab-btn primary" id="btnPlay" onclick="togglePlay()">▶ Bắt đầu phân rã</button>
+      <button class="lab-btn accent" id="btnSlow" onclick="toggleSlow()">🐢 Quay chậm: Tắt</button>
+      <button class="lab-btn navy" onclick="jumpOneHalfLife()">⏭ +1 Chu kì T</button>
+      <button class="lab-btn ghost" onclick="resetSim()">↺ Làm mới</button>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-box highlight"><div class="metric-lbl">Thời gian t (số chu kì)</div><div class="metric-num" id="mTime">0,0 s (0,00 T)</div></div>
+      <div class="metric-box good"><div class="metric-lbl">Còn lại N (Thực nghiệm)</div><div class="metric-num" id="mRem">256 (100%)</div></div>
+      <div class="metric-box warn"><div class="metric-lbl">Đã phân rã ΔN</div><div class="metric-num" id="mDec">0 (0%)</div></div>
+      <div class="metric-box"><div class="metric-lbl">Độ phóng xạ H / H₀</div><div class="metric-num" id="mAct">100,0%</div></div>
+    </div>
+
+    <table class="data-table">
+      <thead>
+        <tr><th>Mốc thời gian</th><th>Lí thuyết N₀·2⁻ᵗ/ᵀ</th><th>Thực nghiệm N</th><th>Tỉ lệ còn lại</th></tr>
+      </thead>
+      <tbody id="mileBody"></tbody>
+    </table>
+
+    <div class="insight-box" id="insightBox">
+      <strong>Bản chất thống kê của phóng xạ (SGK KNTT):</strong> Nhấn <b>Bắt đầu phân rã</b> để lắng nghe tiếng <b>máy đếm Geiger</b> thưa dần theo thời gian! Không thể dự đoán hạt nào phân rã trước, nhưng số hạt còn lại luôn bám sát đường cong <b>N = N₀·2⁻ᵗ/ᵀ</b>!
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const canvas = document.getElementById("simCanvas");
+const ctx = canvas.getContext("2d");
+
+const ISOTOPES = {
+  sim:  { name: "Đồng vị mô phỏng", sym: "X*", T: 4.0,  unit: "giây",  simSecPerT: 4.0, color: "#22c55e", daughter: "#64748b",
+          note: "Sau mỗi 4,0 giây, một nửa số hạt nhân còn lại bị phân rã. Tiếng máy đếm Geiger ban đầu dày đặc rồi thưa dần tỉ lệ với H(t) = λN(t)!" },
+  i131: { name: "Iodine-131 (¹³¹I)", sym: "¹³¹I", T: 8.0, unit: "ngày", simSecPerT: 4.0, color: "#f59e0b", daughter: "#64748b",
+          note: "Ứng dụng Y học hạt nhân (SGK KNTT): ¹³¹I phát tia β⁻ và γ với T = 8 ngày để điều trị ung thư tuyến giáp. Sau 24 ngày (3T), độ phóng xạ giảm còn 1/8 = 12,5%!" },
+  c14:  { name: "Carbon-14 (¹⁴C)",  sym: "¹⁴C", T: 5730, unit: "năm",  simSecPerT: 4.0, color: "#38bdf8", daughter: "#64748b",
+          note: "Định tuổi khảo cổ học (SGK KNTT): Đo tỉ số độ phóng xạ H/H₀ của ¹⁴C trong cổ vật gỗ/xương so với sinh vật sống để tính tuổi t = T·log₂(H₀/H)!" }
+};
+
+let running = false;
+let slowMo = false;
+let lastTs = performance.now();
+let elapsedT = 0; // measured in units of half-lives (t / T), max 4.5
+let nuclei = [];
+let rays = [];
+let expCurve = []; // [{u: t/T, n}]
+let milestones = {}; // {0, 1, 2, 3, 4} -> recorded N
+let geigerGlow = 0;
+let lastGeigerTs = 0;
+
+const isoSel = document.getElementById("isoSel");
+const n0Sel = document.getElementById("n0Sel");
+const spdSlider = document.getElementById("spdSlider");
+
+function fmt(n, d = 1) { return n.toFixed(d).replace(".", ","); }
+
+function getIso() { return ISOTOPES[isoSel.value]; }
+
+function initNuclei() {
+  const N0 = Number(n0Sel.value);
+  nuclei = [];
+  rays = [];
+  elapsedT = 0;
+  geigerGlow = 0;
+  // Build 16x16 grid and activate N0 centered/contiguous slots
+  const activeSet = new Set();
+  if (N0 === 256) {
+    for (let i = 0; i < 256; i++) activeSet.add(i);
+  } else if (N0 === 128) {
+    for (let r = 4; r < 12; r++) for (let c = 0; c < 16; c++) activeSet.add(r * 16 + c);
+  } else {
+    for (let r = 4; r < 12; r++) for (let c = 4; c < 12; c++) activeSet.add(r * 16 + c);
+  }
+  for (let r = 0; r < 16; r++) {
+    for (let c = 0; c < 16; c++) {
+      const idx = r * 16 + c;
+      nuclei.push({
+        r, c,
+        active: activeSet.has(idx),
+        decayed: false,
+        flash: 0
+      });
+    }
+  }
+  expCurve = [{ u: 0, n: N0 }];
+  milestones = { 0: N0 };
+  renderMilestones();
+  updateUI();
+}
+
+function countRemaining() {
+  let rem = 0;
+  for (const n of nuclei) if (n.active && !n.decayed) rem++;
+  return rem;
+}
+
+function togglePlay() {
+  if (elapsedT >= 4.5) resetSim();
+  running = !running;
+  const btn = document.getElementById("btnPlay");
+  btn.textContent = running ? "⏸ Tạm dừng" : "▶ Tiếp tục phân rã";
+  btn.className = running ? "lab-btn primary" : "lab-btn navy";
+  if (window.LabAudio) LabAudio.playSwitch();
+  if (running) lastTs = performance.now();
+}
+
+function toggleSlow() {
+  slowMo = !slowMo;
+  document.getElementById("btnSlow").textContent = slowMo ? "🐢 Quay chậm: Bật (0,3×)" : "🐢 Quay chậm: Tắt";
+  if (window.LabAudio) LabAudio.playClick();
+}
+
+function jumpOneHalfLife() {
+  if (elapsedT >= 4.4) return;
+  const targetU = Math.min(4.5, Math.floor(elapsedT + 0.001) + 1);
+  const steps = 20;
+  const du = (targetU - elapsedT) / steps;
+  for (let s = 0; s < steps; s++) advanceHalfLives(du, s === steps - 1);
+  updateUI();
+}
+
+function resetSim() {
+  running = false;
+  const btn = document.getElementById("btnPlay");
+  btn.textContent = "▶ Bắt đầu phân rã";
+  btn.className = "lab-btn primary";
+  initNuclei();
+}
+
+function advanceHalfLives(du, playSound = true) {
+  if (du <= 0) return;
+  const prevU = elapsedT;
+  elapsedT = Math.min(4.5, elapsedT + du);
+  // Exact Poisson/exponential decay probability in interval du: p = 1 - 2^(-du)
+  const pDecay = 1 - Math.pow(2, -du);
+  let decayedThisStep = 0;
+
+  for (const n of nuclei) {
+    if (n.active && !n.decayed && Math.random() < pDecay) {
+      n.decayed = true;
+      n.flash = 1.0;
+      decayedThisStep++;
+      if (rays.length < 28) {
+        const ang = Math.random() * Math.PI * 2;
+        const gx = 28 + n.c * 17.5;
+        const gy = 56 + n.r * 17.5;
+        rays.push({ x: gx, y: gy, vx: Math.cos(ang) * 140, vy: Math.sin(ang) * 140, life: 1.0 });
+      }
+    }
+  }
+
+  if (decayedThisStep > 0) {
+    geigerGlow = 1.0;
+    const now = performance.now();
+    // Throttle Geiger clicks so rapid initial decay sounds crisp and natural (up to ~18 clicks/s)
+    if (playSound && now - lastGeigerTs > 52 && window.LabAudio) {
+      LabAudio.playGeiger();
+      lastGeigerTs = now;
+    }
+  }
+
+  const rem = countRemaining();
+  const lastPt = expCurve[expCurve.length - 1];
+  if (!lastPt || elapsedT - lastPt.u >= 0.04 || decayedThisStep > 0) {
+    expCurve.push({ u: elapsedT, n: rem });
+  }
+
+  // Lock milestone rows when crossing 1T, 2T, 3T, 4T
+  [1, 2, 3, 4].forEach((m) => {
+    if (prevU < m && elapsedT >= m && milestones[m] === undefined) {
+      milestones[m] = rem;
+      renderMilestones();
+    }
+  });
+
+  if (elapsedT >= 4.5 && running) {
+    running = false;
+    const btn = document.getElementById("btnPlay");
+    btn.textContent = "▶ Chạy lại";
+    btn.className = "lab-btn navy";
+  }
+}
+
+function renderMilestones() {
+  const N0 = Number(n0Sel.value);
+  const rows = [0, 1, 2, 3, 4].map((k) => {
+    const theo = N0 / Math.pow(2, k);
+    const exp = milestones[k];
+    const lbl = k === 0 ? "t = 0" : `t = ${k === 1 ? "" : k}T`;
+    const pct = exp !== undefined ? `${fmt((exp / N0) * 100, 1)}%` : "—";
+    const bg = exp !== undefined ? (k > 0 ? ' style="background:#f0fdf4;"' : "") : "";
+    return `<tr${bg}><td><strong>${lbl}</strong></td><td>${fmt(theo, theo < 10 ? 1 : 0)}</td><td><strong>${exp !== undefined ? exp : "…"}</strong></td><td>${pct}</td></tr>`;
+  }).join("");
+  document.getElementById("mileBody").innerHTML = rows;
+}
+
+function updateUI() {
+  const iso = getIso();
+  const N0 = Number(n0Sel.value);
+  const rem = countRemaining();
+  const dec = N0 - rem;
+  const realT = elapsedT * iso.T;
+  const actPct = Math.pow(2, -elapsedT) * 100;
+
+  document.getElementById("isoBadge").textContent = `${iso.sym}: T = ${iso.T.toLocaleString("vi-VN")} ${iso.unit}`;
+  document.getElementById("isoVal").textContent = `T = ${iso.T.toLocaleString("vi-VN")} ${iso.unit}`;
+  document.getElementById("n0Val").textContent = `${N0} hạt`;
+  document.getElementById("spdVal").textContent = fmt(Number(spdSlider.value), 2) + "×";
+
+  const tStr = iso.T >= 100 ? Math.round(realT).toLocaleString("vi-VN") : fmt(realT, 1);
+  document.getElementById("mTime").textContent = `${tStr} ${iso.unit} (${fmt(elapsedT, 2)} T)`;
+  document.getElementById("mRem").textContent = `${rem} (${fmt((rem / N0) * 100, 1)}%)`;
+  document.getElementById("mDec").textContent = `${dec} (${fmt((dec / N0) * 100, 1)}%)`;
+  document.getElementById("mAct").textContent = `${fmt(actPct, 1)}%`;
+
+  const box = document.getElementById("insightBox");
+  box.innerHTML = `<strong>${iso.name}:</strong> ${iso.note}`;
+}
+
+function drawSim() {
+  const W = canvas.width, H = canvas.height;
+  const iso = getIso();
+  const N0 = Number(n0Sel.value);
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#f1f5f9";
+  ctx.fillRect(0, 0, W, H);
+
+  // ---- LEFT PANEL: 16x16 NUCLEI GRID + GEIGER INDICATOR (x = 12..314) ----
+  ctx.fillStyle = "#0f172a";
+  ctx.beginPath(); ctx.roundRect(12, 14, 304, 382, 10); ctx.fill();
+
+  ctx.fillStyle = "#f8fafc"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText(`MẪU PHÓNG XẠ (${N0} HẠT ${iso.sym})`, 24, 36);
+
+  // Geiger LED badge top-right of left box
+  ctx.fillStyle = geigerGlow > 0.15 ? "#facc15" : "#334155";
+  ctx.beginPath(); ctx.arc(240, 32, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = geigerGlow > 0.15 ? "#fef08a" : "#94a3b8";
+  ctx.font = "bold 10.5px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText("GEIGER", 252, 36);
+
+  // Draw 16x16 lattice
+  const startX = 28, startY = 56, cell = 17.5;
+  for (const n of nuclei) {
+    const gx = startX + n.c * cell;
+    const gy = startY + n.r * cell;
+    if (!n.active) {
+      ctx.fillStyle = "rgba(51, 65, 85, 0.35)";
+      ctx.beginPath(); ctx.arc(gx, gy, 3.2, 0, Math.PI * 2); ctx.fill();
+      continue;
+    }
+    if (!n.decayed) {
+      ctx.fillStyle = iso.color;
+      ctx.beginPath(); ctx.arc(gx, gy, 6.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.45)";
+      ctx.beginPath(); ctx.arc(gx - 2, gy - 2, 2, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.fillStyle = iso.daughter;
+      ctx.beginPath(); ctx.arc(gx, gy, 5.2, 0, Math.PI * 2); ctx.fill();
+      if (n.flash > 0.02) {
+        ctx.strokeStyle = `rgba(253, 224, 71, ${n.flash.toFixed(2)})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(gx, gy, 6 + (1 - n.flash) * 9, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+  }
+
+  // Flying decay rays
+  for (const r of rays) {
+    ctx.strokeStyle = `rgba(253, 224, 71, ${r.life.toFixed(2)})`;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(r.x, r.y);
+    ctx.lineTo(r.x - r.vx * 0.06, r.y - r.vy * 0.06);
+    ctx.stroke();
+  }
+
+  // Legend & progress at bottom of left panel
+  ctx.fillStyle = iso.color; ctx.beginPath(); ctx.arc(30, 352, 5.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#e2e8f0"; ctx.font = "11px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText("Hạt nhân mẹ (chưa phân rã)", 42, 356);
+
+  ctx.fillStyle = iso.daughter; ctx.beginPath(); ctx.arc(30, 376, 5.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#cbd5e1";
+  ctx.fillText("Hạt nhân con (đã phân rã)", 42, 380);
+
+  // ---- RIGHT PANEL: DECAY CURVE GRAPH (x = 326..668, y = 14..396) ----
+  const gx = 326, gy = 14, gw = 342, gh = 382;
+  ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.roundRect(gx, gy, gw, gh, 10); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = "#1b365d"; ctx.font = "bold 12.5px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText("Đồ thị phân rã: N(t) = N₀ · 2⁻ᵗ/ᵀ", gx + 14, gy + 24);
+
+  const padL = 46, padR = 16, padT = 48, padB = 42;
+  const x0 = gx + padL, y0 = gy + gh - padB;
+  const pw = gw - padL - padR, ph = gh - padT - padB;
+  const maxU = 4.5;
+
+  // Milestone vertical & horizontal dashed guides for T, 2T, 3T, 4T
+  ctx.save();
+  ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+  [1, 2, 3, 4].forEach((k) => {
+    const mx = x0 + (k / maxU) * pw;
+    const my = y0 - (1 / Math.pow(2, k)) * ph;
+    ctx.beginPath(); ctx.moveTo(mx, gy + padT); ctx.lineTo(mx, y0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x0, my); ctx.lineTo(mx, my); ctx.stroke();
+  });
+  ctx.restore();
+
+  // Axes
+  ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.moveTo(x0, gy + padT - 4); ctx.lineTo(x0, y0); ctx.lineTo(x0 + pw, y0); ctx.stroke();
+
+  // Y-axis ticks (N0, N0/2, N0/4, N0/8, 0)
+  ctx.fillStyle = "#475569"; ctx.font = "10.5px Segoe UI"; ctx.textAlign = "right";
+  const yTicks = [
+    { frac: 1, lbl: `${N0}` },
+    { frac: 0.5, lbl: `${N0 / 2}` },
+    { frac: 0.25, lbl: `${N0 / 4}` },
+    { frac: 0.125, lbl: `${N0 / 8}` },
+    { frac: 0, lbl: "0" }
+  ];
+  yTicks.forEach((tk) => {
+    const yy = y0 - tk.frac * ph;
+    ctx.fillText(tk.lbl, x0 - 6, yy + 3.5);
+  });
+  ctx.save(); ctx.translate(gx + 14, gy + padT + ph / 2); ctx.rotate(-Math.PI / 2);
+  ctx.textAlign = "center"; ctx.fillText("Số hạt còn lại N", 0, 0); ctx.restore();
+
+  // X-axis ticks (0, T, 2T, 3T, 4T)
+  ctx.textAlign = "center";
+  [0, 1, 2, 3, 4].forEach((k) => {
+    const xx = x0 + (k / maxU) * pw;
+    ctx.fillText(k === 0 ? "0" : (k === 1 ? "T" : `${k}T`), xx, y0 + 16);
+  });
+  ctx.fillText("Thời gian t (theo chu kì bán rã T)", x0 + pw / 2, y0 + 32);
+
+  // Theoretical smooth dashed curve N0 * 2^(-t/T)
+  ctx.save();
+  ctx.strokeStyle = "#1e40af"; ctx.lineWidth = 2.4; ctx.setLineDash([6, 4]);
+  ctx.beginPath();
+  for (let u = 0; u <= maxU; u += 0.05) {
+    const px = x0 + (u / maxU) * pw;
+    const py = y0 - Math.pow(2, -u) * ph;
+    if (u === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  // Milestone theoretical circles at T, 2T, 3T
+  [1, 2, 3].forEach((k) => {
+    const mx = x0 + (k / maxU) * pw;
+    const my = y0 - Math.pow(2, -k) * ph;
+    ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#1e40af"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(mx, my, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  });
+
+  // Experimental curve from live stochastic grid
+  if (expCurve.length > 1) {
+    ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    expCurve.forEach((pt, idx) => {
+      const px = x0 + (pt.u / maxU) * pw;
+      const py = y0 - (pt.n / N0) * ph;
+      if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+  }
+
+  // Current point marker
+  const lastPt = expCurve[expCurve.length - 1];
+  const lx = x0 + (lastPt.u / maxU) * pw;
+  const ly = y0 - (lastPt.n / N0) * ph;
+  ctx.fillStyle = "#dc2626";
+  ctx.beginPath(); ctx.arc(lx, ly, 5.5, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2; ctx.stroke();
+
+  // Crisp Legend in upper-right empty space of graph
+  ctx.fillStyle = "rgba(248, 250, 252, 0.94)"; ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.roundRect(gx + gw - 166, gy + 44, 152, 48, 7); ctx.fill(); ctx.stroke();
+
+  ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.moveTo(gx + gw - 156, gy + 60); ctx.lineTo(gx + gw - 134, gy + 60); ctx.stroke();
+  ctx.fillStyle = "#0f172a"; ctx.font = "bold 10.5px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText("Thực nghiệm (lưới)", gx + gw - 128, gy + 64);
+
+  ctx.save(); ctx.strokeStyle = "#1e40af"; ctx.lineWidth = 2.2; ctx.setLineDash([5, 3]);
+  ctx.beginPath(); ctx.moveTo(gx + gw - 156, gy + 80); ctx.lineTo(gx + gw - 134, gy + 80); ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = "#0f172a";
+  ctx.fillText("Lí thuyết N₀·2⁻ᵗ/ᵀ", gx + gw - 128, gy + 84);
+}
+
+function loop(ts) {
+  const dtReal = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+  const iso = getIso();
+
+  if (running) {
+    const dt = dtReal * Number(spdSlider.value) * (slowMo ? 0.3 : 1.0);
+    const du = dt / iso.simSecPerT;
+    advanceHalfLives(du, true);
+    updateUI();
+  }
+
+  // Decay visual flashes & flying rays smoothly
+  geigerGlow = Math.max(0, geigerGlow - dtReal * 5);
+  for (const n of nuclei) {
+    if (n.flash > 0) n.flash = Math.max(0, n.flash - dtReal * 2.4);
+  }
+  for (let i = rays.length - 1; i >= 0; i--) {
+    rays[i].x += rays[i].vx * dtReal;
+    rays[i].y += rays[i].vy * dtReal;
+    rays[i].life -= dtReal * 2.8;
+    if (rays[i].life <= 0) rays.splice(i, 1);
+  }
+
+  drawSim();
+  requestAnimationFrame(loop);
+}
+
+isoSel.onchange = () => { if (window.LabAudio) LabAudio.playClick(); resetSim(); };
+n0Sel.onchange = () => { if (window.LabAudio) LabAudio.playClick(); resetSim(); };
+spdSlider.oninput = updateUI;
+
+renderLabFooterNav("vl12-07");
+initNuclei();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

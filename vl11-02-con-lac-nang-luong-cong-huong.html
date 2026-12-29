@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Con lắc lò xo – Con lắc đơn, Năng lượng &amp; Cộng hưởng cơ — Vật lí 11</title>
+<link rel="stylesheet" href="lab-core.css">
+<style>
+  .sub-switch {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 9px;
+  }
+  .sub-btn {
+    flex: 1;
+    padding: 6px 8px;
+    border-radius: 7px;
+    border: 1.5px solid #cbd5e1;
+    background: #fff;
+    color: #1b365d;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .sub-btn.active {
+    background: #1e40af;
+    color: #fff;
+    border-color: #1e40af;
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 11</span>
+    <div class="lab-title-block">
+      <h1>⏱️ Con lắc lò xo – Con lắc đơn, Năng lượng &amp; Cộng hưởng cơ</h1>
+      <p>Vật lí 11 · Bài 5–7 (KNTT) — Sự chuyển hóa W_đ ↔ W_t, bảo toàn cơ năng W và đỉnh nhọn cộng hưởng tại f = f₀</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span id="stageTitle">Dao động Con lắc &amp; 3 thanh Năng lượng (W_đ, W_t, W)</span>
+      <span class="sgk-tag" id="stageTag">g = 9,8 m/s²</span>
+    </h2>
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tabOsc" onclick="setMode('osc')">1. Con lắc &amp; Năng lượng (W_đ, W_t, W)</button>
+      <button class="mode-tab" id="tabRes" onclick="setMode('res')">2. Cộng hưởng cơ — Đường cong A(f)</button>
+    </div>
+    <div class="canvas-stage">
+      <canvas id="labCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar" id="formulaBar">
+      Con lắc lò xo: T = 2π√(m/k) &nbsp;|&nbsp; W_đ = ½mv² &nbsp;|&nbsp; W_t = ½kx² &nbsp;|&nbsp; W = W_đ + W_t = ½kA² = hằng số
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span id="ctrlTitle">Điều khiển Con lắc</span><span class="sgk-tag">3 biến số</span></h2>
+
+    <!-- MODE 1: OSCILLATORS -->
+    <div id="panelOsc">
+      <div class="sub-switch">
+        <button class="sub-btn active" id="btnSpring" onclick="setOscType('spring')">🔩 Con lắc lò xo (m, k)</button>
+        <button class="sub-btn" id="btnPend" onclick="setOscType('pendulum')">⏳ Con lắc đơn (l, α₀)</button>
+      </div>
+
+      <div id="springCtrls">
+        <div class="ctrl-group">
+          <div class="ctrl-row"><span>Khối lượng vật nặng m</span><span class="ctrl-val" id="mVal">0,50 kg</span></div>
+          <input type="range" id="mSlider" min="0.1" max="2.0" step="0.1" value="0.5">
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-row"><span>Độ cứng lò xo k</span><span class="ctrl-val" id="kVal">40 N/m</span></div>
+          <input type="range" id="kSlider" min="10" max="100" step="5" value="40">
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-row"><span>Biên độ dao động A</span><span class="ctrl-val" id="aOscVal">8,0 cm</span></div>
+          <input type="range" id="aOscSlider" min="2" max="12" step="0.5" value="8">
+        </div>
+      </div>
+
+      <div id="pendCtrls" class="hidden">
+        <div class="ctrl-group">
+          <div class="ctrl-row"><span>Chiều dài dây treo l</span><span class="ctrl-val" id="lVal">1,00 m</span></div>
+          <input type="range" id="lSlider" min="0.4" max="2.4" step="0.1" value="1.0">
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-row"><span>Biên độ góc α₀</span><span class="ctrl-val" id="angVal">15°</span></div>
+          <input type="range" id="angSlider" min="5" max="25" step="1" value="15">
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-row"><span>Khối lượng quả nặng m</span><span class="ctrl-val" id="mpVal">0,50 kg</span></div>
+          <input type="range" id="mpSlider" min="0.2" max="2.0" step="0.1" value="0.5">
+        </div>
+      </div>
+    </div>
+
+    <!-- MODE 2: RESONANCE -->
+    <div id="panelRes" class="hidden">
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Tần số ngoại lực f (f₀ = 1,20 Hz)</span><span class="ctrl-val" id="fDriveVal">0,80 Hz</span></div>
+        <input type="range" id="fDriveSlider" min="0.4" max="2.4" step="0.02" value="0.8">
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Hệ số cản môi trường ζ</span><span class="ctrl-val" id="zetaVal">0,08 (Ít cản)</span></div>
+        <input type="range" id="zetaSlider" min="0.04" max="0.40" step="0.01" value="0.08">
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Biên độ ngoại lực F₀</span><span class="ctrl-val" id="f0Val">1,0 N</span></div>
+        <input type="range" id="f0Slider" min="0.5" max="2.0" step="0.1" value="1.0">
+      </div>
+      <div class="btn-row" style="margin-top:4px; margin-bottom:4px;">
+        <button class="lab-btn accent" onclick="snapResonance()">🎯 Đặt đúng f = f₀ = 1,20 Hz</button>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="lab-btn primary" id="btnPlay" onclick="togglePlay()">⏸ Tạm dừng</button>
+      <button class="lab-btn ghost" onclick="resetSim()">↺ Đặt lại</button>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-box highlight"><div class="metric-lbl" id="lblM1">Chu kì riêng T</div><div class="metric-num" id="valM1">0,70 s</div></div>
+      <div class="metric-box good"><div class="metric-lbl" id="lblM2">Động năng W_đ</div><div class="metric-num" id="valM2">0,000 J</div></div>
+      <div class="metric-box warn"><div class="metric-lbl" id="lblM3">Thế năng W_t</div><div class="metric-num" id="valM3">0,128 J</div></div>
+      <div class="metric-box"><div class="metric-lbl" id="lblM4">Cơ năng toàn phần W</div><div class="metric-num" id="valM4">0,128 J</div></div>
+    </div>
+
+    <div class="insight-box" id="insightBox">
+      <strong>Định luật bảo toàn cơ năng:</strong> Động năng <b>W_đ</b> và thế năng <b>W_t</b> biến thiên tuần hoàn với chu kì <b>T/2</b> (ngược pha nhau), còn tổng cơ năng <b>W = W_đ + W_t</b> luôn không đổi!
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const canvas = document.getElementById("labCanvas");
+const ctx = canvas.getContext("2d");
+const G = 9.8;
+const F0_NAT = 1.20; // Hz
+
+let mode = "osc";       // 'osc' | 'res'
+let oscType = "spring"; // 'spring' | 'pendulum'
+let running = true;
+let simT = 0;
+let lastTs = 0;
+let eHistory = [];
+let wasAtResonance = false;
+
+const mSlider = document.getElementById("mSlider");
+const kSlider = document.getElementById("kSlider");
+const aOscSlider = document.getElementById("aOscSlider");
+const lSlider = document.getElementById("lSlider");
+const angSlider = document.getElementById("angSlider");
+const mpSlider = document.getElementById("mpSlider");
+
+const fDriveSlider = document.getElementById("fDriveSlider");
+const zetaSlider = document.getElementById("zetaSlider");
+const f0Slider = document.getElementById("f0Slider");
+
+function fmt(n, d = 2) { return n.toFixed(d).replace(".", ","); }
+
+function setMode(m) {
+  mode = m;
+  document.getElementById("tabOsc").classList.toggle("active", m === "osc");
+  document.getElementById("tabRes").classList.toggle("active", m === "res");
+  document.getElementById("panelOsc").classList.toggle("hidden", m !== "osc");
+  document.getElementById("panelRes").classList.toggle("hidden", m !== "res");
+  if (window.LabAudio) LabAudio.playClick();
+  updateUI();
+  resetSim();
+}
+
+function setOscType(t) {
+  oscType = t;
+  document.getElementById("btnSpring").classList.toggle("active", t === "spring");
+  document.getElementById("btnPend").classList.toggle("active", t === "pendulum");
+  document.getElementById("springCtrls").classList.toggle("hidden", t !== "spring");
+  document.getElementById("pendCtrls").classList.toggle("hidden", t !== "pendulum");
+  if (window.LabAudio) LabAudio.playClick();
+  updateUI();
+  resetSim();
+}
+
+function snapResonance() {
+  fDriveSlider.value = F0_NAT.toFixed(2);
+  if (window.LabAudio) LabAudio.playSuccess();
+  updateUI();
+}
+
+function resAmp(f, zeta, F0) {
+  const r = f / F0_NAT;
+  const kEff = 25; // N/m scale so F0=1N static deflection = 4 cm
+  const denom = Math.sqrt(Math.pow(1 - r * r, 2) + Math.pow(2 * zeta * r, 2));
+  return (F0 / kEff) * 100 / Math.max(0.04, denom); // cm
+}
+
+function resPhase(f, zeta) {
+  const r = f / F0_NAT;
+  return Math.atan2(2 * zeta * r, 1 - r * r);
+}
+
+function updateUI() {
+  document.getElementById("mVal").textContent = fmt(Number(mSlider.value), 2) + " kg";
+  document.getElementById("kVal").textContent = kSlider.value + " N/m";
+  document.getElementById("aOscVal").textContent = fmt(Number(aOscSlider.value), 1) + " cm";
+  document.getElementById("lVal").textContent = fmt(Number(lSlider.value), 2) + " m";
+  document.getElementById("angVal").textContent = angSlider.value + "°";
+  document.getElementById("mpVal").textContent = fmt(Number(mpSlider.value), 2) + " kg";
+
+  const fd = Number(fDriveSlider.value);
+  const zeta = Number(zetaSlider.value);
+  const F0 = Number(f0Slider.value);
+  document.getElementById("fDriveVal").textContent = fmt(fd, 2) + " Hz";
+  const dampDesc = zeta <= 0.1 ? "Ít cản" : zeta <= 0.22 ? "Cản vừa" : "Cản mạnh";
+  document.getElementById("zetaVal").textContent = fmt(zeta, 2) + " (" + dampDesc + ")";
+  document.getElementById("f0Val").textContent = fmt(F0, 1) + " N";
+
+  if (mode === "osc") {
+    document.getElementById("stageTitle").textContent = oscType === "spring"
+      ? "Con lắc lò xo & 3 thanh Năng lượng (W_đ, W_t, W)"
+      : "Con lắc đơn & 3 thanh Năng lượng (W_đ, W_t, W)";
+    document.getElementById("stageTag").textContent = oscType === "spring" ? "T = 2π√(m/k)" : "T = 2π√(l/g)";
+    document.getElementById("ctrlTitle").textContent = "Điều khiển Con lắc";
+    document.getElementById("formulaBar").innerHTML = oscType === "spring"
+      ? "Con lắc lò xo: T = 2π√(m/k) &nbsp;|&nbsp; W_đ = ½mv² &nbsp;|&nbsp; W_t = ½kx² &nbsp;|&nbsp; W = ½kA² (bảo toàn)"
+      : "Con lắc đơn (góc nhỏ): T = 2π√(l/g) &nbsp;|&nbsp; W_t = mgl(1 − cosα) &nbsp;|&nbsp; W = mgl(1 − cosα₀) (T không phụ thuộc m!)";
+    document.getElementById("lblM1").textContent = "Chu kì dao động T";
+    document.getElementById("lblM2").textContent = "Động năng W_đ";
+    document.getElementById("lblM3").textContent = "Thế năng W_t";
+    document.getElementById("lblM4").textContent = "Cơ năng W = W_đ + W_t";
+    const box = document.getElementById("insightBox");
+    box.className = "insight-box";
+    box.innerHTML = oscType === "spring"
+      ? "<strong>Nhận xét:</strong> Động năng <b>W_đ</b> và thế năng <b>W_t</b> chuyển hóa qua lại với chu kì <b>T/2</b>. Khi qua VTCB (x = 0): W_đ cực đại, W_t = 0. Ở hai biên: W_t cực đại, W_đ = 0."
+      : "<strong>Thử đổi khối lượng m:</strong> Em sẽ thấy cơ năng <b>W</b> tăng tỉ lệ với m, nhưng <b>chu kì T = 2π√(l/g) hoàn toàn không đổi</b> — chỉ phụ thuộc chiều dài dây l và g!";
+  } else {
+    document.getElementById("stageTitle").textContent = "Dao động cưỡng bức & Đường cong Cộng hưởng A(f)";
+    document.getElementById("stageTag").textContent = "f₀ = 1,20 Hz";
+    document.getElementById("ctrlTitle").textContent = "Điều khiển Cộng hưởng cơ";
+    document.getElementById("formulaBar").innerHTML =
+      "Điều kiện cộng hưởng cơ: f_ngoại lực = f₀ = 1,20 Hz &nbsp;|&nbsp; Cản càng nhỏ (ζ nhỏ) → Đỉnh cộng hưởng càng cao &amp; nhọn!";
+    document.getElementById("lblM1").textContent = "Tỉ số tần số f / f₀";
+    document.getElementById("lblM2").textContent = "Biên độ ổn định A(f)";
+    document.getElementById("lblM3").textContent = "Đỉnh cực đại A_max";
+    document.getElementById("lblM4").textContent = "Độ lệch pha δ";
+    updateResonanceInsight();
+  }
+}
+
+function updateResonanceInsight() {
+  const fd = Number(fDriveSlider.value);
+  const zeta = Number(zetaSlider.value);
+  const near = Math.abs(fd - F0_NAT) <= 0.05;
+  const box = document.getElementById("insightBox");
+  if (near) {
+    box.className = "insight-box amber";
+    box.innerHTML = `<strong>🔥 CỘNG HƯỞNG CƠ (f ≈ f₀ = 1,20 Hz)!</strong> Biên độ nhảy vọt lên cực đại! Giảm hệ số cản ζ xuống <b>0,04</b> để thấy đỉnh nhọn vút cao (nguyên nhân cầu Tacoma sập khi gió trùng tần số riêng).`;
+    if (!wasAtResonance) {
+      wasAtResonance = true;
+      if (window.LabAudio) LabAudio.playSuccess();
+    }
+  } else {
+    wasAtResonance = false;
+    box.className = "insight-box";
+    box.innerHTML = `<strong>Đang ngoài cộng hưởng (f = ${fmt(fd, 2)} Hz ≠ f₀):</strong> Kéo thanh trượt <b>f</b> tiến dần tới <b>1,20 Hz</b> và quan sát điểm đỏ trên đường cong A(f) bùng nổ biên độ!`;
+  }
+}
+
+function togglePlay() {
+  running = !running;
+  document.getElementById("btnPlay").textContent = running ? "⏸ Tạm dừng" : "▶ Tiếp tục";
+  if (window.LabAudio) LabAudio.playClick();
+  if (running) lastTs = performance.now();
+}
+
+function resetSim() {
+  simT = 0;
+  eHistory = [];
+  if (window.LabAudio) LabAudio.playClick();
+  draw();
+}
+
+function drawSpringCoil(x1, y1, x2, y2, coils = 11, amp = 12) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  const ux = dx / len, uy = dy / len;
+  const nx = -uy, ny = ux;
+  const lead = 14;
+  const body = Math.max(20, len - 2 * lead);
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x1 + ux * lead, y1 + uy * lead);
+  const segs = coils * 2;
+  for (let i = 1; i < segs; i++) {
+    const f = i / segs;
+    const side = (i % 2 === 1 ? 1 : -1) * amp;
+    const px = x1 + ux * (lead + f * body) + nx * side;
+    const py = y1 + uy * (lead + f * body) + ny * side;
+    ctx.lineTo(px, py);
+  }
+  ctx.lineTo(x2 - ux * lead, y2 - uy * lead);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+}
+
+function drawOscMode() {
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#f8fafc";
+  ctx.fillRect(0, 0, W, H);
+
+  // Two cards inside canvas: Left = Apparatus (10..374), Right = Energy Bars + Mini graph (384..670)
+  ctx.fillStyle = "#ffffff";
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.roundRect(10, 10, 366, 390, 8); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.roundRect(386, 10, 284, 390, 8); ctx.fill(); ctx.stroke();
+
+  let T, Wtot, Wk, Wp, xDisplay;
+
+  if (oscType === "spring") {
+    const m = Number(mSlider.value);
+    const k = Number(kSlider.value);
+    const A_cm = Number(aOscSlider.value);
+    const A = A_cm / 100;
+    const omega = Math.sqrt(k / m);
+    T = (2 * Math.PI) / omega;
+    const x = A * Math.cos(omega * simT);
+    const v = -omega * A * Math.sin(omega * simT);
+    Wp = 0.5 * k * x * x;
+    Wk = 0.5 * m * v * v;
+    Wtot = 0.5 * k * A * A;
+    xDisplay = x * 100;
+
+    // Title
+    ctx.fillStyle = "#1b365d"; ctx.font = "bold 13px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText("CON LẮC LÒ XO NẰM NGANG (KHÔNG MA SÁT)", 193, 32);
+
+    const railY = 232;
+    const wallX = 42;
+    const eqX = 212;
+    const pxPerCm = 9.5;
+    const blockX = eqX + xDisplay * pxPerCm;
+    const blockW = 42 + m * 10;
+    const blockH = 38 + m * 6;
+
+    // Wall & Rail
+    ctx.fillStyle = "#475569";
+    ctx.fillRect(wallX - 14, railY - 70, 14, 76);
+    ctx.fillStyle = "#cbd5e1";
+    ctx.fillRect(wallX, railY, 318, 8);
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(wallX, railY); ctx.lineTo(360, railY); ctx.stroke();
+
+    // Equilibrium & ±A markers
+    const aPx = A_cm * pxPerCm;
+    [
+      { x: eqX - aPx, lbl: "−A" },
+      { x: eqX, lbl: "O" },
+      { x: eqX + aPx, lbl: "+A" }
+    ].forEach((mk) => {
+      ctx.save();
+      ctx.strokeStyle = mk.lbl === "O" ? "#0f766e" : "#94a3b8";
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(mk.x, 125); ctx.lineTo(mk.x, railY + 26); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = mk.lbl === "O" ? "#0f766e" : "#475569";
+      ctx.font = "bold 11.5px Segoe UI"; ctx.textAlign = "center";
+      ctx.fillText(mk.lbl, mk.x, railY + 40);
+    });
+
+    // Spring
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 2.6;
+    drawSpringCoil(wallX, railY - blockH / 2, blockX - blockW / 2, railY - blockH / 2, 12, 13);
+
+    // Block
+    const grad = ctx.createLinearGradient(blockX - blockW / 2, railY - blockH, blockX + blockW / 2, railY);
+    grad.addColorStop(0, "#2563eb");
+    grad.addColorStop(1, "#1e3a8a");
+    ctx.fillStyle = grad;
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.roundRect(blockX - blockW / 2, railY - blockH - 1, blockW, blockH, 6);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText(fmt(m, 1) + " kg", blockX, railY - blockH / 2 + 4);
+
+    // Velocity vector above block
+    const vMax = omega * A;
+    const vLen = (v / Math.max(0.001, vMax)) * 62;
+    if (Math.abs(vLen) > 5) {
+      const vy = railY - blockH - 22;
+      ctx.strokeStyle = "#059669"; ctx.fillStyle = "#059669"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(blockX, vy); ctx.lineTo(blockX + vLen, vy); ctx.stroke();
+      const sgn = vLen > 0 ? 1 : -1;
+      ctx.beginPath();
+      ctx.moveTo(blockX + vLen, vy);
+      ctx.lineTo(blockX + vLen - sgn * 8, vy - 5);
+      ctx.lineTo(blockX + vLen - sgn * 8, vy + 5);
+      ctx.closePath(); ctx.fill();
+      ctx.font = "bold 11px Segoe UI";
+      ctx.fillText("v", blockX + vLen / 2, vy - 7);
+    }
+
+    // Readout box at bottom left
+    ctx.fillStyle = "#eff6ff"; ctx.strokeStyle = "#bfdbfe"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.roundRect(26, 304, 334, 78, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#1b365d"; ctx.font = "bold 12.5px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText(`Chu kì T = 2π√(m/k) = ${fmt(T, 2)} s   |   f = ${fmt(1 / T, 2)} Hz`, 193, 327);
+    ctx.fillStyle = "#334155"; ctx.font = "12px Segoe UI";
+    ctx.fillText(`x = ${fmt(xDisplay, 1)} cm   |   v = ${fmt(v * 100, 1)} cm/s`, 193, 349);
+    ctx.fillStyle = "#0f766e"; ctx.font = "bold 11.5px Segoe UI";
+    ctx.fillText(`Chu kì biến thiên năng lượng: T' = T/2 = ${fmt(T / 2, 2)} s`, 193, 370);
+  } else {
+    // PENDULUM
+    const l = Number(lSlider.value);
+    const angDeg = Number(angSlider.value);
+    const m = Number(mpSlider.value);
+    const alpha0 = (angDeg * Math.PI) / 180;
+    const omega = Math.sqrt(G / l);
+    T = (2 * Math.PI) / omega;
+    const alpha = alpha0 * Math.cos(omega * simT);
+    const alphaDot = -omega * alpha0 * Math.sin(omega * simT);
+    const v = l * alphaDot;
+    Wp = m * G * l * (1 - Math.cos(alpha));
+    Wk = 0.5 * m * v * v;
+    Wtot = m * G * l * (1 - Math.cos(alpha0));
+
+    ctx.fillStyle = "#1b365d"; ctx.font = "bold 13px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText("CON LẮC ĐƠN (DAO ĐỘNG ĐIỀU HÒA GÓC NHỎ)", 193, 32);
+
+    const pivX = 193, pivY = 64;
+    const rodPx = 85 + (l / 2.4) * 135; // 108..220 px
+
+    // Ceiling mount
+    ctx.fillStyle = "#475569";
+    ctx.fillRect(138, pivY - 12, 110, 12);
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath(); ctx.arc(pivX, pivY, 5, 0, Math.PI * 2); ctx.fill();
+
+    // Vertical equilibrium line & trajectory arc
+    ctx.save();
+    ctx.strokeStyle = "#94a3b8"; ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(pivX, pivY); ctx.lineTo(pivX, pivY + rodPx + 24); ctx.stroke();
+    ctx.strokeStyle = "#cbd5e1"; ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.arc(pivX, pivY, rodPx, Math.PI / 2 - alpha0, Math.PI / 2 + alpha0);
+    ctx.stroke();
+    ctx.restore();
+
+    const bobX = pivX + rodPx * Math.sin(alpha);
+    const bobY = pivY + rodPx * Math.cos(alpha);
+    const bobR = 12 + m * 4.5;
+
+    // String
+    ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(pivX, pivY); ctx.lineTo(bobX, bobY); ctx.stroke();
+
+    // Bob
+    const bGrad = ctx.createRadialGradient(bobX - 4, bobY - 4, 2, bobX, bobY, bobR);
+    bGrad.addColorStop(0, "#fbbf24"); bGrad.addColorStop(1, "#b45309");
+    ctx.fillStyle = bGrad; ctx.strokeStyle = "#78350f"; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.arc(bobX, bobY, bobR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // Height h marker
+    const lowY = pivY + rodPx;
+    if (lowY - bobY > 3) {
+      ctx.save();
+      ctx.strokeStyle = "#d97706"; ctx.lineWidth = 1.4; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(bobX, bobY); ctx.lineTo(pivX + 110, bobY); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(pivX, lowY); ctx.lineTo(pivX + 110, lowY); ctx.stroke();
+      ctx.restore();
+    }
+
+    // Bottom readout box
+    ctx.fillStyle = "#eff6ff"; ctx.strokeStyle = "#bfdbfe"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.roundRect(26, 308, 334, 74, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#1b365d"; ctx.font = "bold 12.5px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText(`Chu kì T = 2π√(l/g) = ${fmt(T, 2)} s   |   l = ${fmt(l, 2)} m`, 193, 330);
+    ctx.fillStyle = "#334155"; ctx.font = "12px Segoe UI";
+    ctx.fillText(`α = ${fmt(alpha * 180 / Math.PI, 1)}°   |   v = ${fmt(v, 2)} m/s   |   m = ${fmt(m, 1)} kg`, 193, 351);
+    ctx.fillStyle = "#0f766e"; ctx.font = "bold 11.5px Segoe UI";
+    ctx.fillText(`T không phụ thuộc khối lượng m!`, 193, 371);
+  }
+
+  // Record energy history for mini chart
+  eHistory.push({ t: simT, wk: Wk, wp: Wp, wt: Wtot });
+  if (eHistory.length > 180) eHistory.shift();
+
+  // --- RIGHT PANEL: 3 ENERGY BARS + MINI TIME GRAPH ---
+  ctx.fillStyle = "#1b365d"; ctx.font = "bold 12.5px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("3 THANH NĂNG LƯỢNG (J)", 528, 32);
+
+  const barBaseY = 205;
+  const barMaxH = 142;
+  const maxE = Math.max(0.001, Wtot);
+  const bars = [
+    { lbl: "W_đ", val: Wk, col: "#2563eb", x: 422 },
+    { lbl: "W_t", val: Wp, col: "#d97706", x: 504 },
+    { lbl: "W (tổng)", val: Wtot, col: "#0f766e", x: 586 }
+  ];
+
+  // Baseline
+  ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(404, barBaseY); ctx.lineTo(652, barBaseY); ctx.stroke();
+  // Top reference line W
+  ctx.save(); ctx.strokeStyle = "#0f766e"; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(404, barBaseY - barMaxH); ctx.lineTo(652, barBaseY - barMaxH); ctx.stroke();
+  ctx.restore();
+
+  bars.forEach((b) => {
+    const h = Math.max(2, (b.val / maxE) * barMaxH);
+    ctx.fillStyle = "#f1f5f9";
+    ctx.fillRect(b.x, barBaseY - barMaxH, 48, barMaxH);
+    ctx.fillStyle = b.col;
+    ctx.beginPath();
+    ctx.roundRect(b.x, barBaseY - h, 48, h, [4, 4, 0, 0]);
+    ctx.fill();
+    ctx.fillStyle = "#0f172a"; ctx.font = "bold 11px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText(fmt(b.val, 3), b.x + 24, barBaseY - h - 6);
+    ctx.fillStyle = b.col; ctx.font = "bold 12px Segoe UI";
+    ctx.fillText(b.lbl, b.x + 24, barBaseY + 17);
+  });
+
+  // Mini live graph W_đ(t), W_t(t) at bottom right
+  const gL = 408, gR = 654, gT = 250, gB = 372;
+  ctx.fillStyle = "#f8fafc"; ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1;
+  ctx.fillRect(gL, gT, gR - gL, gB - gT); ctx.strokeRect(gL, gT, gR - gL, gB - gT);
+  ctx.fillStyle = "#1b365d"; ctx.font = "bold 11px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText("Biến thiên W_đ, W_t theo t (T' = T/2)", gL + 4, gT - 6);
+
+  if (eHistory.length > 1) {
+    const plotE = (key, col, lw) => {
+      ctx.strokeStyle = col; ctx.lineWidth = lw;
+      ctx.beginPath();
+      eHistory.forEach((pt, idx) => {
+        const px = gL + (idx / Math.max(1, eHistory.length - 1)) * (gR - gL);
+        const py = gB - 6 - (pt[key] / maxE) * (gB - gT - 14);
+        if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+    };
+    plotE("wt", "#0f766e", 1.5);
+    plotE("wk", "#2563eb", 2.2);
+    plotE("wp", "#d97706", 2.2);
+  }
+  ctx.fillStyle = "#475569"; ctx.font = "10.5px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("Xanh dương: W_đ   |   Cam: W_t   |   Lục: W", 531, 388);
+
+  // Update metric cards
+  document.getElementById("valM1").textContent = fmt(T, 2) + " s";
+  document.getElementById("valM2").textContent = fmt(Wk, 3) + " J";
+  document.getElementById("valM3").textContent = fmt(Wp, 3) + " J";
+  document.getElementById("valM4").textContent = fmt(Wtot, 3) + " J";
+}
+
+function drawResMode() {
+  const W = canvas.width, H = canvas.height;
+  const fd = Number(fDriveSlider.value);
+  const zeta = Number(zetaSlider.value);
+  const F0 = Number(f0Slider.value);
+
+  const Anow = resAmp(fd, zeta, F0);
+  const Apeak = resAmp(F0_NAT, zeta, F0);
+  const delta = resPhase(fd, zeta);
+  const near = Math.abs(fd - F0_NAT) <= 0.05;
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#f8fafc";
+  ctx.fillRect(0, 0, W, H);
+
+  // Left card: Driven Oscillator (10..248), Right card: Resonance curve A(f) (258..670)
+  ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.roundRect(10, 10, 238, 390, 8); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.roundRect(258, 10, 412, 390, 8); ctx.fill(); ctx.stroke();
+
+  // --- LEFT: DRIVEN SPRING-MASS IN FLUID DAMPER ---
+  ctx.fillStyle = "#1b365d"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("HỆ DAO ĐỘNG CƯỠNG BỨC", 129, 30);
+
+  // Motor crank at top
+  const motX = 129, motY = 74, crankR = 16;
+  const thDrive = 2 * Math.PI * fd * simT;
+  const driveY = motY + crankR * Math.sin(thDrive);
+
+  ctx.fillStyle = "#e2e8f0"; ctx.strokeStyle = "#475569"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(motX, motY, crankR + 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = "#1e40af"; ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(motX, motY);
+  ctx.lineTo(motX + crankR * Math.cos(thDrive), driveY);
+  ctx.stroke();
+  ctx.fillStyle = "#dc2626";
+  ctx.beginPath(); ctx.arc(motX + crankR * Math.cos(thDrive), driveY, 4, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#475569"; ctx.font = "bold 10.5px Segoe UI";
+  ctx.fillText(`Ngoại lực f = ${fmt(fd, 2)} Hz`, motX, 49);
+
+  // Fluid damping container
+  const fluidAlpha = 0.08 + zeta * 0.95;
+  ctx.fillStyle = `rgba(14, 165, 233, ${Math.min(0.45, fluidAlpha)})`;
+  ctx.strokeStyle = "#0284c7"; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.roundRect(52, 166, 154, 186, [0, 0, 10, 10]); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#0369a1"; ctx.font = "bold 10.5px Segoe UI";
+  ctx.fillText(`Môi trường cản ζ = ${fmt(zeta, 2)}`, motX, 344);
+
+  // Mass steady-state vertical displacement (clamped visually inside tank)
+  const visScale = 1.65;
+  const visA = Math.min(62, Anow * visScale);
+  const eqY = 248;
+  const massY = eqY + visA * Math.sin(thDrive - delta);
+
+  // Amplitude bracket markers
+  ctx.save();
+  ctx.strokeStyle = near ? "#dc2626" : "#94a3b8";
+  ctx.setLineDash([4, 3]); ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(64, eqY - visA); ctx.lineTo(194, eqY - visA);
+  ctx.moveTo(64, eqY + visA); ctx.lineTo(194, eqY + visA);
+  ctx.stroke();
+  ctx.restore();
+
+  // Spring from driver to mass
+  ctx.strokeStyle = "#334155"; ctx.lineWidth = 2.4;
+  drawSpringCoil(motX, driveY + 12, motX, massY - 18, 10, 11);
+
+  // Glow on resonance
+  if (near) {
+    ctx.fillStyle = "rgba(239, 68, 68, 0.24)";
+    ctx.beginPath(); ctx.arc(motX, massY, 34, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Mass block
+  ctx.fillStyle = near ? "#dc2626" : "#1e40af";
+  ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.roundRect(motX - 28, massY - 18, 56, 36, 6); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#ffffff"; ctx.font = "bold 11.5px Segoe UI";
+  ctx.fillText("f₀=1,2", motX, massY + 4);
+
+  // Resonance status badge
+  ctx.fillStyle = near ? "#fef2f2" : "#eff6ff";
+  ctx.strokeStyle = near ? "#ef4444" : "#93c5fd";
+  ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.roundRect(22, 360, 214, 28, 6); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = near ? "#b91c1c" : "#1e3a8a";
+  ctx.font = "bold 11.5px Segoe UI";
+  ctx.fillText(near ? "⚡ CỘNG HƯỞNG ĐỈNH NHỌN!" : `Biên độ A = ${fmt(Anow, 1)} cm`, 129, 378);
+
+  // --- RIGHT: RESONANCE CURVE A(f) ---
+  ctx.fillStyle = "#1b365d"; ctx.font = "bold 12.5px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText("ĐƯỜNG CONG CỘNG HƯỞNG A(f) THEO HỆ SỐ CẢN ζ", 274, 30);
+
+  const gL = 310, gR = 648, gT = 56, gB = 342;
+  const gW = gR - gL, gH = gB - gT;
+  const fMin = 0.4, fMax = 2.4;
+  const maxYcm = Math.max(45, resAmp(F0_NAT, 0.05, F0) * 1.08);
+
+  const fToX = (f) => gL + ((f - fMin) / (fMax - fMin)) * gW;
+  const aToY = (a) => gB - Math.min(1, a / maxYcm) * gH;
+
+  // Grid
+  ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 1;
+  for (let fv = 0.4; fv <= 2.41; fv += 0.4) {
+    const gx = fToX(fv);
+    ctx.beginPath(); ctx.moveTo(gx, gT); ctx.lineTo(gx, gB); ctx.stroke();
+    ctx.fillStyle = "#475569"; ctx.font = "11px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText(fmt(fv, 1), gx, gB + 16);
+  }
+  for (let j = 0; j <= 4; j++) {
+    const val = (maxYcm * j) / 4;
+    const gy = aToY(val);
+    ctx.beginPath(); ctx.moveTo(gL, gy); ctx.lineTo(gR, gy); ctx.stroke();
+    ctx.fillStyle = "#475569"; ctx.font = "10.5px Segoe UI"; ctx.textAlign = "right";
+    ctx.fillText(Math.round(val), gL - 6, gy + 4);
+  }
+
+  // Axes
+  ctx.strokeStyle = "#334155"; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.moveTo(gL, gT - 8); ctx.lineTo(gL, gB); ctx.lineTo(gR + 8, gB); ctx.stroke();
+  ctx.fillStyle = "#1b365d"; ctx.font = "bold 11px Segoe UI";
+  ctx.textAlign = "left"; ctx.fillText("A (cm)", gL + 5, gT - 4);
+  ctx.textAlign = "right"; ctx.fillText("Tần số f (Hz)", gR + 4, gB + 32);
+
+  // Vertical f0 = 1.2 Hz reference line
+  const xF0 = fToX(F0_NAT);
+  ctx.save();
+  ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 1.6; ctx.setLineDash([6, 4]);
+  ctx.beginPath(); ctx.moveTo(xF0, gT); ctx.lineTo(xF0, gB); ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = "#dc2626"; ctx.font = "bold 11.5px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("f₀ = 1,20 Hz", xF0, gT - 6);
+
+  // Ghost reference curves (low & high damping)
+  const plotCurve = (z, col, lw, dash = []) => {
+    ctx.save();
+    ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.setLineDash(dash);
+    ctx.beginPath();
+    for (let i = 0; i <= 160; i++) {
+      const f = fMin + (i / 160) * (fMax - fMin);
+      const px = fToX(f);
+      const py = aToY(resAmp(f, z, F0));
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  plotCurve(0.06, "#94a3b8", 1.3, [4, 4]);
+  plotCurve(0.28, "#cbd5e1", 1.3, [3, 3]);
+  plotCurve(zeta, "#1e40af", 3.0, []);
+
+  // Current operating point (fd, Anow)
+  const curX = fToX(fd);
+  const curY = aToY(Anow);
+  ctx.save();
+  ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 1.4; ctx.setLineDash([4, 3]);
+  ctx.beginPath(); ctx.moveTo(curX, gB); ctx.lineTo(curX, curY); ctx.lineTo(gL, curY); ctx.stroke();
+  ctx.restore();
+
+  ctx.fillStyle = near ? "#dc2626" : "#d97706";
+  ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.arc(curX, curY, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  // Clean legend inside top-right corner of graph
+  ctx.fillStyle = "rgba(255,255,255,0.92)";
+  ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.roundRect(496, 62, 146, 54, 6); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#1e40af"; ctx.fillRect(504, 73, 14, 3.5);
+  ctx.fillStyle = "#0f172a"; ctx.font = "bold 10.5px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText(`Đường ζ = ${fmt(zeta, 2)}`, 523, 78);
+  ctx.fillStyle = "#94a3b8"; ctx.fillRect(504, 91, 14, 2);
+  ctx.fillStyle = "#475569"; ctx.font = "10.5px Segoe UI";
+  ctx.fillText("Mẫu cản ít / nhiều", 523, 96);
+  ctx.fillStyle = "#dc2626";
+  ctx.beginPath(); ctx.arc(511, 108, 4, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#0f172a";
+  ctx.fillText(`f = ${fmt(fd, 2)} Hz`, 523, 111);
+
+  // Metrics update
+  document.getElementById("valM1").textContent = fmt(fd / F0_NAT, 2);
+  document.getElementById("valM2").textContent = fmt(Anow, 1) + " cm";
+  document.getElementById("valM3").textContent = fmt(Apeak, 1) + " cm";
+  document.getElementById("valM4").textContent = Math.round(delta * 180 / Math.PI) + "°";
+}
+
+function draw() {
+  if (mode === "osc") drawOscMode();
+  else drawResMode();
+}
+
+function loop(ts) {
+  if (!lastTs) lastTs = ts;
+  const dt = Math.min(0.04, (ts - lastTs) / 1000);
+  lastTs = ts;
+  if (running) {
+    simT += dt;
+    draw();
+  }
+  requestAnimationFrame(loop);
+}
+
+[mSlider, kSlider, aOscSlider, lSlider, angSlider, mpSlider].forEach((s) => {
+  s.oninput = () => { updateUI(); eHistory = []; draw(); };
+});
+[fDriveSlider, zetaSlider, f0Slider].forEach((s) => {
+  s.oninput = () => { updateUI(); draw(); };
+});
+
+renderLabFooterNav("vl11-02");
+updateUI();
+draw();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

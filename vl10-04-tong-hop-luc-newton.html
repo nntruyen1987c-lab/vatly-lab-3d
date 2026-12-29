@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tổng hợp lực Hình bình hành &amp; Định luật II Newton — Vật lí 10</title>
+<link rel="stylesheet" href="lab-core.css">
+<style>
+.pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+.mini-pill {
+  flex: 1;
+  min-width: 48px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  border: 1.5px solid #bfdbfe;
+  background: #eff6ff;
+  color: #1e40af;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.mini-pill:hover { background: #1e40af; color: #fff; border-color: #1e40af; }
+</style>
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 10</span>
+    <div class="lab-title-block">
+      <h1>➡️ Tổng hợp lực Hình bình hành &amp; Định luật II Newton (a = F/m)</h1>
+      <p>Vật lí 10 · Bài 13–16 (KNTT) — Quy tắc hình bình hành vectơ &amp; Kiểm chứng thực nghiệm gia tốc xe lăn</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span id="stageHeading">Mô phỏng Tổng hợp hai lực đồng quy</span>
+      <span class="sgk-tag">Vật lí 10 · Bài 13–16</span>
+    </h2>
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tabPara" onclick="setMode('para')">1. Tổng hợp lực (Hình bình hành)</button>
+      <button class="mode-tab" id="tabNewton" onclick="setMode('newton')">2. Định luật II Newton (a = F_hl / m)</button>
+    </div>
+    <div class="canvas-stage">
+      <canvas id="mainCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar" id="formulaBar">
+      F⃗ = F⃗₁ + F⃗₂ &nbsp;|&nbsp; F = √(F₁² + F₂² + 2·F₁·F₂·cosθ) &nbsp;|&nbsp; |F₁ − F₂| ≤ F ≤ F₁ + F₂
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <!-- Panel 1: Parallelogram -->
+    <div id="panelPara">
+      <h2><span>Điều chỉnh 2 lực &amp; Góc hợp θ</span><span class="sgk-tag">Tỉ lệ 19 px = 1 N</span></h2>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Độ lớn lực F₁ (nằm ngang)</span><span class="ctrl-val" id="f1Val">6,0 N</span></div>
+        <input type="range" id="f1Slider" min="1" max="10" step="0.5" value="6">
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Độ lớn lực F₂</span><span class="ctrl-val" id="f2Val">8,0 N</span></div>
+        <input type="range" id="f2Slider" min="1" max="10" step="0.5" value="8">
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Góc giữa hai lực θ</span><span class="ctrl-val" id="thVal">90°</span></div>
+        <input type="range" id="thSlider" min="0" max="180" step="5" value="90">
+        <div class="pill-row">
+          <button class="mini-pill" onclick="setTheta(0)">0°</button>
+          <button class="mini-pill" onclick="setTheta(60)">60°</button>
+          <button class="mini-pill" onclick="setTheta(90)">90°</button>
+          <button class="mini-pill" onclick="setTheta(120)">120°</button>
+          <button class="mini-pill" onclick="setTheta(180)">180°</button>
+        </div>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-box highlight"><div class="metric-lbl">Độ lớn Hợp lực F</div><div class="metric-num" id="pF">10,00 N</div></div>
+        <div class="metric-box good"><div class="metric-lbl">Góc hợp giữa F⃗ và F⃗₁</div><div class="metric-num" id="pPhi">53,1°</div></div>
+        <div class="metric-box"><div class="metric-lbl">Cực đại (F₁ + F₂)</div><div class="metric-num" id="pMax">14,0 N</div></div>
+        <div class="metric-box"><div class="metric-lbl">Cực tiểu |F₁ − F₂|</div><div class="metric-num" id="pMin">2,0 N</div></div>
+      </div>
+
+      <div class="insight-box" id="insightPara">
+        <strong>Trường hợp vuông góc (θ = 90°):</strong> F = √(F₁² + F₂²) = <b>10,00 N</b>. Hãy kéo góc θ từ 0° đến 180° để thấy hợp lực F giảm liên tục từ (F₁ + F₂) về |F₁ − F₂|!
+      </div>
+    </div>
+
+    <!-- Panel 2: Newton's 2nd Law -->
+    <div id="panelNewton" style="display:none;">
+      <h2><span>Thí nghiệm xe lăn &amp; Bảng 4 lần đo</span><span class="sgk-tag">g = 9,8 m/s²</span></h2>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Khối lượng xe m</span><span class="ctrl-val" id="mVal">2,0 kg</span></div>
+        <input type="range" id="mSlider" min="1" max="10" step="0.5" value="2">
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Lực kéo ngang F</span><span class="ctrl-val" id="fkVal">10,0 N</span></div>
+        <input type="range" id="fkSlider" min="2" max="20" step="0.5" value="10">
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Hệ số ma sát trượt μ</span><span class="ctrl-val" id="muVal">0,10</span></div>
+        <input type="range" id="muSlider" min="0" max="0.30" step="0.02" value="0.10">
+      </div>
+
+      <div class="btn-row">
+        <button class="lab-btn primary" id="btnCart" onclick="toggleCart()">▶ Kéo xe chạy</button>
+        <button class="lab-btn navy" onclick="recordTrial()">💾 Lưu lần đo</button>
+        <button class="lab-btn ghost" onclick="resetCart()">↺ Đặt lại</button>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-box warn"><div class="metric-lbl">Lực ma sát F_ms</div><div class="metric-num" id="nFms">1,96 N</div></div>
+        <div class="metric-box highlight"><div class="metric-lbl">Hợp lực F_hl</div><div class="metric-num" id="nFhl">8,04 N</div></div>
+        <div class="metric-box good"><div class="metric-lbl">Gia tốc a = F_hl / m</div><div class="metric-num" id="nA">4,02 m/s²</div></div>
+        <div class="metric-box"><div class="metric-lbl">Vận tốc xe v(t)</div><div class="metric-num" id="nV">0,0 m/s</div></div>
+      </div>
+
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Lần</th>
+            <th>m (kg)</th>
+            <th>F (N)</th>
+            <th>μ</th>
+            <th>F_hl (N)</th>
+            <th>a (m/s²)</th>
+          </tr>
+        </thead>
+        <tbody id="trialTableBody">
+          <tr><td colspan="6" style="color:#64748b;">Chưa lưu kết quả — bấm "💾 Lưu lần đo" (lưu tối đa 4 lần)</td></tr>
+        </tbody>
+      </table>
+      <div style="text-align:right; margin-top:5px;">
+        <button class="mini-pill" style="flex:0;" onclick="clearTrials()">🗑 Xóa bảng đo</button>
+      </div>
+
+      <div class="insight-box" id="insightNewton">
+        <strong>Định luật II Newton:</strong> Giữ nguyên m, tăng F để thấy <b>a tỉ lệ thuận với F_hl</b>; sau đó giữ nguyên F_hl, tăng m để thấy <b>a tỉ lệ nghịch với m</b>!
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const g = 9.8;
+const TRACK_LEN_M = 18.0;
+const canvas = document.getElementById("mainCanvas");
+const ctx = canvas.getContext("2d");
+
+let mode = "para"; // "para" | "newton"
+
+// Mode 1 elements
+const f1Slider = document.getElementById("f1Slider");
+const f2Slider = document.getElementById("f2Slider");
+const thSlider = document.getElementById("thSlider");
+
+// Mode 2 elements & state
+const mSlider = document.getElementById("mSlider");
+const fkSlider = document.getElementById("fkSlider");
+const muSlider = document.getElementById("muSlider");
+const btnCart = document.getElementById("btnCart");
+
+let cartRunning = false;
+let cartT = 0;
+let cartX = 0;
+let cartV = 0;
+let cartTrace = [[0, 0]];
+let rafId = null;
+let lastTs = 0;
+let trials = []; // max 4 saved rows
+
+function fmt(n, d = 2) {
+  return (Math.abs(n) < 1e-9 ? 0 : n).toFixed(d).replace(".", ",");
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById("tabPara").classList.toggle("active", m === "para");
+  document.getElementById("tabNewton").classList.toggle("active", m === "newton");
+  document.getElementById("panelPara").style.display = m === "para" ? "" : "none";
+  document.getElementById("panelNewton").style.display = m === "newton" ? "" : "none";
+  document.getElementById("stageHeading").textContent = m === "para"
+    ? "Mô phỏng Tổng hợp hai lực đồng quy"
+    : "Xe lăn trên ray ngang & Đồ thị vận tốc v–t";
+  document.getElementById("formulaBar").innerHTML = m === "para"
+    ? "F⃗ = F⃗₁ + F⃗₂ &nbsp;|&nbsp; F = √(F₁² + F₂² + 2·F₁·F₂·cosθ) &nbsp;|&nbsp; |F₁ − F₂| ≤ F ≤ F₁ + F₂"
+    : "F_ms = μ·m·g &nbsp;|&nbsp; F_hl = max(0, F − F_ms) &nbsp;|&nbsp; Định luật II Newton: a = F_hl / m &nbsp;(g = 9,8 m/s²)";
+  if (m === "para" && cartRunning) {
+    cartRunning = false;
+    if (rafId) cancelAnimationFrame(rafId);
+    btnCart.textContent = "▶ Kéo xe chạy";
+    btnCart.className = "lab-btn primary";
+  }
+  if (window.LabAudio) LabAudio.playClick();
+  updateAll();
+}
+
+function setTheta(deg) {
+  thSlider.value = deg;
+  if (window.LabAudio) LabAudio.playClick();
+  updateAll();
+}
+
+function drawArrow(x1, y1, x2, y2, color, lw = 3.2) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  if (len < 3) return;
+  const ang = Math.atan2(dy, dx);
+  const head = Math.min(12, Math.max(7, len * 0.28));
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = lw;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2 - Math.cos(ang) * head * 0.6, y2 - Math.sin(ang) * head * 0.6);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - head * Math.cos(ang - 0.42), y2 - head * Math.sin(ang - 0.42));
+  ctx.lineTo(x2 - head * Math.cos(ang + 0.42), y2 - head * Math.sin(ang + 0.42));
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawPillText(text, x, y, color, bg = "rgba(255,255,255,0.92)") {
+  ctx.save();
+  ctx.font = "bold 12px Segoe UI";
+  const w = ctx.measureText(text).width + 12;
+  const h = 20;
+  const rx = Math.max(6, Math.min(canvas.width - w - 6, x - w / 2));
+  const ry = Math.max(6, Math.min(canvas.height - h - 6, y - h / 2));
+  ctx.fillStyle = bg;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.roundRect(rx, ry, w, h, 5);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, rx + w / 2, ry + h / 2 + 0.5);
+  ctx.restore();
+}
+
+/* ================= MODE 1: PARALLELOGRAM ================= */
+function drawParallelogram() {
+  const W = canvas.width, H = canvas.height;
+  const F1 = Number(f1Slider.value);
+  const F2 = Number(f2Slider.value);
+  const thDeg = Number(thSlider.value);
+  const th = (thDeg * Math.PI) / 180;
+
+  const Fx = F1 + F2 * Math.cos(th);
+  const Fy = F2 * Math.sin(th);
+  const F = Math.hypot(Fx, Fy);
+  const phiRad = F > 1e-6 ? Math.atan2(Fy, Fx) : 0;
+  const phiDeg = (phiRad * 180) / Math.PI;
+
+  // Update panel metrics
+  document.getElementById("f1Val").textContent = fmt(F1, 1) + " N";
+  document.getElementById("f2Val").textContent = fmt(F2, 1) + " N";
+  document.getElementById("thVal").textContent = thDeg + "°";
+  document.getElementById("pF").textContent = fmt(F, 2) + " N";
+  document.getElementById("pPhi").textContent = F < 1e-6 ? "—" : fmt(phiDeg, 1) + "°";
+  document.getElementById("pMax").textContent = fmt(F1 + F2, 1) + " N";
+  document.getElementById("pMin").textContent = fmt(Math.abs(F1 - F2), 1) + " N";
+
+  const ins = document.getElementById("insightPara");
+  if (thDeg === 0) {
+    ins.className = "insight-box";
+    ins.innerHTML = `<strong>Cùng phương, cùng chiều (θ = 0°):</strong> Hợp lực đạt giá trị <b>lớn nhất</b> F = F₁ + F₂ = <b>${fmt(F, 1)} N</b>.`;
+  } else if (thDeg === 180) {
+    ins.className = F < 1e-6 ? "insight-box" : "insight-box amber";
+    ins.innerHTML = F < 1e-6
+      ? `<strong>Hai lực cân bằng (θ = 180°, F₁ = F₂):</strong> Hợp lực triệt tiêu F = <b>0,00 N</b> ⇒ vật đứng yên hoặc chuyển động thẳng đều!`
+      : `<strong>Cùng phương, ngược chiều (θ = 180°):</strong> Hợp lực đạt <b>nhỏ nhất</b> F = |F₁ − F₂| = <b>${fmt(F, 1)} N</b>, hướng theo lực lớn hơn.`;
+  } else if (thDeg === 90) {
+    ins.className = "insight-box";
+    ins.innerHTML = `<strong>Hai lực vuông góc (θ = 90°):</strong> Hình bình hành trở thành hình chữ nhật, áp dụng Pythagore: F = √(F₁² + F₂²) = <b>${fmt(F, 2)} N</b>.`;
+  } else {
+    ins.className = "insight-box";
+    ins.innerHTML = `<strong>Quy tắc hình bình hành (θ = ${thDeg}°):</strong> Vectơ hợp lực F⃗ là đường chéo hình bình hành tạo bởi F⃗₁ và F⃗₂, độ lớn F = <b>${fmt(F, 2)} N</b> (nằm trong [${fmt(Math.abs(F1 - F2), 1)} ; ${fmt(F1 + F2, 1)}] N).`;
+  }
+
+  // Draw canvas
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#f8fafc";
+  ctx.fillRect(0, 0, W, H);
+
+  const scale = 19; // 19 px per N -> fits [-10..+20 N] horizontally cleanly
+  const ox = 236, oy = 310;
+
+  // Grid (1 N = 19 px)
+  ctx.strokeStyle = "#e2e8f0";
+  ctx.lineWidth = 1;
+  for (let gx = ox % scale; gx < W; gx += scale) {
+    ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+  }
+  for (let gy = oy % scale; gy < H; gy += scale) {
+    ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+  }
+  // Subtle axes
+  ctx.strokeStyle = "#94a3b8";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(16, oy); ctx.lineTo(W - 16, oy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(ox, 20); ctx.lineTo(ox, H - 16); ctx.stroke();
+
+  const p1x = ox + F1 * scale, p1y = oy;
+  const p2x = ox + F2 * Math.cos(th) * scale, p2y = oy - F2 * Math.sin(th) * scale;
+  const prx = ox + Fx * scale, pry = oy - Fy * scale;
+
+  // Shaded parallelogram & dashed completion lines
+  if (thDeg > 0 && thDeg < 180) {
+    ctx.fillStyle = "rgba(30, 64, 175, 0.08)";
+    ctx.beginPath();
+    ctx.moveTo(ox, oy);
+    ctx.lineTo(p1x, p1y);
+    ctx.lineTo(prx, pry);
+    ctx.lineTo(p2x, p2y);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.save();
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([6, 5]);
+    ctx.beginPath();
+    ctx.moveTo(p1x, p1y); ctx.lineTo(prx, pry);
+    ctx.moveTo(p2x, p2y); ctx.lineTo(prx, pry);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Angle arc theta
+  if (thDeg > 0) {
+    ctx.strokeStyle = "#0f766e";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(ox, oy, 38, -th, 0);
+    ctx.stroke();
+    const midA = th / 2;
+    ctx.fillStyle = "#0f766e";
+    ctx.font = "bold 12px Segoe UI";
+    ctx.textAlign = "center";
+    ctx.fillText("θ = " + thDeg + "°", ox + Math.cos(midA) * 58, oy - Math.sin(midA) * 58 + 4);
+  }
+
+  // Draw vectors cleanly (handle collinear 0° & 180° offset slightly vertically so all arrows remain visible!)
+  if (thDeg === 0) {
+    drawArrow(ox, oy + 7, p1x, oy + 7, "#1e40af", 3.2);
+    drawArrow(ox, oy - 7, p2x, oy - 7, "#d97706", 3.2);
+    drawArrow(ox, oy - 26, prx, oy - 26, "#dc2626", 4.0);
+    drawPillText(`F₁ = ${fmt(F1, 1)} N`, (ox + p1x) / 2, oy + 32, "#1e40af");
+    drawPillText(`F₂ = ${fmt(F2, 1)} N`, (ox + p2x) / 2, oy - 54, "#b45309");
+    drawPillText(`Hợp lực F = ${fmt(F, 1)} N`, Math.min(W - 80, prx - 30), oy - 82, "#dc2626");
+  } else if (thDeg === 180) {
+    drawArrow(ox, oy, p1x, oy, "#1e40af", 3.4);
+    drawArrow(ox, oy, p2x, oy, "#d97706", 3.4);
+    if (F > 0.05) {
+      drawArrow(ox, oy - 26, prx, oy - 26, "#dc2626", 4.0);
+      drawPillText(`Hợp lực F = ${fmt(F, 1)} N`, (ox + prx) / 2, oy - 52, "#dc2626");
+    } else {
+      drawPillText("Hợp lực F = 0 N (Cân bằng)", ox, oy - 44, "#15803d");
+    }
+    drawPillText(`F₁ = ${fmt(F1, 1)} N`, (ox + p1x) / 2, oy + 28, "#1e40af");
+    drawPillText(`F₂ = ${fmt(F2, 1)} N`, (ox + p2x) / 2, oy + 28, "#b45309");
+  } else {
+    drawArrow(ox, oy, p1x, p1y, "#1e40af", 3.4);
+    drawArrow(ox, oy, p2x, p2y, "#d97706", 3.4);
+    drawArrow(ox, oy, prx, pry, "#dc2626", 4.2);
+
+    // Non-overlapping labels: F1 below +x, F2 outside its outer side, F beyond tip
+    drawPillText(`F₁ = ${fmt(F1, 1)} N`, (ox + p1x) / 2, oy + 24, "#1e40af");
+    const nx2 = -Math.sin(th), ny2 = -Math.cos(th); // outward normal left of F2
+    drawPillText(`F₂ = ${fmt(F2, 1)} N`, (ox + p2x) / 2 + nx2 * 36, (oy + p2y) / 2 + ny2 * 24 - 8, "#b45309");
+    const ux = Fx / F, uy = -Fy / F;
+    drawPillText(`F = ${fmt(F, 2)} N`, prx + ux * 42, pry + uy * 26 - 10, "#dc2626", "#fef2f2");
+  }
+
+  // Point mass ring O
+  ctx.fillStyle = "#1b365d";
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(ox, oy, 7.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#1b365d";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "right";
+  ctx.fillText("O", ox - 12, oy + 16);
+
+  // Top-left scale & case badge
+  ctx.fillStyle = "rgba(255,255,255,0.92)";
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.roundRect(12, 10, 260, 28, 7);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#1b365d";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillText(`Tỉ lệ chuẩn: 1 ô lưới = 1 N  |  F = ${fmt(F, 2)} N`, 22, 28);
+}
+
+/* ================= MODE 2: NEWTON'S 2ND LAW ================= */
+function getNewtonMetrics() {
+  const m = Number(mSlider.value);
+  const F = Number(fkSlider.value);
+  const mu = Number(muSlider.value);
+  const fmsMax = mu * m * g;
+  const fms = F <= fmsMax ? F : fmsMax;
+  const fhl = Math.max(0, F - fmsMax);
+  const a = fhl / m;
+  return { m, F, mu, fmsMax, fms, fhl, a };
+}
+
+function updateNewtonReadouts() {
+  const nm = getNewtonMetrics();
+  document.getElementById("mVal").textContent = fmt(nm.m, 1) + " kg";
+  document.getElementById("fkVal").textContent = fmt(nm.F, 1) + " N";
+  document.getElementById("muVal").textContent = fmt(nm.mu, 2);
+  document.getElementById("nFms").textContent = fmt(nm.fms, 2) + " N";
+  document.getElementById("nFhl").textContent = fmt(nm.fhl, 2) + " N";
+  document.getElementById("nA").textContent = fmt(nm.a, 2) + " m/s²";
+  document.getElementById("nV").textContent = fmt(cartV, 1) + " m/s";
+
+  const ins = document.getElementById("insightNewton");
+  if (nm.a < 1e-4) {
+    ins.className = "insight-box amber";
+    ins.innerHTML = `<strong>Xe đứng yên (F ≤ μmg = ${fmt(nm.fmsMax, 2)} N):</strong> Lực kéo chưa thắng nổi lực ma sát nghỉ cực đại nên F_hl = 0 và gia tốc a = 0! Hãy tăng F hoặc giảm μ.`;
+  } else {
+    ins.className = "insight-box";
+    ins.innerHTML = `<strong>Định luật II Newton:</strong> Với m = ${fmt(nm.m, 1)} kg và hợp lực F_hl = ${fmt(nm.fhl, 2)} N, xe thu gia tốc <b>a = F_hl / m = ${fmt(nm.a, 2)} m/s²</b>. Bấm <b>Lưu lần đo</b> để lập bảng so sánh!`;
+  }
+}
+
+function drawNewtonScene() {
+  const W = canvas.width, H = canvas.height;
+  const nm = getNewtonMetrics();
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#f1f5f9";
+  ctx.fillRect(0, 0, W, H);
+
+  // Top section: Lab track (0..236)
+  const sky = ctx.createLinearGradient(0, 0, 0, 236);
+  sky.addColorStop(0, "#eff6ff");
+  sky.addColorStop(1, "#f8fafc");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, 236);
+
+  const trackY = 190;
+  ctx.fillStyle = nm.mu > 0.16 ? "#78350f" : nm.mu > 0 ? "#475569" : "#38bdf8";
+  ctx.fillRect(0, trackY, W, 18);
+  ctx.fillStyle = "#334155";
+  ctx.fillRect(0, trackY + 18, W, 28);
+
+  // Meter ruler ticks 0..18 m
+  const xL = 58, xR = W - 52;
+  const mapX = (xm) => xL + (xm / TRACK_LEN_M) * (xR - xL);
+  ctx.font = "10.5px Segoe UI";
+  ctx.textAlign = "center";
+  for (let m = 0; m <= TRACK_LEN_M; m += 3) {
+    const px = mapX(m);
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(px, trackY + 18); ctx.lineTo(px, trackY + 25); ctx.stroke();
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillText(m + " m", px, trackY + 39);
+  }
+
+  // Cart & stacked mass blocks
+  const cx = mapX(cartX);
+  const cartW = 66, cartH = 28;
+  ctx.fillStyle = "#1b365d";
+  ctx.strokeStyle = "#0f172a";
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.roundRect(cx - cartW / 2, trackY - cartH - 8, cartW, cartH, 5);
+  ctx.fill();
+  ctx.stroke();
+
+  // Mass blocks visually showing m (1..10 kg)
+  const nBlocks = Math.min(5, Math.ceil(nm.m / 2));
+  const bw = 11, bh = 12;
+  const startBx = cx - (nBlocks * (bw + 2) - 2) / 2;
+  for (let i = 0; i < nBlocks; i++) {
+    ctx.fillStyle = "#f59e0b";
+    ctx.strokeStyle = "#78350f";
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(startBx + i * (bw + 2), trackY - cartH - 8 - bh, bw, bh);
+    ctx.strokeRect(startBx + i * (bw + 2), trackY - cartH - 8 - bh, bw, bh);
+  }
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 11.5px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText(`m = ${fmt(nm.m, 1)} kg`, cx, trackY - cartH / 2 - 4);
+
+  // Wheels
+  [-20, 20].forEach((wx) => {
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath(); ctx.arc(cx + wx, trackY - 7, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#cbd5e1";
+    ctx.beginPath(); ctx.arc(cx + wx, trackY - 7, 2.8, 0, Math.PI * 2); ctx.fill();
+  });
+
+  // Force vectors scaled cleanly (6.5 px/N)
+  const fScale = 6.2;
+  const pullY = trackY - 22;
+  const fx2 = Math.min(W - 16, cx + cartW / 2 + nm.F * fScale);
+  drawArrow(cx + cartW / 2, pullY, fx2, pullY, "#1e40af", 3.4);
+  drawPillText(`F = ${fmt(nm.F, 1)} N`, Math.min(W - 54, fx2 + 4), pullY - 22, "#1e40af");
+
+  // Friction vector F_ms pointing left at wheel level
+  if (nm.fms > 0.05) {
+    const fmsX2 = Math.max(16, cx - cartW / 2 - nm.fms * fScale);
+    drawArrow(cx - cartW / 2, trackY - 6, fmsX2, trackY - 6, "#d97706", 3.0);
+    drawPillText(`F_ms = ${fmt(nm.fms, 1)} N`, Math.max(58, fmsX2), trackY - 28, "#b45309");
+  }
+
+  // Net force F_hl vector clearly above the cart
+  const fhlY = trackY - 68;
+  if (nm.fhl > 0.05) {
+    const fhlX2 = Math.min(W - 22, cx + nm.fhl * fScale);
+    drawArrow(cx, fhlY, fhlX2, fhlY, "#dc2626", 3.6);
+    drawPillText(`F_hl = ${fmt(nm.fhl, 2)} N  ⇒  a = ${fmt(nm.a, 2)} m/s²`, Math.max(135, Math.min(W - 135, (cx + fhlX2) / 2)), fhlY - 22, "#dc2626", "#fef2f2");
+  } else {
+    drawPillText("F_hl = 0 N (Đứng yên)", Math.max(95, cx), fhlY - 12, "#b45309", "#fffbeb");
+  }
+
+  // Top-left live HUD
+  ctx.fillStyle = "rgba(15, 23, 42, 0.84)";
+  ctx.beginPath();
+  ctx.roundRect(10, 8, 224, 24, 6);
+  ctx.fill();
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 11.5px Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillText(`t = ${fmt(cartT, 2)} s  |  x = ${fmt(cartX, 1)} m  |  v = ${fmt(cartV, 1)} m/s`, 18, 24);
+
+  // Bottom section (y = 244..404): Live v-t graph (slope = a)
+  const gx = 12, gy = 244, gw = W - 24, gh = 158;
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(gx, gy, gw, gh);
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(gx, gy, gw, gh);
+
+  const padL = 48, padR = 20, padT = 26, padB = 26;
+  const px0 = gx + padL, py0 = gy + padT, pw = gw - padL - padR, ph = gh - padT - padB;
+  const maxT = Math.max(4, cartT * 1.15);
+  const maxV = Math.max(10, cartV * 1.2, nm.a * 4 * 1.1);
+
+  ctx.strokeStyle = "#334155";
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(px0, py0); ctx.lineTo(px0, py0 + ph); ctx.lineTo(px0 + pw, py0 + ph);
+  ctx.stroke();
+
+  ctx.fillStyle = "#1b365d";
+  ctx.font = "bold 11.5px Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillText("Đồ thị vận tốc v – t thực nghiệm (Độ dốc = gia tốc a = F_hl / m)", gx + 10, gy + 17);
+  ctx.fillStyle = "#475569";
+  ctx.font = "10.5px Segoe UI";
+  ctx.textAlign = "right";
+  ctx.fillText("t (s)", gx + gw - 10, gy + gh - 6);
+  ctx.textAlign = "right";
+  ctx.fillText(fmt(maxV, 0) + " m/s", px0 - 6, py0 + 8);
+  ctx.fillText("0", px0 - 6, py0 + ph + 3);
+
+  // Plot trace
+  if (cartTrace.length >= 2) {
+    ctx.strokeStyle = "#0f766e";
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    cartTrace.forEach(([t, v], idx) => {
+      const px = px0 + (t / maxT) * pw;
+      const py = py0 + ph - (v / maxV) * ph;
+      if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+    const last = cartTrace[cartTrace.length - 1];
+    ctx.fillStyle = "#0f766e";
+    ctx.beginPath();
+    ctx.arc(px0 + (last[0] / maxT) * pw, py0 + ph - (last[1] / maxV) * ph, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function stepCart(ts) {
+  if (!cartRunning) return;
+  const dt = Math.min(0.04, (ts - lastTs) / 1000);
+  lastTs = ts;
+  const nm = getNewtonMetrics();
+  cartT += dt;
+  cartV += nm.a * dt;
+  cartX += cartV * dt;
+  cartTrace.push([cartT, cartV]);
+
+  if (cartX >= TRACK_LEN_M) {
+    cartX = TRACK_LEN_M;
+    cartRunning = false;
+    btnCart.textContent = "▶ Chạy lại";
+    btnCart.className = "lab-btn primary";
+    if (window.LabAudio) LabAudio.playImpact(0.65);
+    updateNewtonReadouts();
+    drawNewtonScene();
+    return;
+  }
+  updateNewtonReadouts();
+  drawNewtonScene();
+  rafId = requestAnimationFrame(stepCart);
+}
+
+function toggleCart() {
+  const nm = getNewtonMetrics();
+  if (cartRunning) {
+    cartRunning = false;
+    if (rafId) cancelAnimationFrame(rafId);
+    btnCart.textContent = "▶ Tiếp tục";
+    btnCart.className = "lab-btn primary";
+    if (window.LabAudio) LabAudio.playClick();
+    return;
+  }
+  if (nm.a < 1e-4) {
+    if (window.LabAudio) LabAudio.playClick();
+    updateNewtonReadouts();
+    drawNewtonScene();
+    return;
+  }
+  if (cartX >= TRACK_LEN_M - 0.05) {
+    cartT = 0; cartX = 0; cartV = 0; cartTrace = [[0, 0]];
+  }
+  cartRunning = true;
+  lastTs = performance.now();
+  btnCart.textContent = "⏸ Tạm dừng";
+  btnCart.className = "lab-btn accent";
+  if (window.LabAudio) LabAudio.playSwitch();
+  rafId = requestAnimationFrame(stepCart);
+}
+
+function resetCart() {
+  cartRunning = false;
+  if (rafId) cancelAnimationFrame(rafId);
+  cartT = 0; cartX = 0; cartV = 0; cartTrace = [[0, 0]];
+  btnCart.textContent = "▶ Kéo xe chạy";
+  btnCart.className = "lab-btn primary";
+  updateNewtonReadouts();
+  drawNewtonScene();
+}
+
+function recordTrial() {
+  const nm = getNewtonMetrics();
+  if (trials.length >= 4) trials.shift();
+  trials.push({ m: nm.m, F: nm.F, mu: nm.mu, fhl: nm.fhl, a: nm.a });
+  if (window.LabAudio) LabAudio.playSuccess();
+  renderTrials();
+}
+
+function clearTrials() {
+  trials = [];
+  if (window.LabAudio) LabAudio.playClick();
+  renderTrials();
+}
+
+function renderTrials() {
+  const tb = document.getElementById("trialTableBody");
+  if (trials.length === 0) {
+    tb.innerHTML = `<tr><td colspan="6" style="color:#64748b;">Chưa lưu kết quả — bấm "💾 Lưu lần đo" (lưu tối đa 4 lần)</td></tr>`;
+    return;
+  }
+  tb.innerHTML = trials.map((tr, i) => `
+    <tr>
+      <td><b>#${i + 1}</b></td>
+      <td>${fmt(tr.m, 1)}</td>
+      <td>${fmt(tr.F, 1)}</td>
+      <td>${fmt(tr.mu, 2)}</td>
+      <td>${fmt(tr.fhl, 2)}</td>
+      <td><b>${fmt(tr.a, 2)}</b></td>
+    </tr>
+  `).join("");
+}
+
+function updateAll() {
+  if (mode === "para") {
+    drawParallelogram();
+  } else {
+    updateNewtonReadouts();
+    drawNewtonScene();
+  }
+}
+
+f1Slider.oninput = updateAll;
+f2Slider.oninput = updateAll;
+thSlider.oninput = updateAll;
+mSlider.oninput = () => resetCart();
+fkSlider.oninput = () => resetCart();
+muSlider.oninput = () => resetCart();
+
+renderLabFooterNav("vl10-04");
+renderTrials();
+updateAll();
+</script>
+</body>
+</html>

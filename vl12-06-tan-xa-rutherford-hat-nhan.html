@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tán xạ hạt Alpha (Rutherford) &amp; Phân hạch dây chuyền U-235 — Vật lí 12</title>
+<link rel="stylesheet" href="lab-core.css">
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 12</span>
+    <div class="lab-title-block">
+      <h1>⚛️ Tán xạ hạt Alpha (Rutherford 1911) &amp; Phân hạch dây chuyền U-235</h1>
+      <p>Vật lí 12 · Bài 21–22 (KNTT) — Khám phá hạt nhân nguyên tử &amp; Điều khiển hệ số nhân neutron k</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span id="stageTitle">Buồng chân không thí nghiệm tán xạ hạt α (Rutherford)</span>
+      <span class="sgk-tag" id="stageBadge">Lá vàng Au (Z = 79)</span>
+    </h2>
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tabRuth" onclick="setMode('rutherford')">1. Tán xạ hạt α qua lá vàng (1911)</button>
+      <button class="mode-tab" id="tabFiss" onclick="setMode('fission')">2. Phân hạch dây chuyền U-235</button>
+    </div>
+    <div class="canvas-stage">
+      <canvas id="simCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar" id="formulaBar">
+      Rutherford (1911): Đa số hạt α xuyên thẳng ⇒ nguyên tử rỗng; số rất ít bật ngược ⇒ hạt nhân siêu nhỏ, đặc, tích điện dương!
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span id="ctrlTitle">Điều khiển &amp; Thống kê tán xạ</span><span class="sgk-tag">3 biến số</span></h2>
+
+    <!-- Mode 1 controls -->
+    <div id="ruthControls">
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Nguyên tố lá kim loại bia</span><span class="ctrl-val" id="zVal">Vàng Au (Z = 79)</span></div>
+        <select class="lab-select" id="zSel">
+          <option value="79">Vàng ¹⁹⁷Au (Z = 79) — Thí nghiệm gốc Rutherford</option>
+          <option value="47">Bạc ¹⁰⁸Ag (Z = 47) — Điện tích hạt nhân trung bình</option>
+          <option value="13">Nhôm ²⁷Al (Z = 13) — Lực đẩy Coulomb yếu hơn</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Động năng chùm hạt α (E_α)</span><span class="ctrl-val" id="eVal">5,5 MeV</span></div>
+        <input type="range" id="eSlider" min="3.0" max="9.0" step="0.5" value="5.5">
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Cường độ chùm tia α</span><span class="ctrl-val" id="rateVal">1,0×</span></div>
+        <input type="range" id="rateSlider" min="0.5" max="2.0" step="0.25" value="1.0">
+      </div>
+    </div>
+
+    <!-- Mode 2 controls -->
+    <div id="fissControls" style="display:none;">
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Thanh điều khiển hấp thụ neutron</span><span class="ctrl-val" id="rodVal">56% (k ≈ 1,0 — Ổn định)</span></div>
+        <input type="range" id="rodSlider" min="0" max="80" step="2" value="56">
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Mật độ nhiên liệu U-235</span><span class="ctrl-val" id="fuelVal">64 hạt nhân</span></div>
+        <select class="lab-select" id="fuelSel">
+          <option value="64">Cao — 64 hạt nhân U-235 (Dễ đạt tới hạn)</option>
+          <option value="42">Trung bình — 42 hạt nhân U-235</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Tốc độ quan sát</span><span class="ctrl-val" id="fSpdVal">1,0×</span></div>
+        <input type="range" id="fSpdSlider" min="0.3" max="1.5" step="0.3" value="0.9">
+      </div>
+    </div>
+
+    <div class="btn-row" id="btnRowRuth">
+      <button class="lab-btn primary" id="btnPlayR" onclick="togglePlay()">⏸ Tạm dừng</button>
+      <button class="lab-btn accent" id="btnSlowR" onclick="toggleSlow()">🐢 Quay chậm: Tắt</button>
+      <button class="lab-btn ghost" onclick="resetSim()">↺ Xóa đếm</button>
+    </div>
+
+    <div class="btn-row" id="btnRowFiss" style="display:none;">
+      <button class="lab-btn danger" onclick="fireNeutron()">⚡ Bắn 1 Neutron</button>
+      <button class="lab-btn primary" id="btnPlayF" onclick="togglePlay()">⏸ Tạm dừng</button>
+      <button class="lab-btn ghost" onclick="resetSim()">↺ Nạp lại U-235</button>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-box highlight"><div class="metric-lbl" id="m1Lbl">Tổng hạt α đã bắn</div><div class="metric-num" id="m1Val">0</div></div>
+      <div class="metric-box good"><div class="metric-lbl" id="m2Lbl">Xuyên thẳng (&lt; 10°)</div><div class="metric-num" id="m2Val">0 (0%)</div></div>
+      <div class="metric-box warn"><div class="metric-lbl" id="m3Lbl">Lệch góc lớn (10°–90°)</div><div class="metric-num" id="m3Val">0 (0%)</div></div>
+      <div class="metric-box"><div class="metric-lbl" id="m4Lbl">Bật ngược (&gt; 90°)</div><div class="metric-num" id="m4Val">0 (0%)</div></div>
+    </div>
+
+    <div class="canvas-stage" style="margin-top:10px;">
+      <canvas id="graphCanvas" width="420" height="158"></canvas>
+    </div>
+
+    <div class="insight-box" id="insightBox">
+      <strong>Kết luận Rutherford (SGK KNTT):</strong> Phần lớn hạt α xuyên thẳng qua lá vàng chứng tỏ nguyên tử chủ yếu là không gian trống. Chỉ một số rất ít hạt đi sát tâm bị lực đẩy Coulomb làm lệch góc lớn hoặc bật ngược ⇒ toàn bộ điện tích dương và gần như cả khối lượng tập trung ở <b>hạt nhân rất nhỏ</b>!
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const canvas = document.getElementById("simCanvas");
+const ctx = canvas.getContext("2d");
+const gCanvas = document.getElementById("graphCanvas");
+const gCtx = gCanvas.getContext("2d");
+
+let mode = "rutherford"; // rutherford | fission
+let running = true;
+let slowMo = false;
+let lastTs = performance.now();
+
+// ---- MODE 1: RUTHERFORD ----
+const NUC_X = 395, NUC_Y = 205, DET_R = 176;
+let alphas = [];
+let screenFlashes = [];
+let spawnTimer = 0;
+let stats = { total: 0, straight: 0, deflected: 0, back: 0 };
+
+// ---- MODE 2: FISSION U-235 ----
+let uNuclei = [];
+let neutrons = [];
+let fragments = [];
+let blasts = [];
+let fissCount = 0;
+let totalMeV = 0;
+let fissHistory = [[0, 0]];
+let fissTime = 0;
+let lastSparkTs = 0;
+
+const zSel = document.getElementById("zSel");
+const eSlider = document.getElementById("eSlider");
+const rateSlider = document.getElementById("rateSlider");
+const rodSlider = document.getElementById("rodSlider");
+const fuelSel = document.getElementById("fuelSel");
+const fSpdSlider = document.getElementById("fSpdSlider");
+
+function fmt(n, d = 1) { return n.toFixed(d).replace(".", ","); }
+
+function getKEff() {
+  const absPct = Number(rodSlider.value) / 100;
+  const fuelFactor = Number(fuelSel.value) === 64 ? 1.0 : 0.78;
+  // Average 2.35 neutrons per fission * (1 - absorption) * geometry factor
+  return 2.27 * (1 - absPct) * fuelFactor;
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById("tabRuth").classList.toggle("active", m === "rutherford");
+  document.getElementById("tabFiss").classList.toggle("active", m === "fission");
+  document.getElementById("ruthControls").style.display = m === "rutherford" ? "" : "none";
+  document.getElementById("fissControls").style.display = m === "fission" ? "" : "none";
+  document.getElementById("btnRowRuth").style.display = m === "rutherford" ? "" : "none";
+  document.getElementById("btnRowFiss").style.display = m === "fission" ? "" : "none";
+
+  if (m === "rutherford") {
+    document.getElementById("stageTitle").textContent = "Buồng chân không thí nghiệm tán xạ hạt α (Rutherford)";
+    document.getElementById("ctrlTitle").textContent = "Điều khiển & Thống kê tán xạ";
+    document.getElementById("formulaBar").innerHTML =
+      "Rutherford (1911): Đa số hạt α xuyên thẳng ⇒ nguyên tử rỗng; số rất ít bật ngược ⇒ hạt nhân siêu nhỏ, đặc, tích điện dương!";
+    document.getElementById("m1Lbl").textContent = "Tổng hạt α đã bắn";
+    document.getElementById("m2Lbl").textContent = "Xuyên thẳng (< 10°)";
+    document.getElementById("m3Lbl").textContent = "Lệch góc lớn (10°–90°)";
+    document.getElementById("m4Lbl").textContent = "Bật ngược (> 90°)";
+  } else {
+    document.getElementById("stageTitle").textContent = "Lò phản ứng phân hạch dây chuyền Uranium-235";
+    document.getElementById("ctrlTitle").textContent = "Điều khiển thanh hấp thụ & Hệ số k";
+    document.getElementById("formulaBar").innerHTML =
+      "¹₀n + ²³⁵₉₂U → X + Y + (2÷3)¹₀n + ~200 MeV &nbsp;|&nbsp; k &lt; 1: Tắt dần · k = 1: Ổn định · k &gt; 1: Bùng nổ";
+    document.getElementById("m1Lbl").textContent = "Hệ số nhân neutron k";
+    document.getElementById("m2Lbl").textContent = "Số hạt U-235 đã phân hạch";
+    document.getElementById("m3Lbl").textContent = "Neutron đang bay";
+    document.getElementById("m4Lbl").textContent = "Năng lượng tỏa ra";
+  }
+  if (window.LabAudio) LabAudio.playClick();
+  resetSim();
+}
+
+function initFissionCore() {
+  uNuclei = [];
+  neutrons = [];
+  fragments = [];
+  blasts = [];
+  fissCount = 0;
+  totalMeV = 0;
+  fissTime = 0;
+  fissHistory = [[0, 0]];
+
+  const count = Number(fuelSel.value);
+  const cols = count === 64 ? 8 : 7;
+  const rows = count === 64 ? 8 : 6;
+  const xStart = 122, xEnd = 616, yStart = 54, yEnd = 356;
+  const dx = (xEnd - xStart) / (cols - 1);
+  const dy = (yEnd - yStart) / (rows - 1);
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const jitterX = (Math.random() - 0.5) * 14;
+      const jitterY = (Math.random() - 0.5) * 10;
+      uNuclei.push({
+        x: xStart + c * dx + jitterX,
+        y: yStart + r * dy + jitterY,
+        alive: true
+      });
+    }
+  }
+}
+
+function fireNeutron() {
+  if (mode !== "fission") return;
+  if (!running) togglePlay();
+  // Fire 1 thermal neutron from left port right into the core
+  neutrons.push({
+    x: 42,
+    y: 205 + (Math.random() - 0.5) * 60,
+    vx: 195,
+    vy: (Math.random() - 0.5) * 26,
+    age: 0,
+    rodChecked: new Set()
+  });
+  if (window.LabAudio) LabAudio.playSwitch();
+  updateUI();
+}
+
+function togglePlay() {
+  running = !running;
+  const txt = running ? "⏸ Tạm dừng" : "▶ Tiếp tục";
+  const cls = running ? "lab-btn primary" : "lab-btn navy";
+  document.getElementById("btnPlayR").textContent = txt;
+  document.getElementById("btnPlayR").className = cls;
+  document.getElementById("btnPlayF").textContent = txt;
+  document.getElementById("btnPlayF").className = cls;
+  if (window.LabAudio) LabAudio.playClick();
+  if (running) lastTs = performance.now();
+}
+
+function toggleSlow() {
+  slowMo = !slowMo;
+  document.getElementById("btnSlowR").textContent = slowMo ? "🐢 Quay chậm: Bật (0,3×)" : "🐢 Quay chậm: Tắt";
+  if (window.LabAudio) LabAudio.playClick();
+}
+
+function resetSim() {
+  alphas = [];
+  screenFlashes = [];
+  stats = { total: 0, straight: 0, deflected: 0, back: 0 };
+  initFissionCore();
+  if (window.LabAudio) LabAudio.playClick();
+  updateUI();
+  drawGraph();
+}
+
+function updateUI() {
+  if (mode === "rutherford") {
+    const Z = Number(zSel.value);
+    const zName = Z === 79 ? "Vàng Au (Z = 79)" : Z === 47 ? "Bạc Ag (Z = 47)" : "Nhôm Al (Z = 13)";
+    document.getElementById("zVal").textContent = zName;
+    document.getElementById("stageBadge").textContent = "Lá " + zName;
+    document.getElementById("eVal").textContent = fmt(Number(eSlider.value), 1) + " MeV";
+    document.getElementById("rateVal").textContent = fmt(Number(rateSlider.value), 2) + "×";
+
+    const tot = stats.total || 1;
+    document.getElementById("m1Val").textContent = stats.total.toLocaleString("vi-VN");
+    document.getElementById("m2Val").textContent = `${stats.straight} (${Math.round((stats.straight / tot) * 100)}%)`;
+    document.getElementById("m3Val").textContent = `${stats.deflected} (${Math.round((stats.deflected / tot) * 100)}%)`;
+    document.getElementById("m4Val").textContent = `${stats.back} (${Math.round((stats.back / tot) * 100)}%)`;
+
+    const box = document.getElementById("insightBox");
+    box.className = "insight-box";
+    box.innerHTML = `<strong>Kết luận Rutherford (SGK KNTT):</strong> Phần lớn hạt α xuyên thẳng (${stats.total ? Math.round((stats.straight / tot) * 100) : "—"}%), số ít lệch góc lớn và rất hiếm hạt đâm trực diện bị <b>bật ngược &gt; 90°</b>! Giảm động năng E<sub>α</sub> hoặc tăng Z sẽ làm góc lệch tăng mạnh!`;
+  } else {
+    const absPct = Number(rodSlider.value);
+    const k = getKEff();
+    const stateTxt = k < 0.90 ? "Tắt dần" : k <= 1.12 ? "Ổn định" : "Bùng nổ!";
+    document.getElementById("rodVal").textContent = `${absPct}% (k ≈ ${fmt(k, 2)} — ${stateTxt})`;
+    document.getElementById("stageBadge").textContent = `k ≈ ${fmt(k, 2)} (${stateTxt})`;
+    document.getElementById("fuelVal").textContent = `${fuelSel.value} hạt nhân`;
+    document.getElementById("fSpdVal").textContent = fmt(Number(fSpdSlider.value), 1) + "×";
+
+    document.getElementById("m1Val").textContent = fmt(k, 2);
+    document.getElementById("m2Val").textContent = `${fissCount} / ${uNuclei.length}`;
+    document.getElementById("m3Val").textContent = neutrons.length.toString();
+    document.getElementById("m4Val").textContent = `${totalMeV.toLocaleString("vi-VN")} MeV`;
+
+    const box = document.getElementById("insightBox");
+    if (k > 1.12) {
+      box.className = "insight-box amber";
+      box.innerHTML = `<strong>💥 Vượt tới hạn (k = ${fmt(k, 2)} &gt; 1):</strong> Thanh điều khiển rút cao nên số neutron tăng theo cấp số nhân — phản ứng dây chuyền <b>bùng nổ không kiểm soát</b>! Hãy kéo thanh hấp thụ lên ~56% để đưa về k ≈ 1.`;
+    } else if (k >= 0.90) {
+      box.className = "insight-box";
+      box.innerHTML = `<strong>✅ Trạng thái tới hạn ổn định (k ≈ ${fmt(k, 2)} = 1):</strong> Thanh Cadimi/Bo hấp thụ vừa đủ neutron dư để mỗi phân hạch duy trì đúng ~1 phân hạch tiếp theo — đây là chế độ vận hành an toàn của <b>Nhà máy điện hạt nhân</b>!`;
+    } else {
+      box.className = "insight-box";
+      box.innerHTML = `<strong>🧊 Dưới tới hạn (k = ${fmt(k, 2)} &lt; 1):</strong> Thanh điều khiển cắm sâu hấp thụ hầu hết neutron sinh ra, khiến phản ứng dây chuyền nhanh chóng <b>tắt dần</b> (cơ chế dừng khẩn cấp SCRAM).`;
+    }
+  }
+}
+
+function spawnAlpha() {
+  // Sample realistic spread across the atom so most go straight, some deflect strongly, rare backscatter
+  let b;
+  const r = Math.random();
+  if (r < 0.14) {
+    // Near-nuclear trajectories (small impact parameter)
+    b = (Math.random() - 0.5) * 38;
+  } else {
+    // Wide atomic cloud trajectories (large impact parameter)
+    b = (Math.random() < 0.5 ? -1 : 1) * (20 + Math.random() * 115);
+  }
+  const E = Number(eSlider.value); // MeV
+  const v0 = 155 * Math.sqrt(E / 5.5);
+  alphas.push({
+    x: 84,
+    y: NUC_Y + b,
+    vx: v0,
+    vy: 0,
+    trail: [[84, NUC_Y + b]],
+    done: false
+  });
+}
+
+function stepRutherford(dt) {
+  const rate = Number(rateSlider.value);
+  spawnTimer += dt * 7.5 * rate;
+  while (spawnTimer >= 1) {
+    spawnTimer -= 1;
+    if (alphas.length < 36) spawnAlpha();
+  }
+
+  const Z = Number(zSel.value);
+  const kCoul = 2150 * Z; // Tuned so Au(79) at 5.5 MeV gives dramatic hyperbolas & backscattering near b < 14 px
+  const sub = 6;
+  const hdt = dt / sub;
+
+  for (let i = alphas.length - 1; i >= 0; i--) {
+    const a = alphas[i];
+    for (let s = 0; s < sub; s++) {
+      const dx = a.x - NUC_X;
+      const dy = a.y - NUC_Y;
+      const r2 = Math.max(120, dx * dx + dy * dy);
+      const r = Math.sqrt(r2);
+      const acc = kCoul / (r2 * r);
+      a.vx += acc * dx * hdt;
+      a.vy += acc * dy * hdt;
+      a.x += a.vx * hdt;
+      a.y += a.vy * hdt;
+    }
+    a.trail.push([a.x, a.y]);
+    if (a.trail.length > 42) a.trail.shift();
+
+    // Check arrival at circular ZnS detector screen (after passing source)
+    const dist = Math.hypot(a.x - NUC_X, a.y - NUC_Y);
+    if ((dist > DET_R && a.x > 130) || a.x < 70 || a.x > 670 || a.y < 12 || a.y > 398) {
+      const angleDeg = Math.abs((Math.atan2(a.vy, a.vx) * 180) / Math.PI);
+      stats.total++;
+      let col = "#38bdf8";
+      if (angleDeg < 10) { stats.straight++; col = "#38bdf8"; }
+      else if (angleDeg <= 90) { stats.deflected++; col = "#f59e0b"; }
+      else {
+        stats.back++; col = "#ef4444";
+        if (window.LabAudio) LabAudio.playBounce();
+      }
+      // Record flash on ZnS screen ring
+      const angPos = Math.atan2(a.y - NUC_Y, a.x - NUC_X);
+      screenFlashes.push({
+        x: NUC_X + Math.cos(angPos) * DET_R,
+        y: NUC_Y + Math.sin(angPos) * DET_R,
+        col,
+        life: 1.0
+      });
+      if (screenFlashes.length > 45) screenFlashes.shift();
+      alphas.splice(i, 1);
+      updateUI();
+      drawGraph();
+    }
+  }
+
+  for (let i = screenFlashes.length - 1; i >= 0; i--) {
+    screenFlashes[i].life -= dt * 0.45;
+    if (screenFlashes[i].life <= 0) screenFlashes.splice(i, 1);
+  }
+}
+
+const ROD_XS = [225, 368, 512];
+
+function getRodDepthPx() {
+  const pct = Number(rodSlider.value) / 80; // 0..1
+  return 24 + pct * 340;
+}
+
+function stepFission(dt) {
+  const spd = Number(fSpdSlider.value);
+  const fdt = dt * spd;
+  fissTime += fdt;
+
+  const rodDepth = getRodDepthPx();
+  const absProb = Number(rodSlider.value) / 100;
+
+  for (let i = neutrons.length - 1; i >= 0; i--) {
+    const n = neutrons[i];
+    n.x += n.vx * fdt;
+    n.y += n.vy * fdt;
+    n.age += fdt;
+
+    // Remove out-of-core neutrons
+    if (n.x < 10 || n.x > 670 || n.y < 14 || n.y > 396 || n.age > 8) {
+      neutrons.splice(i, 1);
+      continue;
+    }
+
+    // Check control rods absorption
+    let absorbed = false;
+    for (let rIdx = 0; rIdx < ROD_XS.length; rIdx++) {
+      const rx = ROD_XS[rIdx];
+      if (Math.abs(n.x - rx) < 10 && n.y < 24 + rodDepth && !n.rodChecked.has(rIdx)) {
+        n.rodChecked.add(rIdx);
+        // Probability per rod encounter scaled smoothly with absorption slider
+        if (Math.random() < Math.min(0.95, absProb * 1.12)) {
+          blasts.push({ x: n.x, y: n.y, r: 4, maxR: 16, col: "rgba(148,163,184,", life: 1 });
+          neutrons.splice(i, 1);
+          absorbed = true;
+          break;
+        }
+      }
+    }
+    if (absorbed) continue;
+
+    // Check collision with intact U-235 nucleus
+    for (const u of uNuclei) {
+      if (!u.alive) continue;
+      if (Math.hypot(n.x - u.x, n.y - u.y) < 15) {
+        u.alive = false;
+        fissCount++;
+        totalMeV += 200;
+        neutrons.splice(i, 1);
+
+        // Energy blast + 2 fission fragments (Ba + Kr)
+        blasts.push({ x: u.x, y: u.y, r: 5, maxR: 38, col: "rgba(250,204,21,", life: 1 });
+        const fAng = Math.random() * Math.PI * 2;
+        fragments.push({ x: u.x, y: u.y, vx: Math.cos(fAng) * 75, vy: Math.sin(fAng) * 75, life: 1, lbl: "Ba" });
+        fragments.push({ x: u.x, y: u.y, vx: -Math.cos(fAng) * 85, vy: -Math.sin(fAng) * 85, life: 1, lbl: "Kr" });
+
+        // Spawn 2 or 3 new neutrons (avg ~2.45; capped gently to avoid lag)
+        const nSpawn = Math.random() < 0.45 ? 3 : 2;
+        for (let k = 0; k < nSpawn; k++) {
+          if (neutrons.length < 90) {
+            const ang = Math.random() * Math.PI * 2;
+            const s = 145 + Math.random() * 65;
+            neutrons.push({
+              x: u.x + Math.cos(ang) * 14,
+              y: u.y + Math.sin(ang) * 14,
+              vx: Math.cos(ang) * s,
+              vy: Math.sin(ang) * s,
+              age: 0,
+              rodChecked: new Set()
+            });
+          }
+        }
+
+        const now = performance.now();
+        if (now - lastSparkTs > 60 && window.LabAudio) {
+          LabAudio.playSpark();
+          lastSparkTs = now;
+        }
+        break;
+      }
+    }
+  }
+
+  // Update fragments & blasts
+  for (let i = fragments.length - 1; i >= 0; i--) {
+    const f = fragments[i];
+    f.x += f.vx * fdt; f.y += f.vy * fdt; f.life -= fdt * 1.1;
+    if (f.life <= 0) fragments.splice(i, 1);
+  }
+  for (let i = blasts.length - 1; i >= 0; i--) {
+    const b = blasts[i];
+    b.r += (b.maxR - b.r) * Math.min(1, fdt * 8);
+    b.life -= fdt * 2.2;
+    if (b.life <= 0) blasts.splice(i, 1);
+  }
+
+  // Log neutron population history
+  const lastH = fissHistory[fissHistory.length - 1];
+  if (fissTime - lastH[0] >= 0.1) {
+    fissHistory.push([fissTime, neutrons.length]);
+    if (fissHistory.length > 120) fissHistory.shift();
+    updateUI();
+    drawGraph();
+  }
+}
+
+function drawRutherford() {
+  const W = canvas.width, H = canvas.height;
+  ctx.fillStyle = "#091322";
+  ctx.fillRect(0, 0, W, H);
+
+  // ZnS circular fluorescent screen (open on the left for beam entrance)
+  ctx.strokeStyle = "#334155"; ctx.lineWidth = 10;
+  ctx.beginPath(); ctx.arc(NUC_X, NUC_Y, DET_R, -0.78 * Math.PI, 0.78 * Math.PI); ctx.stroke();
+  ctx.strokeStyle = "#10b981"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(NUC_X, NUC_Y, DET_R - 4, -0.78 * Math.PI, 0.78 * Math.PI); ctx.stroke();
+
+  // Electron cloud of Gold atom
+  const clGrad = ctx.createRadialGradient(NUC_X, NUC_Y, 8, NUC_X, NUC_Y, 138);
+  clGrad.addColorStop(0, "rgba(250, 204, 21, 0.22)");
+  clGrad.addColorStop(0.5, "rgba(56, 189, 248, 0.08)");
+  clGrad.addColorStop(1, "rgba(56, 189, 248, 0)");
+  ctx.fillStyle = clGrad;
+  ctx.beginPath(); ctx.arc(NUC_X, NUC_Y, 138, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "rgba(148, 163, 184, 0.28)"; ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.arc(NUC_X, NUC_Y, 135, 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Gold foil vertical reference line
+  ctx.strokeStyle = "rgba(250, 204, 21, 0.35)"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(NUC_X, 26); ctx.lineTo(NUC_X, 384); ctx.stroke();
+
+  // Lead alpha emitter box on left
+  ctx.fillStyle = "#475569"; ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 2;
+  ctx.fillRect(16, 164, 68, 82); ctx.strokeRect(16, 164, 68, 82);
+  ctx.fillStyle = "#facc15"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("Nguồn α", 50, 198);
+  ctx.fillStyle = "#e2e8f0"; ctx.font = "11px Segoe UI";
+  ctx.fillText("⁴₂He (+2e)", 50, 216);
+
+  // Target nucleus (+Ze)
+  const nucG = ctx.createRadialGradient(NUC_X - 3, NUC_Y - 3, 2, NUC_X, NUC_Y, 13);
+  nucG.addColorStop(0, "#fef08a"); nucG.addColorStop(0.55, "#f59e0b"); nucG.addColorStop(1, "#b45309");
+  ctx.fillStyle = nucG;
+  ctx.beginPath(); ctx.arc(NUC_X, NUC_Y, 12, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.font = "bold 10px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("+" + zSel.value, NUC_X, NUC_Y + 3.5);
+
+  // ZnS flashes
+  for (const fl of screenFlashes) {
+    ctx.fillStyle = fl.col;
+    ctx.globalAlpha = Math.max(0, fl.life);
+    ctx.beginPath(); ctx.arc(fl.x, fl.y, 4.5, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // Alpha trajectories & heads
+  for (const a of alphas) {
+    const ang = Math.abs((Math.atan2(a.vy, a.vx) * 180) / Math.PI);
+    const col = ang > 90 ? "#ef4444" : ang > 10 ? "#f59e0b" : "#38bdf8";
+    if (a.trail.length > 1) {
+      ctx.strokeStyle = col; ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      a.trail.forEach(([tx, ty], idx) => { if (idx === 0) ctx.moveTo(tx, ty); else ctx.lineTo(tx, ty); });
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath(); ctx.arc(a.x, a.y, 3.3, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Clean non-overlapping labels
+  ctx.fillStyle = "#94a3b8"; ctx.font = "bold 11.5px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText("Màn huỳnh quang ZnS", 16, 28);
+  ctx.fillStyle = "#facc15"; ctx.fillText("Hạt nhân bia (phóng đại)", 16, 48);
+
+  // Color key bottom-left
+  ctx.fillStyle = "#38bdf8"; ctx.fillRect(16, 336, 12, 4);
+  ctx.fillStyle = "#cbd5e1"; ctx.font = "11px Segoe UI"; ctx.fillText("Xuyên thẳng (< 10°)", 34, 342);
+  ctx.fillStyle = "#f59e0b"; ctx.fillRect(16, 356, 12, 4);
+  ctx.fillStyle = "#cbd5e1"; ctx.fillText("Lệch góc lớn (10°–90°)", 34, 362);
+  ctx.fillStyle = "#ef4444"; ctx.fillRect(16, 376, 12, 4);
+  ctx.fillStyle = "#cbd5e1"; ctx.fillText("Bật ngược (> 90°)", 34, 382);
+}
+
+function drawFission() {
+  const W = canvas.width, H = canvas.height;
+  ctx.fillStyle = "#0b1628";
+  ctx.fillRect(0, 0, W, H);
+
+  // Reactor vessel boundary
+  ctx.strokeStyle = "#475569"; ctx.lineWidth = 5;
+  ctx.fillStyle = "rgba(14, 116, 144, 0.14)";
+  ctx.beginPath(); ctx.roundRect(76, 24, 586, 362, 14); ctx.fill(); ctx.stroke();
+
+  // Neutron gun nozzle on left
+  ctx.fillStyle = "#334155"; ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 2;
+  ctx.fillRect(10, 184, 66, 42); ctx.strokeRect(10, 184, 66, 42);
+  ctx.fillStyle = "#fde047"; ctx.font = "bold 10.5px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("Súng n⁰", 42, 209);
+
+  // Control rods sliding from top
+  const rodDepth = getRodDepthPx();
+  for (const rx of ROD_XS) {
+    ctx.fillStyle = "#64748b";
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(rx - 7, 16, 14, rodDepth);
+    ctx.strokeRect(rx - 7, 16, 14, rodDepth);
+  }
+
+  // Intact U-235 nuclei
+  for (const u of uNuclei) {
+    if (!u.alive) continue;
+    const g = ctx.createRadialGradient(u.x - 3, u.y - 3, 2, u.x, u.y, 11);
+    g.addColorStop(0, "#7dd3fc"); g.addColorStop(0.6, "#0284c7"); g.addColorStop(1, "#0c4a6e");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(u.x, u.y, 10.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#f8fafc"; ctx.font = "bold 8.5px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText("235", u.x, u.y + 3);
+  }
+
+  // Fission blasts
+  for (const b of blasts) {
+    ctx.fillStyle = `${b.col}${(0.65 * b.life).toFixed(2)})`;
+    ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Fission fragments
+  for (const f of fragments) {
+    ctx.globalAlpha = Math.max(0, f.life);
+    ctx.fillStyle = f.lbl === "Ba" ? "#f97316" : "#a855f7";
+    ctx.beginPath(); ctx.arc(f.x, f.y, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.font = "bold 8px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText(f.lbl, f.x, f.y + 3);
+  }
+  ctx.globalAlpha = 1;
+
+  // Flying neutrons
+  for (const n of neutrons) {
+    ctx.fillStyle = "#fde047";
+    ctx.beginPath(); ctx.arc(n.x, n.y, 4.2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.2; ctx.stroke();
+  }
+
+  // Top status pill
+  const k = getKEff();
+  ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+  ctx.beginPath(); ctx.roundRect(86, 352, 566, 28, 7); ctx.fill();
+  ctx.fillStyle = k > 1.12 ? "#f87171" : k >= 0.90 ? "#4ade80" : "#7dd3fc";
+  ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText(
+    `Thanh điều khiển hấp thụ ${rodSlider.value}%  ·  Hệ số nhân k ≈ ${fmt(k, 2)}  ·  Bấm "⚡ Bắn 1 Neutron" để kích hoạt phản ứng!`,
+    369, 370
+  );
+}
+
+function drawGraph() {
+  const W = gCanvas.width, H = gCanvas.height;
+  gCtx.clearRect(0, 0, W, H);
+  gCtx.fillStyle = "#ffffff"; gCtx.fillRect(0, 0, W, H);
+
+  if (mode === "rutherford") {
+    gCtx.fillStyle = "#1b365d"; gCtx.font = "bold 12px Segoe UI"; gCtx.textAlign = "left";
+    gCtx.fillText("Tỉ lệ góc tán xạ hạt α thực nghiệm (%)", 14, 20);
+
+    const tot = Math.max(1, stats.total);
+    const items = [
+      { lbl: "Xuyên thẳng (<10°)", pct: (stats.straight / tot) * 100, col: "#0284c7", y: 42 },
+      { lbl: "Lệch góc lớn (10–90°)", pct: (stats.deflected / tot) * 100, col: "#d97706", y: 80 },
+      { lbl: "Bật ngược (>90°)", pct: (stats.back / tot) * 100, col: "#dc2626", y: 118 }
+    ];
+    items.forEach((it) => {
+      gCtx.fillStyle = "#1e293b"; gCtx.font = "bold 11px Segoe UI"; gCtx.textAlign = "left";
+      gCtx.fillText(it.lbl, 14, it.y + 14);
+      gCtx.fillStyle = "#e2e8f0";
+      gCtx.fillRect(156, it.y, 204, 20);
+      gCtx.fillStyle = it.col;
+      gCtx.fillRect(156, it.y, Math.max(0, (it.pct / 100) * 204), 20);
+      gCtx.fillStyle = "#0f172a"; gCtx.font = "bold 11px Segoe UI"; gCtx.textAlign = "left";
+      gCtx.fillText(`${fmt(it.pct, 1)}%`, 366, it.y + 14);
+    });
+  } else {
+    const padL = 42, padR = 14, padT = 24, padB = 24;
+    const pw = W - padL - padR, ph = H - padT - padB;
+    gCtx.strokeStyle = "#334155"; gCtx.lineWidth = 1.4;
+    gCtx.beginPath(); gCtx.moveTo(padL, padT); gCtx.lineTo(padL, H - padB); gCtx.lineTo(W - padR, H - padB); gCtx.stroke();
+    gCtx.fillStyle = "#1b365d"; gCtx.font = "bold 11.5px Segoe UI"; gCtx.textAlign = "left";
+    gCtx.fillText("Số lượng Neutron hoạt động trong lò theo thời gian", padL + 4, 15);
+
+    const maxN = Math.max(12, ...fissHistory.map((h) => h[1]));
+    gCtx.fillStyle = "#475569"; gCtx.font = "10px Segoe UI"; gCtx.textAlign = "right";
+    gCtx.fillText(maxN.toString(), padL - 5, padT + 6);
+    gCtx.fillText("0", padL - 5, H - padB + 3);
+    gCtx.textAlign = "right"; gCtx.fillText("t (s)", W - padR, H - 6);
+
+    if (fissHistory.length > 1) {
+      const t0 = fissHistory[0][0];
+      const span = Math.max(4, fissHistory[fissHistory.length - 1][0] - t0);
+      gCtx.strokeStyle = "#dc2626"; gCtx.lineWidth = 2.5;
+      gCtx.beginPath();
+      fissHistory.forEach(([t, n], idx) => {
+        const px = padL + ((t - t0) / span) * pw;
+        const py = H - padB - (n / maxN) * ph;
+        if (idx === 0) gCtx.moveTo(px, py); else gCtx.lineTo(px, py);
+      });
+      gCtx.stroke();
+    }
+  }
+}
+
+function loop(ts) {
+  const dtReal = Math.min(0.04, (ts - lastTs) / 1000);
+  lastTs = ts;
+  if (running) {
+    if (mode === "rutherford") stepRutherford(dtReal * (slowMo ? 0.3 : 1.0));
+    else stepFission(dtReal);
+  }
+  if (mode === "rutherford") drawRutherford();
+  else drawFission();
+  requestAnimationFrame(loop);
+}
+
+zSel.onchange = () => { if (window.LabAudio) LabAudio.playClick(); resetSim(); };
+eSlider.oninput = () => { updateUI(); };
+rateSlider.oninput = () => { updateUI(); };
+rodSlider.oninput = () => { updateUI(); };
+fuelSel.onchange = () => { if (window.LabAudio) LabAudio.playClick(); resetSim(); };
+fSpdSlider.oninput = () => { updateUI(); };
+
+renderLabFooterNav("vl12-06");
+setMode("rutherford");
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

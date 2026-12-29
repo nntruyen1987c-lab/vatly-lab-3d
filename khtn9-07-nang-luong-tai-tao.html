@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phối hợp Năng lượng tái tạo & Lưới điện xanh — KHTN 9</title>
+<link rel="stylesheet" href="lab-core.css">
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 9</span>
+    <div class="lab-title-block">
+      <h1>🌱 Vòng năng lượng Trái Đất &amp; Phối hợp Năng lượng tái tạo</h1>
+      <p>KHTN 9 · Bài 16–17 (KNTT) — Điều phối lưới điện cho thành phố 100 MW cân bằng đủ điện và giảm thiểu khí thải CO₂</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span>Hệ thống lưới điện Thành phố Xanh (Nhu cầu: 100 MW)</span>
+      <span class="sgk-tag">KHTN 9 · Bài 16–17</span>
+    </h2>
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tabSunny" onclick="setWeather('sunny')">☀️ Nắng gió đẹp</button>
+      <button class="mode-tab" id="tabNight" onclick="setWeather('night')">🌙 Đêm nhiều gió</button>
+      <button class="mode-tab" id="tabCloudy" onclick="setWeather('cloudy')">☁️ Trời lặng mây mù</button>
+    </div>
+    <div class="canvas-stage">
+      <canvas id="gridCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar">
+      P<sub>tổng</sub> = P<sub>Mặt Trời</sub> + P<sub>Gió</sub> + P<sub>Thủy điện</sub> + P<sub>Than</sub> ≈ 100 MW &nbsp;|&nbsp; Khí thải CO₂ ≈ 0,95 tấn/MWh (nhiệt điện than)
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span>Bảng điều phối công suất 4 nguồn điện</span><span class="sgk-tag">4 nguồn phát</span></h2>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>☀️ Điện Mặt Trời (tái tạo · 0 CO₂)</span><span class="ctrl-val" id="sVal">35 / 50 MW</span></div>
+      <input type="range" id="sSlider" min="0" max="50" step="5" value="35">
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>💨 Điện Gió (tái tạo · 0 CO₂)</span><span class="ctrl-val" id="wVal">35 / 45 MW</span></div>
+      <input type="range" id="wSlider" min="0" max="60" step="5" value="35">
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>💧 Thủy điện (tái tạo · ổn định)</span><span class="ctrl-val" id="hVal">30 / 40 MW</span></div>
+      <input type="range" id="hSlider" min="0" max="45" step="5" value="30">
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>🏭 Nhiệt điện than (dự phòng · thải CO₂)</span><span class="ctrl-val" id="cVal">0 MW</span></div>
+      <input type="range" id="cSlider" min="0" max="100" step="5" value="0">
+    </div>
+
+    <div class="btn-row">
+      <button class="lab-btn primary" onclick="autoOptimize()">⚡ Gợi ý tối ưu Xanh</button>
+      <button class="lab-btn ghost" onclick="resetMix()">↺ Đặt lại</button>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-box highlight"><div class="metric-lbl">Tổng công suất phát</div><div class="metric-num" id="outTot">100 MW</div></div>
+      <div class="metric-box good"><div class="metric-lbl">Tỉ lệ Năng lượng tái tạo</div><div class="metric-num" id="outRen">100%</div></div>
+      <div class="metric-box warn"><div class="metric-lbl">Phát thải CO₂ / giờ</div><div class="metric-num" id="outCo2">0,0 tấn</div></div>
+      <div class="metric-box good" id="scoreBox"><div class="metric-lbl">Điểm Lưới điện xanh</div><div class="metric-num" id="outScore">100/100 (S)</div></div>
+    </div>
+
+    <div class="insight-box" id="insightBox">
+      <strong>Thử thách điều độ viên:</strong> Chuyển sang <b>🌙 Đêm nhiều gió</b> hoặc <b>☁️ Trời lặng mây mù</b> rồi phối hợp 4 nguồn sao cho thành phố vẫn đủ <b>100 MW</b> với lượng CO₂ thấp nhất!
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const canvas = document.getElementById("gridCanvas");
+const ctx = canvas.getContext("2d");
+
+const DEMAND = 100; // MW city demand
+
+const WEATHERS = {
+  sunny: {
+    name: "Nắng gió đẹp",
+    solarCap: 50,
+    windCap: 45,
+    hydroCap: 40,
+    coalCap: 100,
+    skyTop: "#38bdf8",
+    skyBot: "#e0f2fe",
+    hillCol: "#4ade80",
+    hillDark: "#16a34a"
+  },
+  night: {
+    name: "Đêm nhiều gió",
+    solarCap: 0,
+    windCap: 60,
+    hydroCap: 45,
+    coalCap: 100,
+    skyTop: "#0f172a",
+    skyBot: "#1e3a8a",
+    hillCol: "#1e4620",
+    hillDark: "#14532d"
+  },
+  cloudy: {
+    name: "Trời lặng mây mù",
+    solarCap: 15,
+    windCap: 12,
+    hydroCap: 45,
+    coalCap: 100,
+    skyTop: "#64748b",
+    skyBot: "#cbd5e1",
+    hillCol: "#4d7c0f",
+    hillDark: "#365314"
+  }
+};
+
+let curWeather = "sunny";
+let tAnim = 0;
+let bladeAngle = 0;
+let lastTs = performance.now();
+
+// Smoke particles for coal plant (initialized right over twin smokestacks at cx=258, cy=314)
+const smoke = [];
+for (let i = 0; i < 24; i++) {
+  const stack = i % 2;
+  smoke.push({ x: 258 + (stack === 0 ? 18 : 44), y: 314 - 28, r: 6, life: Math.random(), stack });
+}
+
+const sSlider = document.getElementById("sSlider");
+const wSlider = document.getElementById("wSlider");
+const hSlider = document.getElementById("hSlider");
+const cSlider = document.getElementById("cSlider");
+
+function fmt(n, d = 1) {
+  return n.toFixed(d).replace(".", ",");
+}
+
+function setWeather(w) {
+  curWeather = w;
+  ["tabSunny", "tabNight", "tabCloudy"].forEach((id) => document.getElementById(id).classList.remove("active"));
+  document.getElementById(w === "sunny" ? "tabSunny" : w === "night" ? "tabNight" : "tabCloudy").classList.add("active");
+  if (window.LabAudio) LabAudio.playClick();
+  updateStats();
+}
+
+function autoOptimize() {
+  const cfg = WEATHERS[curWeather];
+  let rem = DEMAND;
+  const s = Math.min(rem, cfg.solarCap); rem -= s;
+  const w = Math.min(rem, cfg.windCap);  rem -= w;
+  const h = Math.min(rem, cfg.hydroCap); rem -= h;
+  const c = Math.max(0, rem);
+  sSlider.value = s;
+  wSlider.value = w;
+  hSlider.value = h;
+  cSlider.value = c;
+  if (window.LabAudio) LabAudio.playSuccess();
+  updateStats();
+}
+
+function resetMix() {
+  sSlider.value = 35;
+  wSlider.value = 35;
+  hSlider.value = 30;
+  cSlider.value = 0;
+  if (window.LabAudio) LabAudio.playClick();
+  updateStats();
+}
+
+function computeGrid() {
+  const cfg = WEATHERS[curWeather];
+  // Effective output is capped by current weather availability
+  const reqS = Number(sSlider.value);
+  const reqW = Number(wSlider.value);
+  const reqH = Number(hSlider.value);
+  const reqC = Number(cSlider.value);
+
+  const pS = Math.min(reqS, cfg.solarCap);
+  const pW = Math.min(reqW, cfg.windCap);
+  const pH = Math.min(reqH, cfg.hydroCap);
+  const pC = reqC;
+
+  const pRen = pS + pW + pH;
+  const pTot = pRen + pC;
+  const renPct = pTot > 0 ? Math.round((pRen / pTot) * 100) : 0;
+  const co2 = pC * 0.95; // tons CO2/hour
+
+  // Score calculation (0 - 100)
+  // 1. Supply reliability score (max 50)
+  let supplyScore = 50;
+  if (pTot < 98) supplyScore = Math.max(0, 50 - (98 - pTot) * 1.45);
+  else if (pTot > 105) supplyScore = Math.max(12, 50 - (pTot - 105) * 0.8);
+
+  // 2. Green / low-CO2 optimality relative to best achievable renewable output in this weather (max 50)
+  const maxRenAvail = Math.min(DEMAND, cfg.solarCap + cfg.windCap + cfg.hydroCap);
+  const minCoalNeeded = Math.max(0, DEMAND - maxRenAvail);
+  let greenScore = 0;
+  if (pTot > 0) {
+    const renUsage = Math.min(1, pRen / Math.max(1, maxRenAvail));
+    const extraCoal = Math.max(0, pC - minCoalNeeded);
+    greenScore = Math.max(0, 50 * renUsage - extraCoal * 0.65);
+  }
+  const score = Math.round(Math.max(0, Math.min(100, supplyScore + greenScore)));
+  const grade = score >= 92 ? "S" : score >= 80 ? "A" : score >= 65 ? "B" : score >= 45 ? "C" : "D";
+
+  return { cfg, reqS, reqW, reqH, reqC, pS, pW, pH, pC, pRen, pTot, renPct, co2, score, grade, minCoalNeeded };
+}
+
+function updateStats() {
+  const g = computeGrid();
+  document.getElementById("sVal").textContent = `${g.pS} MW (tối đa ${g.cfg.solarCap})`;
+  document.getElementById("wVal").textContent = `${g.pW} MW (tối đa ${g.cfg.windCap})`;
+  document.getElementById("hVal").textContent = `${g.pH} MW (tối đa ${g.cfg.hydroCap})`;
+  document.getElementById("cVal").textContent = `${g.pC} MW`;
+
+  document.getElementById("outTot").textContent = `${g.pTot} / 100 MW`;
+  document.getElementById("outRen").textContent = `${g.renPct}%`;
+  document.getElementById("outCo2").textContent = `${fmt(g.co2, 1)} tấn`;
+  document.getElementById("outScore").textContent = `${g.score}/100 (${g.grade})`;
+
+  const sBox = document.getElementById("scoreBox");
+  sBox.className = g.score >= 80 ? "metric-box good" : g.score >= 55 ? "metric-box warn" : "metric-box";
+
+  const box = document.getElementById("insightBox");
+  if (g.pTot < 95) {
+    box.className = "insight-box amber";
+    box.innerHTML = `<strong>⚠ Thành phố đang THIẾU ${100 - g.pTot} MW!</strong> ${curWeather === "night" ? "Ban đêm không có nắng (Mặt Trời = 0 MW), hãy tăng Điện Gió & Thủy điện!" : curWeather === "cloudy" ? "Trời lặng mây mù làm Mặt Trời và Gió giảm mạnh — hãy tận dụng Thủy điện và bật vừa đủ Nhiệt điện dự phòng!" : "Hãy tăng công suất các nguồn tái tạo lên đủ 100 MW!"}`;
+  } else if (g.pTot > 110) {
+    box.className = "insight-box amber";
+    box.innerHTML = `<strong>⚡ Dư thừa ${g.pTot - 100} MW gây quá tải lưới!</strong> Cần giảm bớt công suất phát (ưu tiên giảm nhiệt điện than trước) về mức 100 MW để tiết kiệm tài nguyên!`;
+  } else if (g.score >= 92) {
+    box.className = "insight-box";
+    box.innerHTML = `<strong>🏆 XUẤT SẮC (Hạng S — ${g.score}/100)!</strong> Lưới điện cấp đủ ${g.pTot} MW ổn định cho thành phố với tỉ lệ tái tạo <b>${g.renPct}%</b>${g.minCoalNeeded > 0 ? " (đã tối đa hóa toàn bộ nguồn sạch trong ngày ít nắng gió và dùng tối thiểu than dự phòng!)" : " — 0 phát thải CO₂!"}`;
+  } else {
+    box.className = "insight-box";
+    box.innerHTML = `<strong>✔ Đủ điện ổn định (${g.pTot} MW)</strong> nhưng vẫn có thể xanh hơn! Hiện đang thải <b>${fmt(g.co2, 1)} tấn CO₂/giờ</b>. Hãy ưu tiên huy động tối đa Mặt Trời, Gió, Thủy điện rồi mới dùng Nhiệt điện than!`;
+  }
+}
+
+function drawEnergyFlow(x1, y1, x2, y2, mw, color) {
+  ctx.strokeStyle = mw > 0 ? color : "#94a3b8";
+  ctx.lineWidth = mw > 0 ? 2.4 : 1.4;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  if (mw <= 0) return;
+
+  const dist = Math.hypot(x2 - x1, y2 - y1);
+  const speed = 35 + mw * 1.4;
+  const spacing = 36;
+  const off = (tAnim * speed) % spacing;
+  for (let d = off; d < dist; d += spacing) {
+    const f = d / dist;
+    ctx.fillStyle = "#fde047";
+    ctx.beginPath();
+    ctx.arc(x1 + (x2 - x1) * f, y1 + (y2 - y1) * f, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawScene(dt) {
+  const W = canvas.width, H = canvas.height;
+  const g = computeGrid();
+  tAnim += dt;
+  bladeAngle += dt * (g.pW > 0 ? 1.1 + g.pW * 0.08 : 0.12);
+
+  ctx.clearRect(0, 0, W, H);
+
+  // ===== SKY =====
+  const sky = ctx.createLinearGradient(0, 0, 0, 260);
+  sky.addColorStop(0, g.cfg.skyTop);
+  sky.addColorStop(1, g.cfg.skyBot);
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, H);
+
+  // Weather sky visuals
+  if (curWeather === "sunny") {
+    // Radiant Sun
+    const sx = 86, sy = 96;
+    const sunG = ctx.createRadialGradient(sx, sy, 10, sx, sy, 52);
+    sunG.addColorStop(0, "#fef08a");
+    sunG.addColorStop(0.5, "rgba(250, 204, 21, 0.55)");
+    sunG.addColorStop(1, "rgba(250, 204, 21, 0)");
+    ctx.fillStyle = sunG;
+    ctx.beginPath(); ctx.arc(sx, sy, 52, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#facc15";
+    ctx.beginPath(); ctx.arc(sx, sy, 22, 0, Math.PI * 2); ctx.fill();
+  } else if (curWeather === "night") {
+    // Twinkling stars + Crescent moon + Wind streaks
+    ctx.fillStyle = "#fef9c3";
+    [[72,74],[145,86],[225,68],[318,78],[395,64],[510,72],[605,82]].forEach(([x,y], idx) => {
+      ctx.globalAlpha = 0.45 + 0.5 * Math.sin(tAnim * 2.5 + idx);
+      ctx.beginPath(); ctx.arc(x, y, 2, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "#fef08a";
+    ctx.beginPath(); ctx.arc(82, 92, 18, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = g.cfg.skyTop;
+    ctx.beginPath(); ctx.arc(90, 87, 16, 0, Math.PI * 2); ctx.fill();
+
+    // Animated wind ribbons across sky
+    ctx.strokeStyle = "rgba(186, 230, 253, 0.35)";
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 3; i++) {
+      const wx = ((tAnim * 95 + i * 210) % (W + 140)) - 120;
+      const wy = 98 + i * 22;
+      ctx.beginPath(); ctx.moveTo(wx, wy); ctx.quadraticCurveTo(wx + 45, wy - 8, wx + 90, wy); ctx.stroke();
+    }
+  } else {
+    // Overcast drifting clouds
+    ctx.fillStyle = "rgba(226, 232, 240, 0.72)";
+    for (let i = 0; i < 4; i++) {
+      const cx = ((i * 185 + tAnim * 12) % (W + 120)) - 60;
+      const cy = 78 + (i % 2) * 20;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 24, 0, Math.PI * 2);
+      ctx.arc(cx + 24, cy - 8, 28, 0, Math.PI * 2);
+      ctx.arc(cx + 52, cy, 22, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // ===== TERRAIN =====
+  ctx.fillStyle = g.cfg.hillCol;
+  ctx.beginPath();
+  ctx.moveTo(0, 235);
+  ctx.quadraticCurveTo(180, 180, 380, 232);
+  ctx.quadraticCurveTo(530, 260, W, 238);
+  ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = g.cfg.hillDark;
+  ctx.fillRect(0, 344, W, H - 344);
+
+  // ===== POWER GRID TRANSMISSION WIRES TO PYLON (x=422, y=224) =====
+  const pyX = 422, pyY = 224;
+  drawEnergyFlow(116, 228, pyX, pyY, g.pS, "#f59e0b");
+  drawEnergyFlow(246, 212, pyX, pyY, g.pW, "#0ea5e9");
+  drawEnergyFlow(168, 326, pyX, pyY, g.pH, "#2563eb");
+  drawEnergyFlow(324, 322, pyX, pyY, g.pC, "#ef4444");
+  drawEnergyFlow(pyX, pyY, 502, 236, g.pTot, g.pTot >= 95 ? "#22c55e" : "#f59e0b");
+
+  // ===== 1. SOLAR FARM (upper-left hillside) =====
+  for (let i = 0; i < 3; i++) {
+    const px = 38 + i * 44, py = 216;
+    ctx.fillStyle = g.pS > 0 ? "#1d4ed8" : "#334155";
+    ctx.strokeStyle = g.pS > 0 ? "#fde047" : "#94a3b8";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(px, py + 16); ctx.lineTo(px + 10, py - 6); ctx.lineTo(px + 40, py - 6); ctx.lineTo(px + 30, py + 16);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Stand
+    ctx.strokeStyle = "#475569"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(px + 18, py + 16); ctx.lineTo(px + 18, py + 26); ctx.stroke();
+  }
+  drawStationPill(100, 255, `☀ Mặt Trời: ${g.pS} MW`, g.pS > 0 ? "#b45309" : "#64748b");
+
+  // ===== 2. WIND TURBINES (mid-left ridge) =====
+  [218, 274].forEach((tx, idx) => {
+    const ty = idx === 0 ? 156 : 168;
+    const base = idx === 0 ? 236 : 240;
+    // Tower
+    ctx.strokeStyle = "#f8fafc"; ctx.lineWidth = 4.5;
+    ctx.beginPath(); ctx.moveTo(tx, base); ctx.lineTo(tx, ty); ctx.stroke();
+    // 3 spinning blades
+    ctx.save();
+    ctx.translate(tx, ty);
+    ctx.rotate(bladeAngle + idx * 0.9);
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3.2; ctx.lineCap = "round";
+    for (let b = 0; b < 3; b++) {
+      const a = (b * Math.PI * 2) / 3;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(28 * Math.cos(a), 28 * Math.sin(a)); ctx.stroke();
+    }
+    ctx.fillStyle = "#0ea5e9";
+    ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  });
+  drawStationPill(246, 255, `💨 Gió: ${g.pW} MW`, g.pW > 0 ? "#0369a1" : "#64748b");
+
+  // ===== 3. HYDROELECTRIC DAM (lower-left) =====
+  // Reservoir water
+  ctx.fillStyle = "#0284c7";
+  ctx.fillRect(16, 304, 72, 46);
+  // Concrete dam wall
+  ctx.fillStyle = "#cbd5e1";
+  ctx.strokeStyle = "#475569"; ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(86, 294); ctx.lineTo(114, 294); ctx.lineTo(138, 356); ctx.lineTo(86, 356);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  // Animated waterfall spilling out proportional to pH
+  if (g.pH > 0) {
+    ctx.strokeStyle = "#7dd3fc";
+    ctx.lineWidth = 4 + (g.pH / 45) * 6;
+    ctx.beginPath();
+    ctx.moveTo(112, 314);
+    ctx.quadraticCurveTo(138, 316, 152, 354);
+    ctx.stroke();
+    // Foam bubbles
+    ctx.fillStyle = "#e0f2fe";
+    for (let k = 0; k < 4; k++) {
+      const bx = 144 + ((tAnim * 40 + k * 9) % 28);
+      ctx.beginPath(); ctx.arc(bx, 354 + Math.sin(tAnim * 8 + k) * 2, 3.5, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  // River downstream
+  ctx.fillStyle = "#0369a1";
+  ctx.fillRect(132, 352, 68, 16);
+  drawStationPill(102, 382, `💧 Thủy điện: ${g.pH} MW`, g.pH > 0 ? "#1d4ed8" : "#64748b");
+
+  // ===== 4. COAL POWER PLANT + CO2 SMOKE (lower-mid) =====
+  const cx = 258, cy = 314;
+  // Smoke particles rising from stacks
+  if (g.pC > 0) {
+    const intensity = Math.min(1, g.pC / 70);
+    smoke.forEach((p) => {
+      p.life += dt * (0.28 + intensity * 0.45);
+      if (p.life > 1) {
+        p.life = 0;
+        p.x = cx + (p.stack === 0 ? 18 : 44);
+        p.y = cy - 28;
+      }
+      const px = p.x + p.life * 28 + Math.sin(tAnim * 2 + p.life * 6) * 5;
+      const py = p.y - p.life * (55 + intensity * 40);
+      const pr = 5 + p.life * (10 + intensity * 12);
+      ctx.fillStyle = `rgba(51, 65, 85, ${(1 - p.life) * (0.3 + 0.55 * intensity)})`;
+      ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.fill();
+    });
+  }
+  // Twin smokestacks
+  ctx.fillStyle = "#475569";
+  ctx.fillRect(cx + 12, cy - 28, 12, 36);
+  ctx.fillRect(cx + 38, cy - 28, 12, 36);
+  ctx.fillStyle = "#dc2626";
+  ctx.fillRect(cx + 12, cy - 22, 12, 5);
+  ctx.fillRect(cx + 38, cy - 22, 12, 5);
+  // Building
+  ctx.fillStyle = "#334155";
+  ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 1.6;
+  ctx.fillRect(cx, cy + 4, 72, 46);
+  ctx.strokeRect(cx, cy + 4, 72, 46);
+  if (g.pC > 0) {
+    ctx.fillStyle = "#f97316";
+    ctx.fillRect(cx + 12, cy + 20, 14, 14);
+    ctx.fillRect(cx + 42, cy + 20, 14, 14);
+  }
+  drawStationPill(296, 382, `🏭 Than: ${g.pC} MW`, g.pC > 0 ? "#dc2626" : "#64748b");
+
+  // ===== GRID PYLON =====
+  ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(pyX - 16, 344); ctx.lineTo(pyX, pyY - 12); ctx.lineTo(pyX + 16, 344);
+  ctx.moveTo(pyX - 18, pyY + 6); ctx.lineTo(pyX + 18, pyY + 6);
+  ctx.moveTo(pyX - 12, pyY + 32); ctx.lineTo(pyX + 12, pyY + 32);
+  ctx.stroke();
+
+  // ===== CITY SKYLINE (Right side, Demand = 100 MW) =====
+  const cityState = g.pTot < 95 ? "low" : g.pTot > 110 ? "high" : "ok";
+  const buildings = [
+    { x: 480, w: 34, h: 112 },
+    { x: 518, w: 38, h: 146 },
+    { x: 560, w: 32, h: 124 },
+    { x: 596, w: 40, h: 156 },
+    { x: 640, w: 28, h: 102 }
+  ];
+  const baseCityY = 348;
+  const flicker = cityState === "low" ? (Math.sin(tAnim * 12) > 0.2 ? 0.5 : 0.15) : 1;
+
+  buildings.forEach((b, bIdx) => {
+    ctx.fillStyle = "#1e293b";
+    ctx.strokeStyle = "#475569"; ctx.lineWidth = 1.4;
+    ctx.fillRect(b.x, baseCityY - b.h, b.w, b.h);
+    ctx.strokeRect(b.x, baseCityY - b.h, b.w, b.h);
+
+    // Windows grid
+    const cols = Math.floor((b.w - 8) / 10);
+    const rows = Math.floor((b.h - 14) / 14);
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const litRatio = Math.min(1, g.pTot / 100);
+        const lit = ((r * 3 + c + bIdx) % 10) / 10 < litRatio;
+        if (lit && g.pTot > 5) {
+          ctx.fillStyle = cityState === "high"
+            ? `rgba(251, 146, 60, ${0.7 + 0.3 * Math.sin(tAnim * 16)})`
+            : `rgba(253, 224, 71, ${flicker})`;
+        } else {
+          ctx.fillStyle = "#334155";
+        }
+        ctx.fillRect(b.x + 5 + c * 10, baseCityY - b.h + 8 + r * 14, 6, 8);
+      }
+    }
+  });
+
+  // City status badge cleanly below skyline
+  const cityBg = cityState === "ok" ? "#15803d" : cityState === "low" ? "#dc2626" : "#d97706";
+  const cityTxt = cityState === "ok" ? "✔ THÀNH PHỐ ĐỦ ĐIỆN (100 MW)"
+    : cityState === "low" ? `⚠ THIẾU ĐIỆN (${g.pTot}/100 MW)`
+    : `⚡ QUÁ TẢI LƯỚI (${g.pTot}/100 MW)`;
+  drawStationPill(572, 382, cityTxt, cityBg);
+
+  // ===== TOP HUD BAR (y = 8..42, zero overlap) =====
+  ctx.fillStyle = "rgba(15, 23, 42, 0.84)";
+  ctx.strokeStyle = "#475569"; ctx.lineWidth = 1.3;
+  ctx.beginPath(); ctx.roundRect(12, 8, 656, 32, 9); ctx.fill(); ctx.stroke();
+
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#f8fafc";
+  ctx.fillText(`Phát: ${g.pTot}/100 MW`, 24, 29);
+  ctx.fillStyle = "#4ade80";
+  ctx.fillText(`Tái tạo: ${g.renPct}%`, 164, 29);
+  ctx.fillStyle = g.co2 > 20 ? "#f87171" : "#fbbf24";
+  ctx.fillText(`CO₂: ${fmt(g.co2, 1)} tấn/h`, 290, 29);
+
+  // Green Score pill on right side of HUD
+  ctx.fillStyle = g.score >= 85 ? "#16a34a" : g.score >= 60 ? "#d97706" : "#dc2626";
+  ctx.beginPath(); ctx.roundRect(452, 12, 208, 24, 12); ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 11.5px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText(`Lưới điện Xanh: ${g.score}/100 (Hạng ${g.grade})`, 556, 28);
+}
+
+function drawStationPill(cx, cy, text, bgColor) {
+  ctx.font = "bold 11px Segoe UI";
+  const tw = ctx.measureText(text).width + 16;
+  ctx.fillStyle = bgColor;
+  ctx.beginPath();
+  ctx.roundRect(cx - tw / 2, cy - 11, tw, 22, 11);
+  ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.textAlign = "center";
+  ctx.fillText(text, cx, cy + 4);
+}
+
+function animate(ts) {
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+  drawScene(dt);
+  requestAnimationFrame(animate);
+}
+
+[sSlider, wSlider, hSlider, cSlider].forEach((sl) => { sl.oninput = updateStats; });
+
+renderLabFooterNav("khtn9-07");
+updateStats();
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>

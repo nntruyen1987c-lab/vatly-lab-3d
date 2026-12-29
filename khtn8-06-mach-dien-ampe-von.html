@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mạch điện đơn giản, Vật dẫn – Cách điện & Ampe kế – Vôn kế — KHTN 8</title>
+<link rel="stylesheet" href="lab-core.css">
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 8</span>
+    <div class="lab-title-block">
+      <h1>🔋 Mạch điện đơn giản, Vật dẫn – Cách điện &amp; Ampe kế – Vôn kế</h1>
+      <p>KHTN 8 · Bài 21–25 (KNTT) — Đóng khóa K, thử vật dẫn/cách điện và đọc kim Ampe kế (nối tiếp) – Vôn kế (song song)</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span>Sơ đồ mạch điện thực hành trực quan</span>
+      <span class="sgk-tag">Bấm trực tiếp vào khóa K để đóng/mở</span>
+    </h2>
+    <div class="canvas-stage">
+      <canvas id="labCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar">
+      Ampe kế (A) mắc NỐI TIẾP đo I (A) &nbsp;&nbsp;|&nbsp;&nbsp; Vôn kế (V) mắc SONG SONG đo U (V) &nbsp;&nbsp;|&nbsp;&nbsp; Chiều dòng điện: (+) → dây dẫn → (−)
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span>Bảng điều khiển mạch điện</span><span class="sgk-tag">3 biến số</span></h2>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Số pin nguồn (mỗi pin 1,5 V)</span><span class="ctrl-val" id="pinVal">2 pin (3,0 V)</span></div>
+      <input type="range" id="pinSlider" min="1" max="3" step="1" value="2">
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Mẫu vật kẹp thử trong mạch</span><span class="ctrl-val" id="matVal">Đồng</span></div>
+      <select class="lab-select" id="matSel">
+        <option value="copper" selected>Đồng — Kim loại dẫn điện rất tốt</option>
+        <option value="steel">Thép — Kim loại dẫn điện khá tốt</option>
+        <option value="graphite">Than chì — Dẫn điện trung bình</option>
+        <option value="plastic">Nhựa — Vật cách điện</option>
+        <option value="wood">Gỗ khô — Vật cách điện</option>
+      </select>
+    </div>
+
+    <div class="btn-row">
+      <button class="lab-btn primary" id="btnSwitch" onclick="toggleSwitch()">⚡ ĐÓNG KHÓA K</button>
+      <button class="lab-btn ghost" onclick="resetCircuit()">↺ Đặt lại</button>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-box highlight"><div class="metric-lbl">Cường độ dòng điện (Ampe kế)</div><div class="metric-num" id="iOut">0,00 A</div></div>
+      <div class="metric-box warn"><div class="metric-lbl">Hiệu điện thế đèn (Vôn kế)</div><div class="metric-num" id="uOut">0,00 V</div></div>
+      <div class="metric-box good"><div class="metric-lbl">Loại vật liệu thử</div><div class="metric-num" id="kindOut">Dẫn điện</div></div>
+      <div class="metric-box"><div class="metric-lbl">Trạng thái bóng đèn</div><div class="metric-num" id="bulbOut">Tắt (K mở)</div></div>
+    </div>
+
+    <div class="insight-box" id="insightBox">
+      <strong>Sẵn sàng:</strong> Bấm <b>⚡ ĐÓNG KHÓA K</b> (hoặc bấm trực tiếp vào khóa K trên hình) để khép kín mạch, quan sát hạt điện tích chạy, độ sáng đèn và góc quay của kim Ampe kế – Vôn kế!
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const canvas = document.getElementById("labCanvas");
+const ctx = canvas.getContext("2d");
+
+const MATERIALS = {
+  copper:   { name: "Đồng",     conductor: true,  R: 0.2, c1: "#fb923c", c2: "#c2410c", desc: "Dẫn điện rất tốt → dòng điện I lớn, bóng đèn sáng mạnh!" },
+  steel:    { name: "Thép",     conductor: true,  R: 1.5, c1: "#94a3b8", c2: "#475569", desc: "Dẫn điện khá tốt (điện trở lớn hơn đồng) → dòng I nhỏ hơn một chút." },
+  graphite: { name: "Than chì", conductor: true,  R: 4.0, c1: "#475569", c2: "#1e293b", desc: "Là phi kim nhưng vẫn dẫn điện (cản trở dòng mạnh hơn kim loại) → đèn sáng vừa." },
+  plastic:  { name: "Nhựa",     conductor: false, R: Infinity, c1: "#38bdf8", c2: "#0284c7", desc: "Vật cách điện không cho dòng điện đi qua (I = 0 A), bóng đèn tắt!" },
+  wood:     { name: "Gỗ khô",   conductor: false, R: Infinity, c1: "#d97706", c2: "#92400e", desc: "Vật cách điện ngăn dòng điện chạy trong mạch (I = 0 A), bóng đèn tắt!" }
+};
+
+const R_BULB = 5.0; // Ohm
+const pinSlider = document.getElementById("pinSlider");
+const matSel = document.getElementById("matSel");
+
+let switchClosed = false;
+let dispI = 0; // smoothly animated meter needle value
+let dispU = 0;
+let chargeOffset = 0;
+let lastTs = performance.now();
+
+function fmt(n, d = 2) { return n.toFixed(d).replace(".", ","); }
+
+function computeCircuit() {
+  const nPin = Number(pinSlider.value);
+  const Usrc = nPin * 1.5;
+  const rPin = nPin * 0.1;
+  const mat = MATERIALS[matSel.value];
+  let I = 0, Ubulb = 0;
+  if (switchClosed && mat.conductor) {
+    I = Usrc / (R_BULB + mat.R + rPin);
+    Ubulb = I * R_BULB;
+  }
+  return { nPin, Usrc, mat, I, Ubulb };
+}
+
+function updateUI() {
+  const c = computeCircuit();
+  document.getElementById("pinVal").textContent = `${c.nPin} pin (${fmt(c.Usrc, 1)} V)`;
+  document.getElementById("matVal").textContent = c.mat.name;
+  document.getElementById("btnSwitch").textContent = switchClosed ? "⭕ MỞ KHÓA K" : "⚡ ĐÓNG KHÓA K";
+  document.getElementById("btnSwitch").className = switchClosed ? "lab-btn danger" : "lab-btn primary";
+
+  document.getElementById("iOut").textContent = fmt(c.I, 2) + " A";
+  document.getElementById("uOut").textContent = fmt(c.Ubulb, 2) + " V";
+  document.getElementById("kindOut").textContent = c.mat.conductor ? "Vật dẫn điện" : "Vật cách điện";
+
+  let bulbTxt = "Tắt";
+  if (!switchClosed) bulbTxt = "Tắt (K mở)";
+  else if (!c.mat.conductor) bulbTxt = "Tắt (Cách điện)";
+  else if (c.I < 0.35) bulbTxt = "Sáng yếu";
+  else if (c.I < 0.62) bulbTxt = "Sáng bình thường";
+  else bulbTxt = "Sáng rất mạnh";
+  document.getElementById("bulbOut").textContent = bulbTxt;
+
+  const box = document.getElementById("insightBox");
+  if (!switchClosed) {
+    box.className = "insight-box amber";
+    box.innerHTML = `<strong>Mạch đang hở (Khóa K mở):</strong> Không có dòng điện chạy qua mạch (I = 0 A, U<sub>đèn</sub> = 0 V). Hãy bấm <b>⚡ ĐÓNG KHÓA K</b>!`;
+  } else if (!c.mat.conductor) {
+    box.className = "insight-box amber";
+    box.innerHTML = `<strong>⚠ ${c.mat.name} là vật cách điện!</strong> Dù khóa K đã đóng, ${c.mat.desc}`;
+  } else {
+    box.className = "insight-box";
+    box.innerHTML = `<strong>✔ Mạch kín — Dòng điện I = ${fmt(c.I, 2)} A, U<sub>đèn</sub> = ${fmt(c.Ubulb, 2)} V!</strong> ${c.mat.desc} Thử tăng số pin lên 3 pin để thấy I, U và độ sáng đèn cùng tăng!`;
+  }
+}
+
+function toggleSwitch() {
+  switchClosed = !switchClosed;
+  if (window.LabAudio) LabAudio.playSwitch();
+  updateUI();
+}
+
+function resetCircuit() {
+  switchClosed = false;
+  pinSlider.value = 2;
+  matSel.value = "copper";
+  if (window.LabAudio) LabAudio.playClick();
+  updateUI();
+}
+
+// Allow direct click on Switch K on canvas
+canvas.addEventListener("pointerdown", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+  const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+  if (mx >= 385 && mx <= 515 && my >= 295 && my <= 370) {
+    toggleSwitch();
+  }
+});
+
+function step(ts) {
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+  const c = computeCircuit();
+  dispI += (c.I - dispI) * Math.min(1, dt * 8);
+  dispU += (c.Ubulb - dispU) * Math.min(1, dt * 8);
+  if (c.I > 0.01) {
+    chargeOffset = (chargeOffset + dt * (55 + c.I * 190)) % 1320;
+  }
+  draw(c);
+  requestAnimationFrame(step);
+}
+
+// Main clockwise wire path points (total perimeter = 1320 px)
+// Left X = 104, Right X = 576 (width 472); Top Y = 148, Bot Y = 336 (height 188) => P = 2*(472+188) = 1320 px
+function pointOnLoop(s) {
+  const L = 104, R = 576, T = 148, B = 336;
+  const w = R - L, h = B - T;
+  let d = ((s % 1320) + 1320) % 1320;
+  if (d < h) return { x: L, y: B - d, dx: 0, dy: -1 };           // Left wire going UP
+  d -= h;
+  if (d < w) return { x: L + d, y: T, dx: 1, dy: 0 };            // Top wire going RIGHT
+  d -= w;
+  if (d < h) return { x: R, y: T + d, dx: 0, dy: 1 };            // Right wire going DOWN
+  d -= h;
+  return { x: R - d, y: B, dx: -1, dy: 0 };                      // Bottom wire going LEFT
+}
+
+function drawAnalogMeter(cx, cy, r, symbol, val, maxVal, unit, needleColor) {
+  ctx.save();
+  // Case
+  ctx.fillStyle = "#ffffff";
+  ctx.strokeStyle = "#1b365d";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Scale arc (-145 deg to -35 deg)
+  const aStart = -Math.PI * 0.82;
+  const aEnd = -Math.PI * 0.18;
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(cx, cy + 8, r - 9, aStart, aEnd);
+  ctx.stroke();
+
+  // Ticks
+  for (let i = 0; i <= 5; i++) {
+    const a = aStart + (aEnd - aStart) * (i / 5);
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * (r - 13), cy + 8 + Math.sin(a) * (r - 13));
+    ctx.lineTo(cx + Math.cos(a) * (r - 6), cy + 8 + Math.sin(a) * (r - 6));
+    ctx.stroke();
+  }
+
+  // Symbol
+  ctx.fillStyle = "#1b365d";
+  ctx.font = "bold 15px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText(symbol, cx, cy - 2);
+
+  // Needle
+  const frac = Math.max(0, Math.min(1, val / maxVal));
+  const ang = aStart + (aEnd - aStart) * frac;
+  ctx.strokeStyle = needleColor;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy + 8);
+  ctx.lineTo(cx + Math.cos(ang) * (r - 10), cy + 8 + Math.sin(ang) * (r - 10));
+  ctx.stroke();
+  ctx.fillStyle = "#1e293b";
+  ctx.beginPath();
+  ctx.arc(cx, cy + 8, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Digital readout inside bottom of dial
+  ctx.fillStyle = needleColor;
+  ctx.font = "bold 11.5px Consolas, monospace";
+  ctx.fillText(fmt(val, 2) + " " + unit, cx, cy + 25);
+  ctx.restore();
+}
+
+function draw(c) {
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  // Clean lab board background
+  ctx.fillStyle = "#f8fafc";
+  ctx.fillRect(0, 0, W, H);
+  // Subtle grid
+  ctx.strokeStyle = "#e2e8f0";
+  ctx.lineWidth = 1;
+  for (let gx = 40; gx < W; gx += 40) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
+  for (let gy = 40; gy < H; gy += 40) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+
+  const L = 104, R = 576, T = 148, B = 336;
+
+  // Voltmeter parallel branch wires (above bulb, connecting x=268 and x=412)
+  ctx.strokeStyle = "#0f766e";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(268, T);
+  ctx.lineTo(268, 62);
+  ctx.lineTo(412, 62);
+  ctx.lineTo(412, T);
+  ctx.stroke();
+
+  // Main circuit copper wire rectangle
+  ctx.strokeStyle = "#334155";
+  ctx.lineWidth = 4.2;
+  ctx.beginPath();
+  ctx.moveTo(L, B);
+  ctx.lineTo(L, T);
+  ctx.lineTo(R, T);
+  ctx.lineTo(R, B);
+  ctx.lineTo(492, B); // right side of switch
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(412, B); // left side of switch
+  ctx.lineTo(L, B);
+  ctx.stroke();
+
+  // Branch junction dots
+  [268, 412].forEach((jx) => {
+    ctx.fillStyle = "#0f766e";
+    ctx.beginPath(); ctx.arc(jx, T, 5, 0, Math.PI * 2); ctx.fill();
+  });
+
+  // Moving Charge Carriers along main loop when current flows
+  if (c.I > 0.01) {
+    for (let s = 0; s < 1320; s += 44) {
+      const pt = pointOnLoop(s + chargeOffset);
+      // Skip overlapping meter/battery/bulb interiors
+      if (pt.x === L && Math.abs(pt.y - 242) < 38) continue;
+      if (pt.y === T && Math.abs(pt.x - 340) < 34) continue;
+      if (pt.x === R && Math.abs(pt.y - 242) < 44) continue;
+      if (pt.y === B && pt.x > 165 && pt.x < 315) continue;
+      if (pt.y === B && pt.x > 406 && pt.x < 498) continue;
+
+      ctx.fillStyle = "#f59e0b";
+      ctx.strokeStyle = "#b45309";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    // Conventional current direction arrow on top-left wire
+    ctx.fillStyle = "#dc2626";
+    ctx.font = "bold 11.5px Segoe UI";
+    ctx.textAlign = "center";
+    ctx.fillText("Chiều dòng điện I ➔", 184, T - 12);
+  }
+
+  // 1. Voltmeter (V) at (340, 62)
+  drawAnalogMeter(340, 62, 36, "V", dispU, 6.0, "V", "#0f766e");
+  ctx.fillStyle = "#dc2626"; ctx.font = "bold 13px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("+", 294, 54);
+  ctx.fillStyle = "#1d4ed8";
+  ctx.fillText("−", 386, 54);
+  ctx.fillStyle = "#0f766e"; ctx.font = "bold 11.5px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText("Vôn kế (mắc song song)", 422, 66);
+
+  // 2. Light Bulb at (340, 148)
+  const bx = 340, by = T;
+  const glow = Math.min(1, dispI / 0.78);
+  if (glow > 0.03) {
+    const rad = ctx.createRadialGradient(bx, by, 6, bx, by, 30 + glow * 44);
+    rad.addColorStop(0, `rgba(253, 224, 71, ${0.85 * glow})`);
+    rad.addColorStop(0.5, `rgba(250, 204, 21, ${0.38 * glow})`);
+    rad.addColorStop(1, "rgba(250, 204, 21, 0)");
+    ctx.fillStyle = rad;
+    ctx.beginPath();
+    ctx.arc(bx, by, 30 + glow * 44, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Bulb glass
+  ctx.fillStyle = glow > 0.03 ? `rgba(254, 249, 195, ${0.45 + 0.5 * glow})` : "#ffffff";
+  ctx.strokeStyle = "#334155";
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.arc(bx, by, 25, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  // Filament zigzag
+  ctx.strokeStyle = glow > 0.05 ? `rgb(255, ${Math.round(140 + 100 * glow)}, 20)` : "#64748b";
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(bx - 16, by);
+  ctx.lineTo(bx - 9, by - 9);
+  ctx.lineTo(bx - 3, by + 9);
+  ctx.lineTo(bx + 3, by - 9);
+  ctx.lineTo(bx + 9, by + 9);
+  ctx.lineTo(bx + 16, by);
+  ctx.stroke();
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText("Bóng đèn dây tóc", bx, by + 42);
+
+  // 3. Ammeter (A) at (104, 242)
+  drawAnalogMeter(L, 242, 36, "A", dispI, 1.0, "A", "#dc2626");
+  ctx.fillStyle = "#dc2626"; ctx.font = "bold 13px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("+", L - 14, 292);
+  ctx.fillStyle = "#1d4ed8";
+  ctx.fillText("−", L - 14, 200);
+  ctx.fillStyle = "#1b365d"; ctx.font = "bold 11.5px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText("Ampe kế", L + 44, 238);
+  ctx.fillStyle = "#475569"; ctx.font = "11px Segoe UI";
+  ctx.fillText("(mắc nối tiếp)", L + 44, 254);
+
+  // 4. Specimen Clamp on right wire at (576, 242)
+  // Top & bottom crocodile clips
+  ctx.fillStyle = "#475569";
+  ctx.fillRect(R - 9, 198, 18, 12);
+  ctx.fillRect(R - 9, 274, 18, 12);
+  // Specimen bar
+  const mg = ctx.createLinearGradient(R - 11, 210, R + 11, 274);
+  mg.addColorStop(0, c.mat.c1);
+  mg.addColorStop(1, c.mat.c2);
+  ctx.fillStyle = mg;
+  ctx.strokeStyle = "#0f172a";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(R - 11, 210, 22, 64, 4);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "right";
+  ctx.fillText(`Mẫu kẹp: ${c.mat.name}`, R - 20, 238);
+  ctx.fillStyle = c.mat.conductor ? "#15803d" : "#dc2626";
+  ctx.font = "bold 11px Segoe UI";
+  ctx.fillText(c.mat.conductor ? "✔ Vật dẫn điện" : "✖ Vật cách điện", R - 20, 255);
+
+  // 5. Battery Pack on bottom-left (x: 168..312, y = 336)
+  // (+) is on LEFT so current goes up left wire clockwise
+  const cellW = 42, cellH = 30;
+  const totalW = c.nPin * (cellW + 6) - 6;
+  const startX = 240 - totalW / 2;
+  // Clear wire behind cells
+  ctx.fillStyle = "#f8fafc";
+  ctx.fillRect(startX - 4, B - 18, totalW + 8, 36);
+  // Connecting wire left/right into pack
+  ctx.strokeStyle = "#334155";
+  ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(160, B); ctx.lineTo(startX, B); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(startX + totalW, B); ctx.lineTo(320, B); ctx.stroke();
+
+  for (let i = 0; i < c.nPin; i++) {
+    const cx = startX + i * (cellW + 6);
+    // Positive cap on left side of each cell
+    ctx.fillStyle = "#dc2626";
+    ctx.fillRect(cx - 4, B - 6, 4, 12);
+    // Cell body
+    ctx.fillStyle = "#1e293b";
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(cx, B - cellH / 2, cellW, cellH, 4);
+    ctx.fill();
+    ctx.stroke();
+    // Orange positive band
+    ctx.fillStyle = "#f59e0b";
+    ctx.fillRect(cx + 1, B - cellH / 2 + 1, 13, cellH - 2);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 10px Segoe UI";
+    ctx.textAlign = "center";
+    ctx.fillText("1,5V", cx + 27, B + 4);
+  }
+  ctx.fillStyle = "#dc2626"; ctx.font = "bold 15px Segoe UI"; ctx.textAlign = "right";
+  ctx.fillText("+", startX - 9, B - 10);
+  ctx.fillStyle = "#1d4ed8"; ctx.textAlign = "left";
+  ctx.fillText("−", startX + totalW + 8, B - 10);
+  ctx.fillStyle = "#0f172a"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText(`Nguồn điện (${c.nPin} pin = ${fmt(c.Usrc, 1)} V)`, 240, 380);
+
+  // 6. Knife Switch K on bottom-right (x: 412..492, y = 336)
+  // Base block
+  ctx.fillStyle = "#e2e8f0";
+  ctx.strokeStyle = "#475569";
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.roundRect(402, B - 8, 100, 18, 5);
+  ctx.fill();
+  ctx.stroke();
+  // Terminals
+  [412, 492].forEach((tx) => {
+    ctx.fillStyle = "#1e293b";
+    ctx.beginPath(); ctx.arc(tx, B, 5.5, 0, Math.PI * 2); ctx.fill();
+  });
+  // Switch blade
+  ctx.strokeStyle = switchClosed ? "#15803d" : "#dc2626";
+  ctx.lineWidth = 4.5;
+  ctx.beginPath();
+  ctx.moveTo(412, B);
+  if (switchClosed) ctx.lineTo(492, B);
+  else ctx.lineTo(482, B - 34);
+  ctx.stroke();
+  // Insulated handle knob
+  ctx.fillStyle = switchClosed ? "#15803d" : "#dc2626";
+  ctx.beginPath();
+  ctx.arc(switchClosed ? 488 : 482, switchClosed ? B - 3 : B - 36, 6, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = switchClosed ? "#15803d" : "#dc2626";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText(switchClosed ? "Khóa K: ĐANG ĐÓNG" : "Khóa K: ĐANG MỞ", 452, 380);
+}
+
+pinSlider.oninput = () => { if (window.LabAudio) LabAudio.playClick(); updateUI(); };
+matSel.onchange = () => { if (window.LabAudio) LabAudio.playClick(); updateUI(); };
+
+renderLabFooterNav("khtn8-06");
+updateUI();
+requestAnimationFrame(step);
+</script>
+</body>
+</html>

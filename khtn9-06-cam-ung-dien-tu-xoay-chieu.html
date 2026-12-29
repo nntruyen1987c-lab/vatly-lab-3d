@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cảm ứng điện từ, Dòng xoay chiều & Máy biến áp — KHTN 9</title>
+<link rel="stylesheet" href="lab-core.css">
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 9</span>
+    <div class="lab-title-block">
+      <h1>⚡ Cảm ứng điện từ, Dòng xoay chiều &amp; Máy biến áp</h1>
+      <p>KHTN 9 · Bài 14–15 (KNTT) — Hiện tượng cảm ứng điện từ (Faraday), dòng điện xoay chiều và máy biến áp lí tưởng</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span id="stageTitle">Thí nghiệm đưa thanh nam châm ra/vào ống dây kín</span>
+      <span class="sgk-tag">KHTN 9 · Bài 14–15</span>
+    </h2>
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tabInduct" onclick="setMode('induct')">1. Cảm ứng điện từ (Nam châm – Ống dây)</button>
+      <button class="mode-tab" id="tabTrans" onclick="setMode('trans')">2. Máy biến áp lí tưởng (U₁/U₂ = N₁/N₂)</button>
+    </div>
+    <div class="canvas-stage">
+      <canvas id="emCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar" id="formulaBar">
+      Điều kiện xuất hiện dòng cảm ứng: Số đường sức từ xuyên qua tiết diện cuộn dây biến thiên (tăng hoặc giảm)!
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span>Bảng điều khiển điện từ</span><span class="sgk-tag">3 biến số</span></h2>
+
+    <!-- MODE 1 CONTROLS -->
+    <div id="ctrlInduct">
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Vị trí nam châm (kéo tay trực tiếp trên hình!)</span><span class="ctrl-val" id="posVal">Ngoài ống dây</span></div>
+        <input type="range" id="posSlider" min="0" max="100" step="1" value="18">
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Số vòng ống dây N</span><span class="ctrl-val" id="nCoilVal">400 vòng</span></div>
+        <input type="range" id="nCoilSlider" min="200" max="600" step="100" value="400">
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Tần số dao động tự động f</span><span class="ctrl-val" id="freqVal">1,0 Hz</span></div>
+        <input type="range" id="freqSlider" min="0.4" max="2.4" step="0.2" value="1.0">
+      </div>
+
+      <div class="btn-row">
+        <button class="lab-btn primary" id="btnAuto" onclick="toggleAuto()">▶ Dao động tự động</button>
+        <button class="lab-btn navy" onclick="flipPolarity()">⇄ Đảo cực N ↔ S</button>
+      </div>
+    </div>
+
+    <!-- MODE 2 CONTROLS -->
+    <div id="ctrlTrans" style="display:none;">
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Hiệu điện thế sơ cấp xoay chiều U₁</span><span class="ctrl-val" id="u1Val">120 V</span></div>
+        <input type="range" id="u1Slider" min="12" max="240" step="6" value="120">
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Số vòng cuộn sơ cấp N₁</span><span class="ctrl-val" id="n1Val">400 vòng</span></div>
+        <input type="range" id="n1Slider" min="100" max="1000" step="50" value="400">
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Số vòng cuộn thứ cấp N₂</span><span class="ctrl-val" id="n2Val">800 vòng</span></div>
+        <input type="range" id="n2Slider" min="100" max="1000" step="50" value="800">
+      </div>
+
+      <div class="btn-row">
+        <button class="lab-btn accent" style="font-size:12px;" onclick="setTransPreset(220, 400, 800)">⬆ Tăng áp (220→440V)</button>
+        <button class="lab-btn navy" style="font-size:12px;" onclick="setTransPreset(220, 1000, 100)">⬇ Hạ áp (220→22V)</button>
+      </div>
+    </div>
+
+    <!-- MODE 1 METRICS -->
+    <div class="metrics-grid" id="metricsInduct">
+      <div class="metric-box highlight"><div class="metric-lbl">Dòng cảm ứng i<sub>cư</sub></div><div class="metric-num" id="outIcu">0,0 mA</div></div>
+      <div class="metric-box good"><div class="metric-lbl">Chiều lệch kim điện kế</div><div class="metric-num" id="outDir" style="font-size:14.5px;">Đứng yên (0)</div></div>
+      <div class="metric-box warn"><div class="metric-lbl">Từ thông tương đối Φ</div><div class="metric-num" id="outFlux">12%</div></div>
+      <div class="metric-box"><div class="metric-lbl">Độ sáng bóng đèn</div><div class="metric-num" id="outLamp" style="font-size:14.5px;">Tắt</div></div>
+    </div>
+
+    <!-- MODE 2 METRICS -->
+    <div class="metrics-grid" id="metricsTrans" style="display:none;">
+      <div class="metric-box highlight"><div class="metric-lbl">Hiệu điện thế sơ cấp U₁</div><div class="metric-num" id="outU1">120 V</div></div>
+      <div class="metric-box good"><div class="metric-lbl">Hiệu điện thế thứ cấp U₂</div><div class="metric-num" id="outU2">240,0 V</div></div>
+      <div class="metric-box warn"><div class="metric-lbl">Tỉ số biến áp N₂ / N₁</div><div class="metric-num" id="outRatio">2,00×</div></div>
+      <div class="metric-box"><div class="metric-lbl">Loại máy biến áp</div><div class="metric-num" id="outKind" style="font-size:14.5px;">Máy tăng áp</div></div>
+    </div>
+
+    <div class="insight-box" id="insightBox">
+      <strong>Thử ngay:</strong> Kéo thanh nam châm <b>đi vào</b> rồi <b>kéo ra</b> khỏi ống dây (hoặc bấm <b>▶ Dao động tự động</b>)! Khi nam châm đứng yên, kim chỉ 0; khi nam châm chuyển động ra–vào liên tục, ta thu được <b>dòng điện xoay chiều</b> đổi chiều luân phiên!
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const canvas = document.getElementById("emCanvas");
+const ctx = canvas.getContext("2d");
+
+let curMode = "induct"; // induct | trans
+let autoOsc = false;
+let polarity = 1; // +1: N on right (facing coil), -1: S on right
+let draggingMag = false;
+
+let magNorm = 0.18; // 0 (far left) -> 1.0 (centered inside coil)
+let prevFlux = 0;
+let smoothI = 0;    // smoothed galvanometer current in mA (-10..+10)
+let oscPhase = 0;
+let waveHist = new Array(130).fill(0);
+let acPhase = 0;
+let lastTs = performance.now();
+
+const posSlider = document.getElementById("posSlider");
+const nCoilSlider = document.getElementById("nCoilSlider");
+const freqSlider = document.getElementById("freqSlider");
+const u1Slider = document.getElementById("u1Slider");
+const n1Slider = document.getElementById("n1Slider");
+const n2Slider = document.getElementById("n2Slider");
+
+function fmt(n, d = 1) {
+  return n.toFixed(d).replace(".", ",");
+}
+
+function fluxAt(xNorm) {
+  // Smooth bell curve peaking when magnet center reaches coil center (xNorm = 1.0)
+  return polarity * Math.exp(-4.6 * Math.pow(1 - xNorm, 2));
+}
+
+function setMode(m) {
+  curMode = m;
+  document.getElementById("tabInduct").classList.toggle("active", m === "induct");
+  document.getElementById("tabTrans").classList.toggle("active", m === "trans");
+  document.getElementById("ctrlInduct").style.display = m === "induct" ? "" : "none";
+  document.getElementById("ctrlTrans").style.display = m === "trans" ? "" : "none";
+  document.getElementById("metricsInduct").style.display = m === "induct" ? "" : "none";
+  document.getElementById("metricsTrans").style.display = m === "trans" ? "" : "none";
+  document.getElementById("stageTitle").textContent =
+    m === "induct" ? "Thí nghiệm đưa thanh nam châm ra/vào ống dây kín" : "Cấu tạo & Nguyên lí hoạt động của Máy biến áp lí tưởng";
+  document.getElementById("formulaBar").innerHTML =
+    m === "induct"
+      ? "Điều kiện xuất hiện dòng cảm ứng: Số đường sức từ xuyên qua tiết diện cuộn dây biến thiên (tăng hoặc giảm)!"
+      : "Công thức Máy biến áp lí tưởng: U₁ / U₂ = N₁ / N₂  ⇒  U₂ = U₁ · (N₂ / N₁) &nbsp;|&nbsp; Tăng áp: N₂ &gt; N₁ · Hạ áp: N₂ &lt; N₁";
+  if (window.LabAudio) LabAudio.playClick();
+  updateTransUI();
+}
+
+function toggleAuto() {
+  autoOsc = !autoOsc;
+  const btn = document.getElementById("btnAuto");
+  btn.textContent = autoOsc ? "⏸ Dừng dao động" : "▶ Dao động tự động";
+  btn.className = autoOsc ? "lab-btn accent" : "lab-btn primary";
+  if (window.LabAudio) LabAudio.playSwitch();
+}
+
+function flipPolarity() {
+  polarity *= -1;
+  prevFlux = fluxAt(magNorm);
+  if (window.LabAudio) LabAudio.playClick();
+}
+
+function setTransPreset(u1, n1, n2) {
+  u1Slider.value = u1;
+  n1Slider.value = n1;
+  n2Slider.value = n2;
+  if (window.LabAudio) LabAudio.playSwitch();
+  updateTransUI();
+}
+
+function updateTransUI() {
+  if (curMode !== "trans") return;
+  const U1 = Number(u1Slider.value);
+  const N1 = Number(n1Slider.value);
+  const N2 = Number(n2Slider.value);
+  const ratio = N2 / N1;
+  const U2 = U1 * ratio;
+
+  document.getElementById("u1Val").textContent = U1 + " V";
+  document.getElementById("n1Val").textContent = N1 + " vòng";
+  document.getElementById("n2Val").textContent = N2 + " vòng";
+
+  document.getElementById("outU1").textContent = U1 + " V";
+  document.getElementById("outU2").textContent = fmt(U2, 1) + " V";
+  document.getElementById("outRatio").textContent = fmt(ratio, 2) + "×";
+
+  const kind = N2 > N1 ? "⬆ Máy tăng áp" : N2 < N1 ? "⬇ Máy hạ áp" : "⇄ Biến áp cách li";
+  document.getElementById("outKind").textContent = kind;
+
+  const box = document.getElementById("insightBox");
+  if (N2 > N1) {
+    box.className = "insight-box";
+    box.innerHTML = `<strong>⬆ MÁY TĂNG ÁP (N₂ = ${N2} &gt; N₁ = ${N1}):</strong> Hiệu điện thế tăng <b>${fmt(ratio, 2)} lần</b> từ ${U1} V lên <b>${fmt(U2, 1)} V</b>. Trong thực tế, máy tăng áp đặt ở đầu đường dây truyền tải để giảm hao phí tỏa nhiệt (P<sub>hp</sub> = P²R/U²)!`;
+  } else if (N2 < N1) {
+    box.className = "insight-box amber";
+    box.innerHTML = `<strong>⬇ MÁY HẠ ÁP (N₂ = ${N2} &lt; N₁ = ${N1}):</strong> Hiệu điện thế giảm từ ${U1} V xuống còn <b>${fmt(U2, 1)} V</b> (giữ nguyên tần số 50 Hz). Dùng ở trạm biến áp khu dân cư và củ sạc điện thoại!`;
+  } else {
+    box.className = "insight-box";
+    box.innerHTML = `<strong>⇄ BIẾN ÁP CÁCH LI (N₁ = N₂ = ${N1}):</strong> Hiệu điện thế thứ cấp bằng sơ cấp (U₂ = U₁ = ${U1} V), giúp cách li an toàn về điện giữa nguồn và tải!`;
+  }
+}
+
+function drawInductScene(dt) {
+  const W = canvas.width, H = canvas.height;
+  const N = Number(nCoilSlider.value);
+  const freq = Number(freqSlider.value);
+
+  document.getElementById("nCoilVal").textContent = N + " vòng";
+  document.getElementById("freqVal").textContent = fmt(freq, 1) + " Hz";
+
+  if (autoOsc) {
+    oscPhase += dt * freq * Math.PI * 2;
+    magNorm = 0.50 + 0.44 * Math.sin(oscPhase);
+    posSlider.value = Math.round(magNorm * 100);
+  }
+
+  const curFlux = fluxAt(magNorm);
+  const dFluxDt = (curFlux - prevFlux) / Math.max(0.008, dt);
+  prevFlux = curFlux;
+
+  // Faraday's law: e = -N * dPhi/dt
+  const rawI = -dFluxDt * (N / 400) * 2.15;
+  const clampedTarget = Math.max(-10, Math.min(10, rawI));
+  // Smooth meter needle response
+  smoothI += (clampedTarget - smoothI) * Math.min(1, dt * 13);
+  if (Math.abs(smoothI) < 0.04 && Math.abs(clampedTarget) < 0.04) smoothI = 0;
+
+  waveHist.push(smoothI);
+  if (waveHist.length > 130) waveHist.shift();
+
+  // Position label
+  document.getElementById("posVal").textContent =
+    magNorm < 0.35 ? "Ngoài ống dây" : magNorm < 0.72 ? "Ở miệng ống dây" : "Trong lòng ống dây";
+
+  // Update Mode 1 Metrics
+  document.getElementById("outIcu").textContent = (smoothI >= 0 ? "+" : "") + fmt(smoothI, 1) + " mA";
+  document.getElementById("outDir").textContent =
+    Math.abs(smoothI) < 0.25 ? "Đứng yên (0)" : smoothI > 0 ? "Lệch PHẢI (+)" : "Lệch TRÁI (−)";
+  document.getElementById("outFlux").textContent = Math.round(Math.abs(curFlux) * 100) + "%";
+  const absI = Math.abs(smoothI);
+  document.getElementById("outLamp").textContent =
+    absI < 0.4 ? "Tắt" : absI < 3.0 ? "Sáng yếu" : absI < 6.5 ? "Sáng vừa" : "Sáng rực!";
+
+  const box = document.getElementById("insightBox");
+  if (autoOsc) {
+    box.className = "insight-box";
+    box.innerHTML = `<strong>⚡ Đang phát DÒNG ĐIỆN XOAY CHIỀU (f = ${fmt(freq, 1)} Hz):</strong> Khi nam châm liên tục đi vào rồi rút ra, kim điện kế đảo chiều trái–phải luân phiên và đồ thị i(t) tạo dạng sóng hình sin đổi dấu!`;
+  } else if (absI < 0.3) {
+    box.className = "insight-box amber";
+    box.innerHTML = `<strong>Nam châm đang đứng yên (ΔΦ = 0):</strong> Dù nam châm ở trong hay ngoài ống dây, khi số đường sức từ xuyên qua ống dây <b>không biến thiên</b> thì <b>không có dòng điện cảm ứng (I = 0)</b>!`;
+  } else {
+    box.className = "insight-box";
+    box.innerHTML = `<strong>✔ Có dòng điện cảm ứng!</strong> Từ thông đang biến thiên nhanh → kim điện kế lệch về phía <b>${smoothI > 0 ? "PHẢI (+)" : "TRÁI (−)"}</b> và bóng đèn phát sáng. Di chuyển càng nhanh hoặc tăng số vòng N, dòng cảm ứng càng lớn!`;
+  }
+
+  // ===== DRAW CANVAS =====
+  ctx.clearRect(0, 0, W, H);
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#f1f5f9");
+  bg.addColorStop(1, "#e2e8f0");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Top status pill
+  const statusText = absI < 0.3
+    ? "Từ thông không đổi → Không có dòng cảm ứng (I = 0)"
+    : (smoothI < 0 ? "← Dòng cảm ứng chạy chiều âm (Kim lệch TRÁI)" : "→ Dòng cảm ứng chạy chiều dương (Kim lệch PHẢI)");
+  ctx.fillStyle = absI < 0.3 ? "#ffffff" : (smoothI > 0 ? "#dbeafe" : "#fee2e2");
+  ctx.strokeStyle = absI < 0.3 ? "#94a3b8" : (smoothI > 0 ? "#2563eb" : "#dc2626");
+  ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.roundRect(16, 10, 360, 28, 8); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = absI < 0.3 ? "#334155" : (smoothI > 0 ? "#1e40af" : "#b91c1c");
+  ctx.font = "bold 11.5px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText(statusText, 26, 28);
+
+  // Horizontal guide track for bar magnet
+  const trackY = 212;
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 6;
+  ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(42, trackY + 26); ctx.lineTo(570, trackY + 26); ctx.stroke();
+
+  // Coil geometry (right half)
+  const coilX1 = 412, coilX2 = 582, coilCy = trackY;
+  const coilH = 82;
+  const loops = Math.round(N / 50); // 4..12 visible turns
+
+  // Circuit wires connecting coil -> Galvanometer -> Light bulb
+  ctx.strokeStyle = "#b45309";
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  // Left lead from coil up to Galvanometer
+  ctx.moveTo(coilX1 + 10, coilCy - coilH / 2);
+  ctx.lineTo(coilX1 + 10, 86);
+  ctx.lineTo(420, 86);
+  // Galvanometer to Bulb
+  ctx.moveTo(516, 86);
+  ctx.lineTo(564, 86);
+  // Bulb right back down to coil right
+  ctx.moveTo(618, 86);
+  ctx.lineTo(638, 86);
+  ctx.lineTo(638, coilCy - coilH / 2 - 14);
+  ctx.lineTo(coilX2 - 10, coilCy - coilH / 2 - 14);
+  ctx.lineTo(coilX2 - 10, coilCy - coilH / 2);
+  ctx.stroke();
+
+  // BACK half of solenoid coil loops
+  for (let i = 0; i < loops; i++) {
+    const lx = coilX1 + 12 + (i * (coilX2 - coilX1 - 24)) / Math.max(1, loops - 1);
+    ctx.strokeStyle = "#92400e";
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.ellipse(lx, coilCy, 8, coilH / 2, 0, -Math.PI / 2, Math.PI / 2, true);
+    ctx.stroke();
+  }
+
+  // Translucent insulating cylinder inside coil
+  ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
+  ctx.fillRect(coilX1, coilCy - coilH / 2 + 4, coilX2 - coilX1, coilH - 8);
+
+  // Magnet center x: magNorm=0 => x=128, magNorm=1 => x=497 (centered in coil)
+  const magW = 136, magH = 42;
+  const magCx = 128 + magNorm * (497 - 128);
+  const magCy = trackY;
+
+  // Curved magnetic field lines around magnet (showing flux cutting coil!)
+  ctx.save();
+  ctx.strokeStyle = "rgba(59, 130, 246, 0.42)";
+  ctx.lineWidth = 1.4;
+  ctx.setLineDash([4, 4]);
+  [44, 72, 102].forEach((ry) => {
+    ctx.beginPath();
+    ctx.ellipse(magCx, magCy, magW * 0.68 + ry * 0.45, ry, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  });
+  ctx.restore();
+
+  // Draw Bar Magnet (N red, S blue)
+  const leftIsN = polarity < 0;
+  ctx.save();
+  ctx.shadowColor = "rgba(15,23,42,0.22)";
+  ctx.shadowBlur = 8;
+  ctx.fillStyle = leftIsN ? "#dc2626" : "#2563eb";
+  ctx.fillRect(magCx - magW / 2, magCy - magH / 2, magW / 2, magH);
+  ctx.fillStyle = leftIsN ? "#2563eb" : "#dc2626";
+  ctx.fillRect(magCx, magCy - magH / 2, magW / 2, magH);
+  ctx.restore();
+
+  ctx.strokeStyle = "#1e293b";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(magCx - magW / 2, magCy - magH / 2, magW, magH);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 17px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText(leftIsN ? "N" : "S", magCx - magW / 4, magCy + 6);
+  ctx.fillText(leftIsN ? "S" : "N", magCx + magW / 4, magCy + 6);
+
+  // FRONT half of solenoid coil loops (drawn OVER magnet so magnet slides inside!)
+  for (let i = 0; i < loops; i++) {
+    const lx = coilX1 + 12 + (i * (coilX2 - coilX1 - 24)) / Math.max(1, loops - 1);
+    ctx.strokeStyle = "#d97706";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.ellipse(lx, coilCy, 8, coilH / 2, 0, -Math.PI / 2, Math.PI / 2, false);
+    ctx.stroke();
+  }
+  ctx.fillStyle = "#78350f";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText(`Ống dây kín (N = ${N} vòng)`, (coilX1 + coilX2) / 2, coilCy + coilH / 2 + 20);
+
+  // ===== GALVANOMETER (Center-zero, top-right-mid) =====
+  const gx = 468, gy = 86, gr = 46;
+  ctx.fillStyle = "#ffffff";
+  ctx.strokeStyle = "#1b365d";
+  ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.arc(gx, gy, gr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  // Scale ticks (-10 to +10)
+  for (let t = -5; t <= 5; t++) {
+    const ang = -Math.PI / 2 + (t / 5) * 1.15;
+    const r1 = t === 0 ? gr - 13 : gr - 9;
+    ctx.strokeStyle = t === 0 ? "#15803d" : "#64748b";
+    ctx.lineWidth = t === 0 ? 2 : 1.3;
+    ctx.beginPath();
+    ctx.moveTo(gx + r1 * Math.cos(ang), gy + r1 * Math.sin(ang));
+    ctx.lineTo(gx + (gr - 3) * Math.cos(ang), gy + (gr - 3) * Math.sin(ang));
+    ctx.stroke();
+  }
+  ctx.fillStyle = "#0f172a"; ctx.font = "bold 10px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("0", gx, gy - gr + 22);
+  ctx.fillStyle = "#dc2626"; ctx.fillText("−", gx - 24, gy - 12);
+  ctx.fillStyle = "#2563eb"; ctx.fillText("+", gx + 24, gy - 12);
+  ctx.fillStyle = "#475569"; ctx.font = "bold 10.5px Segoe UI";
+  ctx.fillText("Điện kế G", gx, gy + 26);
+
+  // Needle
+  const nAng = -Math.PI / 2 + (smoothI / 10) * 1.15;
+  ctx.strokeStyle = "#dc2626";
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(gx, gy + 6);
+  ctx.lineTo(gx + (gr - 10) * Math.cos(nAng), gy + (gr - 10) * Math.sin(nAng));
+  ctx.stroke();
+  ctx.fillStyle = "#1b365d";
+  ctx.beginPath(); ctx.arc(gx, gy + 6, 4.5, 0, Math.PI * 2); ctx.fill();
+
+  // ===== LIGHT BULB (top far-right) =====
+  const lx = 591, ly = 86;
+  const glowRatio = Math.min(1, absI / 7.5);
+  if (glowRatio > 0.04) {
+    const radG = ctx.createRadialGradient(lx, ly - 4, 4, lx, ly - 4, 42);
+    radG.addColorStop(0, `rgba(253, 224, 71, ${0.85 * glowRatio})`);
+    radG.addColorStop(0.55, `rgba(251, 191, 36, ${0.42 * glowRatio})`);
+    radG.addColorStop(1, "rgba(251, 191, 36, 0)");
+    ctx.fillStyle = radG;
+    ctx.beginPath(); ctx.arc(lx, ly - 4, 42, 0, Math.PI * 2); ctx.fill();
+  }
+  // Bulb glass
+  ctx.fillStyle = glowRatio > 0.05 ? `rgba(254, 240, 138, ${0.3 + 0.65 * glowRatio})` : "#f8fafc";
+  ctx.strokeStyle = "#475569";
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(lx, ly - 6, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  // Base
+  ctx.fillStyle = "#64748b";
+  ctx.fillRect(lx - 9, ly + 12, 18, 12);
+  // Filament
+  ctx.strokeStyle = glowRatio > 0.15 ? "#f59e0b" : "#94a3b8";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(lx - 6, ly + 10); ctx.lineTo(lx - 5, ly - 6); ctx.lineTo(lx, ly - 12); ctx.lineTo(lx + 5, ly - 6); ctx.lineTo(lx + 6, ly + 10);
+  ctx.stroke();
+  ctx.fillStyle = "#334155"; ctx.font = "bold 10.5px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("Bóng đèn", lx, ly + 36);
+
+  // ===== BOTTOM-LEFT REAL-TIME i(t) OSCILLOSCOPE =====
+  const ox = 16, oy = 294, ow = 368, oh = 104;
+  ctx.fillStyle = "#0f172a";
+  ctx.strokeStyle = "#475569";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.roundRect(ox, oy, ow, oh, 9); ctx.fill(); ctx.stroke();
+
+  const midY = oy + oh / 2 + 6;
+  ctx.strokeStyle = "#334155";
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(ox + 10, midY); ctx.lineTo(ox + ow - 10, midY); ctx.stroke();
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "bold 10.5px Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillText("Đồ thị dòng điện cảm ứng i(t) theo thời gian (Dòng xoay chiều đổi dấu)", ox + 10, oy + 15);
+
+  ctx.strokeStyle = "#38bdf8";
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  for (let i = 0; i < waveHist.length; i++) {
+    const px = ox + 10 + (i / (waveHist.length - 1)) * (ow - 20);
+    const py = midY - (waveHist[i] / 10) * 34;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  // Bottom-right hint box
+  ctx.fillStyle = "#ffffff";
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 1.3;
+  ctx.beginPath(); ctx.roundRect(400, 294, 264, 104, 9); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#1b365d"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText("Hướng dẫn thao tác nhanh:", 412, 315);
+  ctx.fillStyle = "#334155"; ctx.font = "11.5px Segoe UI";
+  ctx.fillText("• Kéo trực tiếp thanh nam châm vào/ra", 412, 336);
+  ctx.fillText("• Kéo càng nhanh → bóng đèn càng sáng", 412, 354);
+  ctx.fillText("• Bấm 'Dao động tự động' để tạo dòng", 412, 372);
+  ctx.fillText("  điện xoay chiều (AC) đổi chiều liên tục!", 412, 388);
+}
+
+function drawTransScene(dt) {
+  const W = canvas.width, H = canvas.height;
+  acPhase += dt * 4.5;
+
+  const U1 = Number(u1Slider.value);
+  const N1 = Number(n1Slider.value);
+  const N2 = Number(n2Slider.value);
+  const U2 = U1 * (N2 / N1);
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#f8fafc";
+  ctx.fillRect(0, 0, W, H);
+
+  // Top mode banner
+  const isStepUp = N2 > N1, isStepDown = N2 < N1;
+  ctx.fillStyle = isStepUp ? "#15803d" : isStepDown ? "#d97706" : "#1e40af";
+  ctx.beginPath(); ctx.roundRect(140, 12, 400, 32, 16); ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 13px Segoe UI";
+  ctx.textAlign = "center";
+  const bannerTxt = isStepUp
+    ? `⬆ MÁY TĂNG ÁP: U₂ = ${fmt(U2, 1)} V > U₁ = ${U1} V`
+    : isStepDown
+      ? `⬇ MÁY HẠ ÁP: U₂ = ${fmt(U2, 1)} V < U₁ = ${U1} V`
+      : `⇄ BIẾN ÁP CÁCH LI: U₂ = U₁ = ${U1} V`;
+  ctx.fillText(bannerTxt, 340, 32);
+
+  // Laminated silicon-steel core (hollow rectangle)
+  const cx1 = 216, cy1 = 76, cw = 248, ch = 176, limb = 44;
+  ctx.fillStyle = "#64748b";
+  ctx.strokeStyle = "#334155";
+  ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.roundRect(cx1, cy1, cw, ch, 8); ctx.fill(); ctx.stroke();
+  // Lamination lines
+  ctx.strokeStyle = "rgba(226,232,240,0.35)";
+  ctx.lineWidth = 1;
+  for (let ly = cy1 + 6; ly < cy1 + ch; ly += 8) {
+    ctx.beginPath(); ctx.moveTo(cx1 + 4, ly); ctx.lineTo(cx1 + cw - 4, ly); ctx.stroke();
+  }
+  // Core hollow window
+  ctx.fillStyle = "#f8fafc";
+  ctx.strokeStyle = "#334155";
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(cx1 + limb, cy1 + limb, cw - 2 * limb, ch - 2 * limb, 4); ctx.fill(); ctx.stroke();
+
+  // Animated alternating magnetic flux loop inside core
+  const fluxDir = Math.cos(acPhase) >= 0 ? 1 : -1;
+  const fluxAlpha = 0.25 + 0.7 * Math.abs(Math.cos(acPhase));
+  ctx.save();
+  ctx.strokeStyle = `rgba(56, 189, 248, ${fluxAlpha})`;
+  ctx.lineWidth = 2.6;
+  ctx.setLineDash([8, 6]);
+  ctx.lineDashOffset = -acPhase * 18 * fluxDir;
+  ctx.strokeRect(cx1 + limb / 2, cy1 + limb / 2, cw - limb, ch - limb);
+  ctx.restore();
+
+  ctx.fillStyle = "#1e293b";
+  ctx.font = "bold 11.5px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText("Lõi thép kỹ thuật", 340, cy1 + ch / 2 - 4);
+  ctx.fillStyle = "#0284c7";
+  ctx.font = "11px Segoe UI";
+  ctx.fillText("Từ thông xoay chiều Φ(t)", 340, cy1 + ch / 2 + 12);
+
+  // Draw primary coil on left limb (N1) & secondary coil on right limb (N2)
+  const drawWinding = (limbCenterX, turns, color) => {
+    const count = Math.max(4, Math.min(13, Math.round(turns / 80)));
+    const yStart = cy1 + 36, yEnd = cy1 + ch - 36;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 4.2;
+    for (let i = 0; i < count; i++) {
+      const y = yStart + (i * (yEnd - yStart)) / Math.max(1, count - 1);
+      ctx.beginPath();
+      ctx.moveTo(limbCenterX - limb / 2 - 7, y - 3);
+      ctx.lineTo(limbCenterX + limb / 2 + 7, y + 3);
+      ctx.stroke();
+    }
+    return { yStart, yEnd };
+  };
+
+  const w1 = drawWinding(cx1 + limb / 2, N1, "#1d4ed8");
+  const w2 = drawWinding(cx1 + cw - limb / 2, N2, "#d97706");
+
+  // Labels N1, N2 cleanly below core limbs
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#1d4ed8";
+  ctx.fillText(`Cuộn sơ cấp N₁ = ${N1}`, cx1 + limb / 2, cy1 + ch + 18);
+  ctx.fillStyle = "#b45309";
+  ctx.fillText(`Cuộn thứ cấp N₂ = ${N2}`, cx1 + cw - limb / 2, cy1 + ch + 18);
+
+  // Left AC source (~ U1)
+  const sx = 92, sy = cy1 + ch / 2;
+  ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(cx1 - 7, w1.yStart); ctx.lineTo(sx, w1.yStart); ctx.lineTo(sx, sy - 26);
+  ctx.moveTo(cx1 - 7, w1.yEnd);   ctx.lineTo(sx, w1.yEnd);   ctx.lineTo(sx, sy + 26);
+  ctx.stroke();
+
+  ctx.fillStyle = "#eff6ff"; ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.arc(sx, sy, 26, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#1d4ed8"; ctx.font = "bold 20px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("~", sx, sy + 2);
+  ctx.font = "bold 11.5px Segoe UI";
+  ctx.fillText(`${U1} V`, sx, sy + 18);
+  ctx.fillStyle = "#334155";
+  ctx.fillText("Nguồn AC (U₁)", sx, sy - 34);
+
+  // Right AC load voltmeter + lamp (U2)
+  const rx = 588, ry = cy1 + ch / 2;
+  ctx.strokeStyle = "#d97706"; ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(cx1 + cw + 7, w2.yStart); ctx.lineTo(rx, w2.yStart); ctx.lineTo(rx, ry - 28);
+  ctx.moveTo(cx1 + cw + 7, w2.yEnd);   ctx.lineTo(rx, w2.yEnd);   ctx.lineTo(rx, ry + 28);
+  ctx.stroke();
+
+  // Glow proportional to U2
+  const glow = Math.min(1, U2 / 300);
+  const radG = ctx.createRadialGradient(rx, ry, 6, rx, ry, 46);
+  radG.addColorStop(0, `rgba(253, 224, 71, ${0.75 * glow})`);
+  radG.addColorStop(1, "rgba(253, 224, 71, 0)");
+  ctx.fillStyle = radG;
+  ctx.beginPath(); ctx.arc(rx, ry, 46, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = "#fffbeb"; ctx.strokeStyle = "#d97706"; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.arc(rx, ry, 28, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#b45309"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("V₂", rx, ry - 4);
+  ctx.fillStyle = "#0f172a"; ctx.font = "bold 11.5px Segoe UI";
+  ctx.fillText(`${fmt(U2, 0)} V`, rx, ry + 12);
+  ctx.fillStyle = "#334155";
+  ctx.fillText("Đầu ra (U₂)", rx, ry - 36);
+
+  // ===== BOTTOM WAVEFORM COMPARISON u1(t) vs u2(t) =====
+  const wy = 288, wh = 108;
+  const maxRefV = Math.max(U1, U2, 240);
+  const drawWaveBox = (bx, title, ampV, color) => {
+    const bw = 312;
+    ctx.fillStyle = "#0f172a";
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.roundRect(bx, wy, bw, wh, 9); ctx.fill(); ctx.stroke();
+
+    const mid = wy + wh / 2 + 8;
+    ctx.strokeStyle = "#334155"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(bx + 10, mid); ctx.lineTo(bx + bw - 10, mid); ctx.stroke();
+
+    ctx.fillStyle = "#e2e8f0"; ctx.font = "bold 11px Segoe UI"; ctx.textAlign = "left";
+    ctx.fillText(title, bx + 12, wy + 16);
+
+    const aPx = (ampV / maxRefV) * 34;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    for (let i = 0; i <= 100; i++) {
+      const px = bx + 12 + (i / 100) * (bw - 24);
+      const py = mid - aPx * Math.sin((i / 100) * Math.PI * 4 - acPhase);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  };
+
+  drawWaveBox(18, `Điện áp sơ cấp u₁(t) — U₁ = ${U1} V (50 Hz)`, U1, "#38bdf8");
+  drawWaveBox(350, `Điện áp thứ cấp u₂(t) — U₂ = ${fmt(U2, 1)} V (50 Hz)`, U2, "#fbbf24");
+}
+
+function loop(ts) {
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+  if (curMode === "induct") drawInductScene(dt);
+  else drawTransScene(dt);
+  requestAnimationFrame(loop);
+}
+
+// Drag bar magnet directly on canvas in Mode 1
+function dragMagnet(ev) {
+  if (curMode !== "induct") return;
+  const rect = canvas.getBoundingClientRect();
+  const px = (ev.clientX - rect.left) * (canvas.width / rect.width);
+  const norm = Math.max(0, Math.min(1, (px - 128) / (497 - 128)));
+  magNorm = norm;
+  posSlider.value = Math.round(norm * 100);
+}
+canvas.addEventListener("pointerdown", (e) => {
+  if (curMode !== "induct") return;
+  const rect = canvas.getBoundingClientRect();
+  const py = (e.clientY - rect.top) * (canvas.height / rect.height);
+  if (py > 150 && py < 275) {
+    if (autoOsc) toggleAuto();
+    draggingMag = true;
+    canvas.setPointerCapture(e.pointerId);
+    dragMagnet(e);
+  }
+});
+canvas.addEventListener("pointermove", (e) => { if (draggingMag) dragMagnet(e); });
+canvas.addEventListener("pointerup", () => { draggingMag = false; });
+
+posSlider.oninput = () => {
+  if (autoOsc) toggleAuto();
+  magNorm = Number(posSlider.value) / 100;
+};
+u1Slider.oninput = updateTransUI;
+n1Slider.oninput = updateTransUI;
+n2Slider.oninput = updateTransUI;
+
+prevFlux = fluxAt(magNorm);
+renderLabFooterNav("khtn9-06");
+updateTransUI();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thực hành xác định Khối lượng riêng (D = m/V) — KHTN 8</title>
+<link rel="stylesheet" href="lab-core.css">
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 8</span>
+    <div class="lab-title-block">
+      <h1>⚖️ Thực hành xác định Khối lượng riêng (D = m/V)</h1>
+      <p>KHTN 8 · Bài 13–14 (KNTT) — Đo khối lượng trên cân điện tử và đo thể tích bằng bình chia độ</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span>Bàn thí nghiệm đo m và V</span>
+      <span class="sgk-tag">V₁ ban đầu = 100 cm³</span>
+    </h2>
+    <div class="canvas-stage">
+      <canvas id="labCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar">
+      D = m / V &nbsp;&nbsp;|&nbsp;&nbsp; 1 g/cm³ = 1 000 kg/m³ &nbsp;&nbsp;|&nbsp;&nbsp; Trọng lượng riêng: d = 10 · D (N/m³)
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span>Bảng điều khiển &amp; Kết quả đo</span><span class="sgk-tag">2 biến số</span></h2>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Chọn mẫu vật liệu</span><span class="ctrl-val" id="matVal">Sắt</span></div>
+      <select class="lab-select" id="matSel">
+        <option value="wood">Gỗ khô (D = 700 kg/m³)</option>
+        <option value="ice">Nước đá (D = 920 kg/m³)</option>
+        <option value="aluminum">Nhôm (D = 2 700 kg/m³)</option>
+        <option value="iron" selected>Sắt (D = 7 800 kg/m³)</option>
+        <option value="copper">Đồng (D = 8 900 kg/m³)</option>
+      </select>
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Thể tích thực của mẫu vật (V)</span><span class="ctrl-val" id="volVal">50 cm³</span></div>
+      <input type="range" id="volSlider" min="20" max="100" step="5" value="50">
+    </div>
+
+    <div class="btn-row">
+      <button class="lab-btn navy" id="btnScale" onclick="putOnScale()">⚖️ Đặt lên cân</button>
+      <button class="lab-btn primary" id="btnDrop" onclick="dropInCylinder()">💧 Thả bình chia độ</button>
+    </div>
+    <div class="btn-row" style="margin-top:0;">
+      <button class="lab-btn ghost" onclick="resetLab()">↺ Làm lại thí nghiệm</button>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-box highlight">
+        <div class="metric-lbl">Khối lượng m (cân)</div>
+        <div class="metric-num" id="mOut">— g</div>
+      </div>
+      <div class="metric-box highlight">
+        <div class="metric-lbl">Thể tích ΔV = V₂ − V₁</div>
+        <div class="metric-num" id="vOut">— cm³</div>
+      </div>
+      <div class="metric-box good">
+        <div class="metric-lbl">Khối lượng riêng D</div>
+        <div class="metric-num" id="dOut">— kg/m³</div>
+      </div>
+      <div class="metric-box warn">
+        <div class="metric-lbl">Trọng lượng riêng d = 10D</div>
+        <div class="metric-num" id="dwOut">— N/m³</div>
+      </div>
+    </div>
+
+    <div class="insight-box" id="insightBox">
+      <strong>Hướng dẫn thực hành:</strong> Bước 1: Bấm <b>Đặt lên cân</b> để đo khối lượng m (g). Bước 2: Bấm <b>Thả bình chia độ</b> để đo thể tích ΔV = V₂ − V₁ (cm³), hệ thống sẽ tự tính D và d!
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const canvas = document.getElementById("labCanvas");
+const ctx = canvas.getContext("2d");
+
+const MATERIALS = {
+  wood:     { name: "Gỗ khô",   D: 700,  c1: "#d97706", c2: "#92400e", stroke: "#78350f", floats: true,  note: "Nhỏ hơn nước (1 000 kg/m³) nên gỗ nổi; phải dùng que mảnh ấn vừa chìm để đo đủ thể tích." },
+  ice:      { name: "Nước đá",  D: 920,  c1: "#bae6fd", c2: "#38bdf8", stroke: "#0284c7", floats: true,  note: "Nhỏ hơn nước lỏng (1 000 kg/m³) nên nước đá nổi; cần que mảnh ấn chìm hẳn khi đo V." },
+  aluminum: { name: "Nhôm",     D: 2700, c1: "#e2e8f0", c2: "#94a3b8", stroke: "#475569", floats: false, note: "Kim loại nhẹ phổ biến làm vỏ máy bay và đồ gia dụng, chìm hoàn toàn trong nước." },
+  iron:     { name: "Sắt",      D: 7800, c1: "#64748b", c2: "#334155", stroke: "#1e293b", floats: false, note: "Khối lượng riêng lớn gấp 7,8 lần nước nên chìm nhanh xuống đáy bình chia độ." },
+  copper:   { name: "Đồng",     D: 8900, c1: "#fb923c", c2: "#c2410c", stroke: "#7c2d12", floats: false, note: "Nặng nhất trong 5 mẫu (8 900 kg/m³), dẫn điện và dẫn nhiệt rất tốt." }
+};
+
+const V1 = 100; // cm3 (mL)
+const CYL_MAX = 250; // mL
+const TRAY_POS = { x: 96, y: 318 };
+const SCALE_PAN = { x: 302, y: 274 };
+const CYL_X = 538;
+const CYL_TOP = 86;
+const CYL_BOT = 354;
+const CYL_W = 86;
+
+const matSel = document.getElementById("matSel");
+const volSlider = document.getElementById("volSlider");
+
+let state = {
+  stage: "tray", // tray | toScale | onScale | toCyl | inCyl
+  bx: TRAY_POS.x,
+  by: TRAY_POS.y,
+  mMeasured: false,
+  vMeasured: false,
+  measuredM: 0,
+  measuredV: 0,
+  waterVol: V1,
+  scaleDisplay: 0,
+  splashTimer: 0,
+  bubbles: [],
+  animT: 0,
+  startX: TRAY_POS.x,
+  startY: TRAY_POS.y
+};
+
+let lastTs = performance.now();
+
+function fmt(n, dec = 1) {
+  return n.toFixed(dec).replace(".", ",");
+}
+function fmtInt(n) {
+  return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+}
+
+function getMat() { return MATERIALS[matSel.value]; }
+function getVol() { return Number(volSlider.value); }
+function getBlockSize() {
+  const v = getVol();
+  const side = Math.round(30 + ((v - 20) / 80) * 20); // 30..50 px
+  return { w: side, h: Math.round(side * 0.84) };
+}
+function volToY(v) {
+  const usable = CYL_BOT - CYL_TOP - 16;
+  return CYL_BOT - 8 - (v / CYL_MAX) * usable;
+}
+
+function updateLabels() {
+  const m = getMat();
+  document.getElementById("matVal").textContent = m.name;
+  document.getElementById("volVal").textContent = getVol() + " cm³";
+}
+
+function updateMetrics() {
+  const m = getMat();
+  const mEl = document.getElementById("mOut");
+  const vEl = document.getElementById("vOut");
+  const dEl = document.getElementById("dOut");
+  const dwEl = document.getElementById("dwOut");
+  const box = document.getElementById("insightBox");
+
+  mEl.textContent = state.mMeasured ? fmt(state.measuredM, 1) + " g" : "— g";
+  vEl.textContent = state.vMeasured ? fmt(state.measuredV, 0) + " cm³" : "— cm³";
+
+  if (state.mMeasured && state.vMeasured) {
+    const D_gcm3 = state.measuredM / state.measuredV;
+    const D_kgm3 = Math.round(D_gcm3 * 1000);
+    const d_Nm3 = D_kgm3 * 10;
+    dEl.textContent = fmtInt(D_kgm3) + " kg/m³";
+    dwEl.textContent = fmtInt(d_Nm3) + " N/m³";
+    box.className = "insight-box";
+    box.innerHTML = `<strong>✔ Hoàn thành phép đo (${m.name}):</strong> D = ${fmt(state.measuredM, 1)} g / ${state.measuredV} cm³ = <b>${fmt(D_gcm3, 2)} g/cm³ = ${fmtInt(D_kgm3)} kg/m³</b>; d = 10D = <b>${fmtInt(d_Nm3)} N/m³</b>. ${m.note}`;
+  } else {
+    dEl.textContent = "— kg/m³";
+    dwEl.textContent = "— N/m³";
+    if (state.mMeasured && !state.vMeasured) {
+      box.className = "insight-box amber";
+      box.innerHTML = `<strong>Bước 1 xong:</strong> Cân chỉ m = <b>${fmt(state.measuredM, 1)} g</b>. Tiếp theo bấm <b>💧 Thả bình chia độ</b> để đo thể tích ΔV = V₂ − V₁!`;
+    } else if (!state.mMeasured && state.vMeasured) {
+      box.className = "insight-box amber";
+      box.innerHTML = `<strong>Đã đo thể tích:</strong> Mực nước dâng từ 100 cm³ lên ${V1 + state.measuredV} cm³ → ΔV = <b>${state.measuredV} cm³</b>. Bấm <b>⚖️ Đặt lên cân</b> để đo nốt khối lượng m!`;
+    } else {
+      box.className = "insight-box";
+      box.innerHTML = `<strong>Hướng dẫn thực hành:</strong> Bước 1: Bấm <b>Đặt lên cân</b> để đo khối lượng m (g). Bước 2: Bấm <b>Thả bình chia độ</b> để đo thể tích ΔV = V₂ − V₁ (cm³), hệ thống sẽ tự tính D và d!`;
+    }
+  }
+}
+
+function resetLab() {
+  if (window.LabAudio) LabAudio.playClick();
+  const sz = getBlockSize();
+  state.stage = "tray";
+  state.bx = TRAY_POS.x;
+  state.by = TRAY_POS.y - sz.h / 2;
+  state.mMeasured = false;
+  state.vMeasured = false;
+  state.measuredM = 0;
+  state.measuredV = 0;
+  state.waterVol = V1;
+  state.scaleDisplay = 0;
+  state.splashTimer = 0;
+  state.bubbles = [];
+  state.animT = 0;
+  updateLabels();
+  updateMetrics();
+}
+
+function putOnScale() {
+  if (window.LabAudio) LabAudio.playClick();
+  state.startX = state.bx;
+  state.startY = state.by;
+  state.animT = 0;
+  state.stage = "toScale";
+  if (state.stage !== "inCyl") state.waterVol = V1;
+}
+
+function dropInCylinder() {
+  if (window.LabAudio) LabAudio.playClick();
+  state.startX = state.bx;
+  state.startY = state.by;
+  state.animT = 0;
+  state.stage = "toCyl";
+  state.scaleDisplay = 0;
+}
+
+function spawnSplash() {
+  state.splashTimer = 0.7;
+  state.bubbles = [];
+  for (let i = 0; i < 12; i++) {
+    state.bubbles.push({
+      x: CYL_X + (Math.random() - 0.5) * 44,
+      y: CYL_BOT - 24 - Math.random() * 40,
+      r: 2 + Math.random() * 3.5,
+      vy: 38 + Math.random() * 45
+    });
+  }
+}
+
+function step(ts) {
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+  const mat = getMat();
+  const vol = getVol();
+  const sz = getBlockSize();
+  const trueMass = (mat.D / 1000) * vol; // grams
+
+  if (state.stage === "tray") {
+    state.bx = TRAY_POS.x;
+    state.by = TRAY_POS.y - sz.h / 2;
+    state.waterVol += (V1 - state.waterVol) * Math.min(1, dt * 8);
+    state.scaleDisplay += (0 - state.scaleDisplay) * Math.min(1, dt * 10);
+  } else if (state.stage === "toScale") {
+    state.animT = Math.min(1, state.animT + dt * 2.4);
+    const t = state.animT;
+    const ease = 1 - Math.pow(1 - t, 3);
+    const tx = SCALE_PAN.x;
+    const ty = SCALE_PAN.y - sz.h / 2;
+    state.bx = state.startX + (tx - state.startX) * ease;
+    state.by = state.startY + (ty - state.startY) * ease - Math.sin(t * Math.PI) * 75;
+    state.waterVol += (V1 - state.waterVol) * Math.min(1, dt * 8);
+    if (t >= 1) {
+      state.stage = "onScale";
+      state.bx = tx;
+      state.by = ty;
+      const wasBoth = state.mMeasured && state.vMeasured;
+      state.mMeasured = true;
+      state.measuredM = trueMass;
+      if (window.LabAudio) LabAudio.playImpact(0.42);
+      if (state.mMeasured && state.vMeasured && !wasBoth && window.LabAudio) {
+        setTimeout(() => LabAudio.playSuccess(), 180);
+      }
+      updateMetrics();
+    }
+  } else if (state.stage === "onScale") {
+    state.bx = SCALE_PAN.x;
+    state.by = SCALE_PAN.y - sz.h / 2;
+    state.scaleDisplay += (trueMass - state.scaleDisplay) * Math.min(1, dt * 12);
+    state.waterVol += (V1 - state.waterVol) * Math.min(1, dt * 8);
+  } else if (state.stage === "toCyl") {
+    state.animT = Math.min(1, state.animT + dt * 1.65);
+    const t = state.animT;
+    const targetY = mat.floats ? (volToY(V1 + vol) + sz.h / 2 + 8) : (CYL_BOT - 9 - sz.h / 2);
+    if (t < 0.5) {
+      const k = t / 0.5;
+      const ease = 1 - Math.pow(1 - k, 2);
+      state.bx = state.startX + (CYL_X - state.startX) * ease;
+      state.by = state.startY + (58 - state.startY) * ease - Math.sin(k * Math.PI) * 35;
+    } else {
+      const k = (t - 0.5) / 0.5;
+      const ease = k * k;
+      state.bx = CYL_X;
+      state.by = 58 + (targetY - 58) * ease;
+      const waterY = volToY(state.waterVol);
+      if (state.by + sz.h / 2 > waterY && state.splashTimer <= 0) {
+        if (window.LabAudio) LabAudio.playSplash();
+        spawnSplash();
+      }
+      if (state.by + sz.h / 2 > waterY) {
+        const subRatio = Math.max(0, Math.min(1, (state.by + sz.h / 2 - waterY) / sz.h));
+        state.waterVol = V1 + vol * subRatio;
+      }
+    }
+    if (t >= 1) {
+      state.stage = "inCyl";
+      state.bx = CYL_X;
+      state.by = targetY;
+      state.waterVol = V1 + vol;
+      const wasBoth = state.mMeasured && state.vMeasured;
+      state.vMeasured = true;
+      state.measuredV = vol;
+      if (!mat.floats && window.LabAudio) LabAudio.playImpact(0.28);
+      if (state.mMeasured && state.vMeasured && !wasBoth && window.LabAudio) {
+        setTimeout(() => LabAudio.playSuccess(), 220);
+      }
+      updateMetrics();
+    }
+  } else if (state.stage === "inCyl") {
+    const targetY = mat.floats ? (volToY(V1 + vol) + sz.h / 2 + 8) : (CYL_BOT - 9 - sz.h / 2);
+    state.bx = CYL_X;
+    state.by += (targetY - state.by) * Math.min(1, dt * 8);
+    state.waterVol += ((V1 + vol) - state.waterVol) * Math.min(1, dt * 8);
+  }
+
+  if (state.splashTimer > 0) state.splashTimer = Math.max(0, state.splashTimer - dt);
+  const surfY = volToY(state.waterVol);
+  state.bubbles.forEach((b) => {
+    b.y -= b.vy * dt;
+    b.x += Math.sin(ts * 0.008 + b.r) * 0.35;
+  });
+  state.bubbles = state.bubbles.filter((b) => b.y > surfY + 3);
+
+  draw(ts);
+  requestAnimationFrame(step);
+}
+
+function drawBlock(x, y, w, h, mat) {
+  ctx.save();
+  const grad = ctx.createLinearGradient(x - w / 2, y - h / 2, x + w / 2, y + h / 2);
+  grad.addColorStop(0, mat.c1);
+  grad.addColorStop(1, mat.c2);
+  ctx.fillStyle = grad;
+  ctx.strokeStyle = mat.stroke;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(x - w / 2, y - h / 2, w, h, 5);
+  ctx.fill();
+  ctx.stroke();
+
+  // subtle texture highlight
+  ctx.fillStyle = "rgba(255,255,255,0.22)";
+  ctx.fillRect(x - w / 2 + 4, y - h / 2 + 4, w - 8, 5);
+
+  ctx.fillStyle = mat.name === "Nhôm" || mat.name === "Nước đá" ? "#0f172a" : "#ffffff";
+  ctx.font = "bold 11px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(mat.name.split(" ")[0], x, y + 2);
+  ctx.restore();
+}
+
+function draw(ts) {
+  const W = canvas.width, H = canvas.height;
+  const mat = getMat();
+  const sz = getBlockSize();
+
+  // Background lab wall & bench
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#eff6ff");
+  bg.addColorStop(0.84, "#f8fafc");
+  bg.addColorStop(0.84, "#cbd5e1");
+  bg.addColorStop(1, "#94a3b8");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Bench top edge
+  ctx.fillStyle = "#64748b";
+  ctx.fillRect(0, 354, W, 4);
+
+  // Subtle step title bar at top
+  ctx.fillStyle = "#1b365d";
+  ctx.font = "bold 13px Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillText("① Khay mẫu vật", 44, 28);
+  ctx.textAlign = "center";
+  ctx.fillText("② Cân điện tử (đo m)", 302, 28);
+  ctx.fillText("③ Bình chia độ (đo ΔV)", 538, 28);
+
+  // 1. Specimen Tray (Left)
+  ctx.fillStyle = "#e2e8f0";
+  ctx.strokeStyle = "#64748b";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(36, 318, 120, 14, 5);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#475569";
+  ctx.fillRect(48, 332, 96, 22);
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText(`Mẫu: ${mat.name}`, 96, 382);
+  ctx.fillStyle = "#475569";
+  ctx.font = "11.5px Segoe UI";
+  ctx.fillText(`V = ${getVol()} cm³`, 96, 398);
+
+  // 2. Digital Scale (Center)
+  // Scale body
+  ctx.fillStyle = "#f1f5f9";
+  ctx.strokeStyle = "#334155";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(212, 290, 180, 64, 10);
+  ctx.fill();
+  ctx.stroke();
+  // Scale stem & stainless pan
+  ctx.fillStyle = "#94a3b8";
+  ctx.fillRect(288, 280, 28, 10);
+  ctx.fillStyle = "#cbd5e1";
+  ctx.strokeStyle = "#475569";
+  ctx.beginPath();
+  ctx.roundRect(236, 272, 132, 9, 4);
+  ctx.fill();
+  ctx.stroke();
+  // LCD Screen
+  ctx.fillStyle = "#0f172a";
+  ctx.beginPath();
+  ctx.roundRect(232, 304, 140, 36, 6);
+  ctx.fill();
+  ctx.strokeStyle = "#334155";
+  ctx.stroke();
+  ctx.fillStyle = "#4ade80";
+  ctx.font = "bold 20px Consolas, monospace";
+  ctx.textAlign = "right";
+  ctx.fillText(fmt(state.scaleDisplay, 1) + " g", 362, 329);
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText("Cân điện tử (ĐCNN 0,1 g)", 302, 382);
+
+  // 3. Graduated Cylinder (Right)
+  const cxLeft = CYL_X - CYL_W / 2;
+  const cxRight = CYL_X + CYL_W / 2;
+  const waterY = volToY(state.waterVol);
+
+  // Cylinder base
+  ctx.fillStyle = "#cbd5e1";
+  ctx.strokeStyle = "#475569";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(cxLeft - 14, CYL_BOT - 4, CYL_W + 28, 10, 4);
+  ctx.fill();
+  ctx.stroke();
+
+  // Cylinder interior back glass
+  ctx.fillStyle = "rgba(255,255,255,0.72)";
+  ctx.fillRect(cxLeft, CYL_TOP, CYL_W, CYL_BOT - CYL_TOP - 4);
+
+  // Water fill
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(cxLeft + 2, CYL_TOP, CYL_W - 4, CYL_BOT - CYL_TOP - 6);
+  ctx.clip();
+
+  const wGrad = ctx.createLinearGradient(0, waterY, 0, CYL_BOT);
+  wGrad.addColorStop(0, "rgba(56, 189, 248, 0.58)");
+  wGrad.addColorStop(1, "rgba(14, 116, 144, 0.72)");
+  ctx.fillStyle = wGrad;
+  ctx.beginPath();
+  ctx.moveTo(cxLeft, CYL_BOT);
+  ctx.lineTo(cxLeft, waterY);
+  const waveAmp = state.splashTimer > 0 ? 4 * state.splashTimer : 0.8;
+  for (let px = 0; px <= CYL_W; px += 8) {
+    const wy = waterY + Math.sin(px * 0.16 + ts * 0.012) * waveAmp;
+    ctx.lineTo(cxLeft + px, wy);
+  }
+  ctx.lineTo(cxRight, CYL_BOT);
+  ctx.closePath();
+  ctx.fill();
+
+  // Bubbles
+  ctx.fillStyle = "rgba(255,255,255,0.75)";
+  state.bubbles.forEach((b) => {
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Draw block inside cylinder if inCyl or falling inside
+  if (state.stage === "inCyl" || (state.stage === "toCyl" && state.animT >= 0.5)) {
+    drawBlock(state.bx, state.by, sz.w, sz.h, mat);
+  }
+  ctx.restore();
+
+  // Thin stainless rod pushing floating block under water (pedagogically accurate for KHTN 8!)
+  if (state.stage === "inCyl" && mat.floats) {
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(CYL_X, CYL_TOP - 18);
+    ctx.lineTo(CYL_X, state.by - sz.h / 2);
+    ctx.stroke();
+    ctx.fillStyle = "#1e293b";
+    ctx.fillRect(CYL_X - 10, CYL_TOP - 22, 20, 6);
+    // Clean label top-right of cylinder rim
+    ctx.fillStyle = "#b45309";
+    ctx.font = "bold 11px Segoe UI";
+    ctx.textAlign = "center";
+    ctx.fillText("Que mảnh ấn chìm hẳn", CYL_X, CYL_TOP - 28);
+  }
+
+  // Cylinder walls & rim
+  ctx.strokeStyle = "#334155";
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(cxLeft - 4, CYL_TOP);
+  ctx.lineTo(cxLeft, CYL_TOP + 6);
+  ctx.lineTo(cxLeft, CYL_BOT - 4);
+  ctx.lineTo(cxRight, CYL_BOT - 4);
+  ctx.lineTo(cxRight, CYL_TOP + 6);
+  ctx.lineTo(cxRight + 4, CYL_TOP);
+  ctx.stroke();
+
+  // Scale ticks on cylinder
+  ctx.font = "10.5px Segoe UI";
+  ctx.textAlign = "right";
+  for (let v = 10; v <= CYL_MAX; v += 10) {
+    const ty = volToY(v);
+    const major = v % 50 === 0;
+    ctx.strokeStyle = major ? "#1e293b" : "#64748b";
+    ctx.lineWidth = major ? 1.6 : 1;
+    ctx.beginPath();
+    ctx.moveTo(cxLeft + 2, ty);
+    ctx.lineTo(cxLeft + (major ? 16 : 9), ty);
+    ctx.stroke();
+    if (major) {
+      ctx.fillStyle = "#1e293b";
+      ctx.fillText(v + "", cxLeft - 6, ty + 4);
+    }
+  }
+  ctx.fillStyle = "#475569";
+  ctx.font = "bold 10.5px Segoe UI";
+  ctx.textAlign = "right";
+  ctx.fillText("cm³", cxLeft - 6, CYL_TOP + 8);
+
+  // V1 dashed reference line & callout on right
+  const yV1 = volToY(V1);
+  ctx.save();
+  ctx.strokeStyle = "#0369a1";
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([4, 3]);
+  ctx.beginPath();
+  ctx.moveTo(cxLeft, yV1);
+  ctx.lineTo(cxRight + 14, yV1);
+  ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = "#0369a1";
+  ctx.font = "bold 11.5px Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillText("V₁ = 100", cxRight + 16, yV1 + 4);
+
+  // V2 reference line & ΔV bracket when dropped
+  if (state.waterVol > V1 + 2) {
+    const yV2 = volToY(state.waterVol);
+    ctx.save();
+    ctx.strokeStyle = "#dc2626";
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(cxLeft, yV2);
+    ctx.lineTo(cxRight + 14, yV2);
+    ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = "#dc2626";
+    ctx.font = "bold 11.5px Segoe UI";
+    ctx.textAlign = "left";
+    ctx.fillText(`V₂ = ${Math.round(state.waterVol)}`, cxRight + 16, yV2 + 4);
+
+    // ΔV vertical bracket (value shown cleanly below cylinder to avoid crowding V1/V2)
+    if (yV1 - yV2 > 10) {
+      const bx = cxRight + 8;
+      ctx.strokeStyle = "#15803d";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(bx, yV2 + 2);
+      ctx.lineTo(bx, yV1 - 2);
+      ctx.stroke();
+    }
+  }
+
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText("Bình chia độ (GHĐ 250 cm³)", CYL_X, 382);
+  if (state.waterVol > V1 + 2) {
+    ctx.fillStyle = "#15803d";
+    ctx.font = "bold 12px Segoe UI";
+    ctx.fillText(`ΔV = V₂ − V₁ = ${Math.round(state.waterVol - V1)} cm³`, CYL_X, 399);
+  }
+
+  // Draw block when outside cylinder
+  if (!(state.stage === "inCyl" || (state.stage === "toCyl" && state.animT >= 0.5))) {
+    drawBlock(state.bx, state.by, sz.w, sz.h, mat);
+  }
+}
+
+matSel.onchange = () => resetLab();
+volSlider.oninput = () => resetLab();
+
+renderLabFooterNav("khtn8-01");
+resetLab();
+requestAnimationFrame(step);
+</script>
+</body>
+</html>

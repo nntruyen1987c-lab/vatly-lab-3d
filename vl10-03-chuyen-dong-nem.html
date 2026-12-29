@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chuyển động Ném ngang &amp; Ném xiên — Vật lí 10</title>
+<link rel="stylesheet" href="lab-core.css">
+<style>
+.angle-pills {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.angle-pill {
+  flex: 1;
+  padding: 4px 6px;
+  border-radius: 6px;
+  border: 1.5px solid #bfdbfe;
+  background: #eff6ff;
+  color: #1e40af;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.angle-pill:hover { background: #1e40af; color: #fff; border-color: #1e40af; }
+.dot-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+</style>
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 10</span>
+    <div class="lab-title-block">
+      <h1>🎯 Chuyển động Ném ngang &amp; Ném xiên (Tầm cao H, Tầm xa L)</h1>
+      <p>Vật lí 10 · Bài 12 (KNTT) — Quỹ đạo parabol, giữ tối đa 4 đường bắn để so sánh góc 30°, 45°, 60°</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span>Trường bắn quỹ đạo parabol (tỉ lệ thực 1:1)</span>
+      <span class="sgk-tag">g = 9,8 m/s²</span>
+    </h2>
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tabOblique" onclick="setMode('oblique')">1. Ném xiên từ mặt đất (góc α)</button>
+      <button class="mode-tab" id="tabHoriz" onclick="setMode('horiz')">2. Ném ngang từ độ cao h</button>
+    </div>
+    <div class="canvas-stage">
+      <canvas id="projCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar" id="formulaBar">
+      H_max = v₀²·sin²α / (2g) &nbsp;|&nbsp; L_max = v₀²·sin(2α) / g &nbsp;|&nbsp; t_bay = 2·v₀·sinα / g &nbsp;(L cực đại tại α = 45°)
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span>Điều khiển bắn &amp; So sánh tối đa 4 quỹ đạo</span><span class="sgk-tag" id="shotCountTag">0 / 4 vết</span></h2>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Vận tốc ném ban đầu v₀</span><span class="ctrl-val" id="v0Val">25 m/s</span></div>
+      <input type="range" id="v0Slider" min="10" max="35" step="1" value="25">
+    </div>
+
+    <div class="ctrl-group" id="grpAngle">
+      <div class="ctrl-row"><span>Góc ném α so với phương ngang</span><span class="ctrl-val" id="angVal">45°</span></div>
+      <input type="range" id="angSlider" min="15" max="75" step="1" value="45">
+      <div class="angle-pills">
+        <button class="angle-pill" onclick="quickAngle(30)">Góc 30°</button>
+        <button class="angle-pill" onclick="quickAngle(45)">Góc 45° (Cực đại)</button>
+        <button class="angle-pill" onclick="quickAngle(60)">Góc 60°</button>
+      </div>
+    </div>
+
+    <div class="ctrl-group" id="grpHeight" style="display:none;">
+      <div class="ctrl-row"><span>Độ cao ném ngang h</span><span class="ctrl-val" id="hVal">20 m</span></div>
+      <input type="range" id="hSlider" min="5" max="40" step="1" value="20">
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Tốc độ phát (quay chậm)</span><span class="ctrl-val" id="spdVal">0,75×</span></div>
+      <input type="range" id="spdSlider" min="0.25" max="1" step="0.25" value="0.75">
+    </div>
+
+    <div class="btn-row">
+      <button class="lab-btn primary" id="btnFire" onclick="fireShot()">🎯 Bắn</button>
+      <button class="lab-btn accent" id="btnPause" onclick="togglePause()">⏸ Tạm dừng</button>
+      <button class="lab-btn ghost" onclick="clearShots()">🗑 Xóa vết</button>
+    </div>
+
+    <div class="metrics-grid cols3">
+      <div class="metric-box highlight"><div class="metric-lbl">Tầm cao H_max</div><div class="metric-num" id="mH">15,9 m</div></div>
+      <div class="metric-box good"><div class="metric-lbl">Tầm xa L_max</div><div class="metric-num" id="mL">63,8 m</div></div>
+      <div class="metric-box warn"><div class="metric-lbl">Thời gian t_bay</div><div class="metric-num" id="mT">3,61 s</div></div>
+      <div class="metric-box"><div class="metric-lbl">Thời gian bay t</div><div class="metric-num" id="mCurT">0,00 s</div></div>
+      <div class="metric-box"><div class="metric-lbl">Vận tốc tức thời v</div><div class="metric-num" id="mCurV">25,0 m/s</div></div>
+      <div class="metric-box"><div class="metric-lbl">Tọa độ (x ; y)</div><div class="metric-num" id="mCurXY" style="font-size:13.5px;">0,0 ; 0,0 m</div></div>
+    </div>
+
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Lần</th>
+          <th>v₀ (m/s)</th>
+          <th id="thParam">Góc α</th>
+          <th>H_max (m)</th>
+          <th>L_max (m)</th>
+          <th>t_bay (s)</th>
+        </tr>
+      </thead>
+      <tbody id="shotTableBody">
+        <tr><td colspan="6" style="color:#64748b;">Chưa có đường bắn nào — hãy bấm "🎯 Bắn" (thử 30°, 45°, 60°!)</td></tr>
+      </tbody>
+    </table>
+
+    <div class="insight-box" id="insightBox">
+      <strong>Mẹo thí nghiệm:</strong> Giữ nguyên <b>v₀ = 25 m/s</b>, lần lượt bấm nhanh <b>Góc 30° → Bắn</b>, <b>Góc 45° → Bắn</b>, <b>Góc 60° → Bắn</b> để kiểm chứng 30° và 60° có <b>cùng tầm xa L</b>, còn 45° xa nhất!
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const g = 9.8;
+const COLORS = ["#1e40af", "#dc2626", "#0f766e", "#d97706"];
+const canvas = document.getElementById("projCanvas");
+const ctx = canvas.getContext("2d");
+
+const v0Slider = document.getElementById("v0Slider");
+const angSlider = document.getElementById("angSlider");
+const hSlider = document.getElementById("hSlider");
+const spdSlider = document.getElementById("spdSlider");
+const btnPause = document.getElementById("btnPause");
+
+let mode = "oblique"; // "oblique" | "horiz"
+let shots = []; // max 4 saved completed/active shots
+let activeShot = null;
+let paused = false;
+let rafId = null;
+let lastTs = 0;
+
+function fmt(n, d = 1) {
+  return (Math.abs(n) < 1e-9 ? 0 : n).toFixed(d).replace(".", ",");
+}
+
+function getTheoretical(m, v0, angDeg, h) {
+  if (m === "horiz") {
+    const tFlight = Math.sqrt((2 * h) / g);
+    const L = v0 * tFlight;
+    return { H: h, L, tFlight, vx0: v0, vy0: 0, y0: h };
+  }
+  const rad = (angDeg * Math.PI) / 180;
+  const vx0 = v0 * Math.cos(rad);
+  const vy0 = v0 * Math.sin(rad);
+  const tFlight = (2 * vy0) / g;
+  const H = (vy0 * vy0) / (2 * g);
+  const L = (v0 * v0 * Math.sin(2 * rad)) / g;
+  return { H, L, tFlight, vx0, vy0, y0: 0 };
+}
+
+function setMode(m) {
+  if (mode === m) return;
+  mode = m;
+  document.getElementById("tabOblique").classList.toggle("active", m === "oblique");
+  document.getElementById("tabHoriz").classList.toggle("active", m === "horiz");
+  document.getElementById("grpAngle").style.display = m === "oblique" ? "" : "none";
+  document.getElementById("grpHeight").style.display = m === "horiz" ? "" : "none";
+  document.getElementById("thParam").textContent = m === "oblique" ? "Góc α" : "Độ cao h";
+  document.getElementById("formulaBar").innerHTML = m === "oblique"
+    ? "H_max = v₀²·sin²α / (2g) &nbsp;|&nbsp; L_max = v₀²·sin(2α) / g &nbsp;|&nbsp; t_bay = 2·v₀·sinα / g &nbsp;(L cực đại tại α = 45°)"
+    : "x = v₀·t &nbsp;|&nbsp; y = h − ½g·t² &nbsp;|&nbsp; t_bay = √(2h/g) &nbsp;|&nbsp; L_max = v₀·√(2h/g) &nbsp;(t_bay không phụ thuộc v₀!)";
+  if (window.LabAudio) LabAudio.playClick();
+  clearShots(false);
+}
+
+function quickAngle(deg) {
+  angSlider.value = deg;
+  if (window.LabAudio) LabAudio.playClick();
+  updateLabels();
+  draw();
+}
+
+function updateLabels() {
+  const v0 = Number(v0Slider.value);
+  const ang = Number(angSlider.value);
+  const h = Number(hSlider.value);
+  document.getElementById("v0Val").textContent = v0 + " m/s";
+  document.getElementById("angVal").textContent = ang + "°";
+  document.getElementById("hVal").textContent = h + " m";
+  document.getElementById("spdVal").textContent = fmt(Number(spdSlider.value), 2) + "×";
+
+  const th = getTheoretical(mode, v0, ang, h);
+  if (!activeShot) {
+    document.getElementById("mH").textContent = fmt(th.H, 1) + " m";
+    document.getElementById("mL").textContent = fmt(th.L, 1) + " m";
+    document.getElementById("mT").textContent = fmt(th.tFlight, 2) + " s";
+    document.getElementById("mCurT").textContent = "0,00 s";
+    document.getElementById("mCurV").textContent = fmt(v0, 1) + " m/s";
+    document.getElementById("mCurXY").textContent = `0,0 ; ${fmt(th.y0, 1)} m`;
+  }
+}
+
+function renderTable() {
+  document.getElementById("shotCountTag").textContent = shots.length + " / 4 vết";
+  const tbody = document.getElementById("shotTableBody");
+  if (shots.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" style="color:#64748b;">Chưa có đường bắn nào — hãy bấm "🎯 Bắn"${mode === "oblique" ? " (thử 30°, 45°, 60°!)" : ""}</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = shots.map((s, idx) => `
+    <tr>
+      <td><span class="dot-swatch" style="background:${s.color}"></span>#${idx + 1}</td>
+      <td>${s.v0}</td>
+      <td>${s.mode === "oblique" ? s.ang + "°" : s.h + " m"}</td>
+      <td>${fmt(s.H, 1)}</td>
+      <td><b>${fmt(s.L, 1)}</b></td>
+      <td>${fmt(s.tFlight, 2)}</td>
+    </tr>
+  `).join("");
+}
+
+function updateInsight() {
+  const box = document.getElementById("insightBox");
+  if (mode === "oblique") {
+    let pair = null;
+    for (let i = 0; i < shots.length; i++) {
+      for (let j = i + 1; j < shots.length; j++) {
+        if (shots[i].v0 === shots[j].v0 && shots[i].ang + shots[j].ang === 90 && shots[i].ang !== shots[j].ang) {
+          pair = [shots[i], shots[j]];
+        }
+      }
+    }
+    const has45 = shots.some((s) => s.ang === 45);
+    if (pair) {
+      box.className = "insight-box";
+      box.innerHTML = `<strong>✔ Phát hiện tuyệt vời!</strong> Hai góc phụ nhau <b>${pair[0].ang}° và ${pair[1].ang}°</b> (cùng v₀ = ${pair[0].v0} m/s) cho <b>cùng tầm xa L = ${fmt(pair[0].L, 1)} m</b> vì sin(2·${pair[0].ang}°) = sin(2·${pair[1].ang}°)!` +
+        (has45 ? ` Trong khi đó, góc <b>45°</b> đạt tầm xa cực đại lớn nhất!` : ` Hãy bắn thêm góc <b>45°</b> để thấy tầm xa đạt cực đại!`);
+    } else if (has45 && shots.length >= 2) {
+      box.className = "insight-box";
+      box.innerHTML = `<strong>Cực đại tại α = 45°:</strong> Vì sin(2α) đạt giá trị lớn nhất bằng 1 khi 2α = 90° ⇒ α = 45°, nên quỹ đạo 45° luôn bay xa nhất với cùng vận tốc đầu v₀!`;
+    } else {
+      box.className = "insight-box";
+      box.innerHTML = `<strong>Mẹo thí nghiệm:</strong> Giữ nguyên <b>v₀</b>, lần lượt bắn <b>30°</b>, <b>45°</b> và <b>60°</b> để so sánh trực quan 3 quỹ đạo màu khác nhau trên cùng mặt phẳng!`;
+    }
+  } else {
+    const sameH = shots.length >= 2 && shots.every((s) => s.h === shots[0].h);
+    if (sameH) {
+      box.className = "insight-box";
+      box.innerHTML = `<strong>✔ Độc lập phương ngang – thẳng đứng:</strong> Cùng độ cao h = ${shots[0].h} m, mọi phát bắn có <b>cùng thời gian rơi t_bay = ${fmt(shots[0].tFlight, 2)} s</b> không phụ thuộc v₀, còn tầm xa L tỉ lệ thuận với v₀!`;
+    } else {
+      box.className = "insight-box";
+      box.innerHTML = `<strong>Ném ngang:</strong> Thử giữ nguyên độ cao <b>h</b> rồi thay đổi <b>v₀</b> (ví dụ 15, 25, 35 m/s) để thấy thời gian chạm đất t_bay = √(2h/g) hoàn toàn không đổi!`;
+    }
+  }
+}
+
+function fireShot() {
+  if (rafId) cancelAnimationFrame(rafId);
+  paused = false;
+  btnPause.textContent = "⏸ Tạm dừng";
+
+  const v0 = Number(v0Slider.value);
+  const ang = Number(angSlider.value);
+  const h = Number(hSlider.value);
+  const th = getTheoretical(mode, v0, ang, h);
+
+  // Keep max 4 shots (FIFO replace oldest when already 4)
+  let colorIdx = shots.length % COLORS.length;
+  if (shots.length >= 4) {
+    const oldestColor = shots[0].color;
+    shots.shift();
+    colorIdx = COLORS.indexOf(oldestColor);
+    if (colorIdx < 0) colorIdx = 0;
+  }
+
+  const shot = {
+    mode, v0, ang, h,
+    H: th.H, L: th.L, tFlight: th.tFlight,
+    vx0: th.vx0, vy0: th.vy0, y0: th.y0,
+    color: COLORS[colorIdx],
+    t: 0,
+    done: false,
+    pts: [[0, th.y0]]
+  };
+  shots.push(shot);
+  activeShot = shot;
+  renderTable();
+  updateInsight();
+
+  document.getElementById("mH").textContent = fmt(shot.H, 1) + " m";
+  document.getElementById("mL").textContent = fmt(shot.L, 1) + " m";
+  document.getElementById("mT").textContent = fmt(shot.tFlight, 2) + " s";
+
+  if (window.LabAudio) LabAudio.playSwitch();
+  lastTs = performance.now();
+  rafId = requestAnimationFrame(step);
+}
+
+function step(ts) {
+  if (!activeShot || paused) return;
+  const dtReal = Math.min(0.04, (ts - lastTs) / 1000);
+  lastTs = ts;
+  const dt = dtReal * Number(spdSlider.value);
+
+  activeShot.t += dt;
+  if (activeShot.t >= activeShot.tFlight) {
+    activeShot.t = activeShot.tFlight;
+    activeShot.done = true;
+    activeShot.pts.push([activeShot.L, 0]);
+    if (window.LabAudio) LabAudio.playImpact(0.85);
+  } else {
+    const x = activeShot.vx0 * activeShot.t;
+    const y = Math.max(0, activeShot.y0 + activeShot.vy0 * activeShot.t - 0.5 * g * activeShot.t * activeShot.t);
+    activeShot.pts.push([x, y]);
+  }
+
+  const vx = activeShot.vx0;
+  const vy = activeShot.vy0 - g * activeShot.t;
+  const speed = Math.hypot(vx, vy);
+  const curPt = activeShot.pts[activeShot.pts.length - 1];
+  document.getElementById("mCurT").textContent = fmt(activeShot.t, 2) + " s";
+  document.getElementById("mCurV").textContent = fmt(speed, 1) + " m/s";
+  document.getElementById("mCurXY").textContent = `${fmt(curPt[0], 1)} ; ${fmt(curPt[1], 1)} m`;
+
+  draw();
+  if (!activeShot.done) {
+    rafId = requestAnimationFrame(step);
+  } else {
+    updateInsight();
+  }
+}
+
+function togglePause() {
+  if (!activeShot || activeShot.done) return;
+  paused = !paused;
+  btnPause.textContent = paused ? "▶ Tiếp tục" : "⏸ Tạm dừng";
+  if (window.LabAudio) LabAudio.playClick();
+  if (!paused) {
+    lastTs = performance.now();
+    rafId = requestAnimationFrame(step);
+  }
+}
+
+function clearShots(playSnd = true) {
+  if (rafId) cancelAnimationFrame(rafId);
+  shots = [];
+  activeShot = null;
+  paused = false;
+  btnPause.textContent = "⏸ Tạm dừng";
+  if (playSnd && window.LabAudio) LabAudio.playClick();
+  updateLabels();
+  renderTable();
+  updateInsight();
+  draw();
+}
+
+function niceStep(range, target = 6) {
+  const raw = range / target;
+  const pow = Math.pow(10, Math.floor(Math.log10(Math.max(raw, 1e-6))));
+  const n = raw / pow;
+  if (n <= 1.2) return 1 * pow;
+  if (n <= 2.5) return 2 * pow;
+  if (n <= 5.5) return 5 * pow;
+  return 10 * pow;
+}
+
+function drawArrow(x1, y1, x2, y2, color, lw = 2.4) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  if (len < 3) return;
+  const ang = Math.atan2(dy, dx);
+  const head = Math.min(9, Math.max(6, len * 0.32));
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = lw;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2 - Math.cos(ang) * head * 0.6, y2 - Math.sin(ang) * head * 0.6);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - head * Math.cos(ang - 0.42), y2 - head * Math.sin(ang - 0.42));
+  ctx.lineTo(x2 - head * Math.cos(ang + 0.42), y2 - head * Math.sin(ang + 0.42));
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function draw() {
+  const W = canvas.width, Hc = canvas.height;
+  ctx.clearRect(0, 0, W, Hc);
+
+  // Sky & ground backdrop
+  const padL = 52, padR = 24, padT = 26, padB = 46;
+  const groundY = Hc - padB;
+  const plotW = W - padL - padR;
+  const plotH = groundY - padT;
+
+  const sky = ctx.createLinearGradient(0, 0, 0, groundY);
+  sky.addColorStop(0, "#dbeafe");
+  sky.addColorStop(1, "#f8fafc");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, groundY);
+  ctx.fillStyle = "#64748b";
+  ctx.fillRect(0, groundY, W, padB);
+  ctx.fillStyle = "#16a34a";
+  ctx.fillRect(0, groundY, W, 5);
+
+  // Determine uniform 1:1 scale (px per meter) fitting current preview & all saved shots
+  const v0 = Number(v0Slider.value);
+  const ang = Number(angSlider.value);
+  const h = Number(hSlider.value);
+  const preview = getTheoretical(mode, v0, ang, h);
+
+  let maxX = Math.max(30, preview.L * 1.12);
+  let maxY = Math.max(16, preview.H * 1.24);
+  if (mode === "oblique") {
+    // Keep stable comparison window for current v0 up to 45 deg range
+    maxX = Math.max(maxX, (v0 * v0 / g) * 1.08);
+    maxY = Math.max(maxY, (v0 * v0 / (2 * g)) * 0.92);
+  }
+  shots.forEach((s) => {
+    maxX = Math.max(maxX, s.L * 1.12);
+    maxY = Math.max(maxY, s.H * 1.24);
+  });
+
+  const scale = Math.min(plotW / maxX, plotH / maxY);
+  const visMaxX = plotW / scale;
+  const visMaxY = plotH / scale;
+
+  const mapX = (xm) => padL + xm * scale;
+  const mapY = (ym) => groundY - ym * scale;
+
+  // Grid & meter axes
+  const stepX = niceStep(visMaxX, 7);
+  ctx.font = "10.5px Segoe UI";
+  ctx.textAlign = "center";
+  for (let xm = 0; xm <= visMaxX; xm += stepX) {
+    const px = mapX(xm);
+    ctx.strokeStyle = xm === 0 ? "#334155" : "rgba(148, 163, 184, 0.35)";
+    ctx.lineWidth = xm === 0 ? 1.6 : 1;
+    ctx.beginPath();
+    ctx.moveTo(px, padT);
+    ctx.lineTo(px, groundY);
+    ctx.stroke();
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillText(Math.round(xm) + " m", px, groundY + 20);
+  }
+
+  const stepY = niceStep(visMaxY, 5);
+  ctx.textAlign = "right";
+  for (let ym = stepY; ym <= visMaxY; ym += stepY) {
+    const py = mapY(ym);
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(padL, py);
+    ctx.lineTo(W - padR, py);
+    ctx.stroke();
+    ctx.fillStyle = "#334155";
+    ctx.fillText(Math.round(ym) + " m", padL - 6, py + 4);
+  }
+  ctx.fillStyle = "#1b365d";
+  ctx.font = "bold 11px Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillText("y (m)", 10, padT + 4);
+  ctx.fillStyle = "#fef08a";
+  ctx.textAlign = "right";
+  ctx.fillText("Tầm xa x (m)", W - 12, groundY + 37);
+
+  // Horizontal launch platform tower
+  const launchY = mapY(mode === "horiz" ? h : 0);
+  if (mode === "horiz") {
+    ctx.fillStyle = "#475569";
+    ctx.fillRect(padL - 26, launchY, 26, groundY - launchY);
+    ctx.strokeStyle = "#1e293b";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(padL - 26, launchY, 26, groundY - launchY);
+    // Height bracket label
+    ctx.fillStyle = "#1e40af";
+    ctx.font = "bold 11px Segoe UI";
+    ctx.textAlign = "center";
+    ctx.fillText("h=" + h + "m", padL - 13, Math.min(groundY - 8, (launchY + groundY) / 2 + 4));
+  }
+
+  // Faint aim guide line
+  const aimRad = mode === "horiz" ? 0 : (ang * Math.PI) / 180;
+  ctx.save();
+  ctx.strokeStyle = "rgba(30, 64, 175, 0.35)";
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([5, 5]);
+  ctx.beginPath();
+  ctx.moveTo(padL, launchY);
+  ctx.lineTo(padL + Math.cos(aimRad) * 58, launchY - Math.sin(aimRad) * 58);
+  ctx.stroke();
+  ctx.restore();
+
+  // Draw saved & active trajectories
+  shots.forEach((s, idx) => {
+    if (s.pts.length < 2) return;
+    ctx.strokeStyle = s.color;
+    ctx.lineWidth = (s === activeShot) ? 3 : 2.3;
+    ctx.beginPath();
+    s.pts.forEach(([pxm, pym], i) => {
+      const cx = mapX(pxm), cy = mapY(pym);
+      if (i === 0) ctx.moveTo(cx, cy); else ctx.lineTo(cx, cy);
+    });
+    ctx.stroke();
+
+    // Mark peak (only in oblique once past peak)
+    const tPeak = s.vy0 / g;
+    if (s.mode === "oblique" && s.t >= tPeak) {
+      const pkX = mapX(s.vx0 * tPeak), pkY = mapY(s.H);
+      ctx.fillStyle = s.color;
+      ctx.beginPath();
+      ctx.arc(pkX, pkY, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Mark landing point
+    if (s.done) {
+      const lx = mapX(s.L);
+      ctx.fillStyle = s.color;
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(lx, groundY, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  });
+
+  // Cannon barrel at launch origin
+  ctx.save();
+  ctx.translate(padL, launchY);
+  ctx.rotate(-aimRad);
+  ctx.fillStyle = "#1b365d";
+  ctx.strokeStyle = "#0f172a";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(-6, -6, 30, 12, 3);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = "#d97706";
+  ctx.beginPath();
+  ctx.arc(padL, launchY, 7, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Angle arc for oblique mode
+  if (mode === "oblique") {
+    ctx.strokeStyle = "#d97706";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(padL, groundY, 34, -aimRad, 0);
+    ctx.stroke();
+    ctx.fillStyle = "#b45309";
+    ctx.font = "bold 11.5px Segoe UI";
+    ctx.textAlign = "left";
+    ctx.fillText(ang + "°", padL + 38, groundY - 8);
+  }
+
+  // Draw active flying ball + velocity vectors (v, vx, vy)
+  if (activeShot && !activeShot.done) {
+    const cur = activeShot.pts[activeShot.pts.length - 1];
+    const bx = mapX(cur[0]), by = mapY(cur[1]);
+    const vx = activeShot.vx0;
+    const vy = activeShot.vy0 - g * activeShot.t;
+    const vScale = 1.45;
+    // vx component (teal)
+    drawArrow(bx, by, bx + vx * vScale, by, "#0f766e", 2);
+    // vy component (red)
+    if (Math.abs(vy) > 0.4) {
+      drawArrow(bx, by, bx, by - vy * vScale, "#dc2626", 2);
+    }
+    // resultant v (navy)
+    drawArrow(bx, by, bx + vx * vScale, by - vy * vScale, "#1b365d", 2.6);
+
+    ctx.fillStyle = activeShot.color;
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(bx, by, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Clean non-overlapping top-right legend box for saved trajectories
+  if (shots.length > 0) {
+    const boxW = 204, rowH = 17, boxH = 14 + shots.length * rowH;
+    const bx = W - boxW - 10, by = 8;
+    ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, boxW, boxH, 7);
+    ctx.fill();
+    ctx.stroke();
+    ctx.font = "bold 11px Segoe UI";
+    ctx.textAlign = "left";
+    shots.forEach((s, idx) => {
+      const ry = by + 16 + idx * rowH;
+      ctx.fillStyle = s.color;
+      ctx.beginPath();
+      ctx.arc(bx + 12, ry - 4, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#0f172a";
+      const tag = s.mode === "oblique" ? `α=${s.ang}°` : `h=${s.h}m`;
+      ctx.fillText(`#${idx + 1} (${tag}, v₀=${s.v0}) → L=${fmt(s.L, 1)}m`, bx + 22, ry);
+    });
+  }
+}
+
+v0Slider.oninput = () => { updateLabels(); draw(); };
+angSlider.oninput = () => { updateLabels(); draw(); };
+hSlider.oninput = () => { updateLabels(); draw(); };
+spdSlider.oninput = updateLabels;
+
+renderLabFooterNav("vl10-03");
+updateLabels();
+renderTable();
+updateInsight();
+draw();
+</script>
+</body>
+</html>

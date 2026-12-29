@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Định luật Ohm cho toàn mạch &amp; Thực hành đo (E, r) — Vật lí 11</title>
+<link rel="stylesheet" href="lab-core.css">
+<style>
+  .table-wrap {
+    max-height: 148px;
+    overflow-y: auto;
+    margin-top: 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+  }
+  .table-wrap .data-table { margin-top: 0; }
+</style>
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 11</span>
+    <div class="lab-title-block">
+      <h1>🔋 Định luật Ohm cho toàn mạch &amp; Thực hành đo (E, r)</h1>
+      <p>Vật lí 11 · Bài 23–26 (KNTT) — Ghi điểm đo dựng đường thẳng U_N(I) cắt trục tung tại E &amp; cực đại công suất P_N(R) khi R = r</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span>Sơ đồ mạch kín (A, V, Biến trở R) &amp; Hai đồ thị U_N(I), P_N(R)</span>
+      <span class="sgk-tag">I = E / (R + r)</span>
+    </h2>
+    <div class="canvas-stage">
+      <canvas id="labCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar">
+      I = E / (R + r) &nbsp;|&nbsp; U_N = E − I·r = I·R &nbsp;|&nbsp; P_N = I²·R = E²·R / (R + r)² &nbsp;|&nbsp; P_N max = E²/(4r) khi R = r!
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span>Bảng điều khiển &amp; Ghi số liệu thực hành</span><span class="sgk-tag">3 biến số</span></h2>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Suất điện động nguồn E</span><span class="ctrl-val" id="eVal">12,0 V</span></div>
+      <input type="range" id="eSlider" min="6" max="18" step="0.5" value="12">
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Điện trở trong nguồn r</span><span class="ctrl-val" id="rIntVal">2,0 Ω</span></div>
+      <input type="range" id="rIntSlider" min="0.5" max="4.0" step="0.5" value="2.0">
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Biến trở mạch ngoài R</span><span class="ctrl-val" id="rExtVal">4,0 Ω</span></div>
+      <input type="range" id="rExtSlider" min="0.5" max="20.0" step="0.5" value="4.0">
+    </div>
+
+    <div class="btn-row">
+      <button class="lab-btn accent" onclick="recordPoint()">📌 Ghi điểm đo</button>
+      <button class="lab-btn primary" id="btnPlay" onclick="togglePlay()">▶ Tự quét R</button>
+      <button class="lab-btn ghost" onclick="resetSim()">↺ Đặt lại</button>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-box highlight"><div class="metric-lbl">Cường độ dòng điện I</div><div class="metric-num" id="mI">2,00 A</div></div>
+      <div class="metric-box good"><div class="metric-lbl">Hiệu điện thế mạch ngoài U_N</div><div class="metric-num" id="mU">8,00 V</div></div>
+      <div class="metric-box warn"><div class="metric-lbl">Công suất mạch ngoài P_N</div><div class="metric-num" id="mP">16,00 W</div></div>
+      <div class="metric-box"><div class="metric-lbl">Hiệu suất H = R/(R+r)</div><div class="metric-num" id="mH">66,7%</div></div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Lần</th><th>R (Ω)</th><th>I (A)</th><th>U_N (V)</th><th>P_N (W)</th></tr>
+        </thead>
+        <tbody id="dataBody">
+          <tr><td colspan="5" style="color:#64748b">Kéo biến trở R rồi bấm <b>"📌 Ghi điểm đo"</b> để chấm lên đồ thị U_N(I)!</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="insight-box" id="insightBox">
+      <strong>Hướng dẫn thực hành (Bài 26 KNTT):</strong> Kéo <b>biến trở R</b> qua 4–5 giá trị rồi bấm <b>Ghi điểm đo</b>. Đường thẳng nối các điểm thực hành <b>U_N(I)</b> cắt trục tung đúng tại <b>E</b>, và công suất <b>P_N(R)</b> đạt đỉnh cực đại ngay tại <b>R = r</b>!
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const canvas = document.getElementById("labCanvas");
+const ctx = canvas.getContext("2d");
+
+const eSlider = document.getElementById("eSlider");
+const rIntSlider = document.getElementById("rIntSlider");
+const rExtSlider = document.getElementById("rExtSlider");
+
+let sweeping = false;
+let sweepDir = 1;
+let lastTs = 0;
+let flowOffset = 0;
+let points = []; // recorded measurements { R, I, U, P }
+let wasPeak = false;
+
+function fmt(n, d = 2) { return n.toFixed(d).replace(".", ","); }
+
+function getCircuit() {
+  const E = Number(eSlider.value);
+  const r = Number(rIntSlider.value);
+  const R = Number(rExtSlider.value);
+  const I = E / (R + r);
+  const U = I * R; // = E - I * r
+  const P = I * I * R;
+  const Pmax = (E * E) / (4 * r);
+  const H = (R / (R + r)) * 100;
+  const isMaxP = Math.abs(R - r) < 0.05;
+  return { E, r, R, I, U, P, Pmax, H, isMaxP };
+}
+
+function updateUI() {
+  const c = getCircuit();
+  document.getElementById("eVal").textContent = fmt(c.E, 1) + " V";
+  document.getElementById("rIntVal").textContent = fmt(c.r, 1) + " Ω";
+  document.getElementById("rExtVal").textContent = fmt(c.R, 1) + " Ω";
+
+  document.getElementById("mI").textContent = fmt(c.I, 2) + " A";
+  document.getElementById("mU").textContent = fmt(c.U, 2) + " V";
+  document.getElementById("mP").textContent = fmt(c.P, 2) + " W";
+  document.getElementById("mH").textContent = fmt(c.H, 1) + "%";
+
+  const box = document.getElementById("insightBox");
+  if (c.isMaxP) {
+    box.className = "insight-box amber";
+    box.innerHTML = `<strong>🏆 CÔNG SUẤT CỰC ĐẠI (R = r = ${fmt(c.r, 1)} Ω)!</strong> Công suất mạch ngoài đạt đỉnh <b>P_max = E²/(4r) = ${fmt(c.Pmax, 2)} W</b>, khi đó U_N = E/2 = ${fmt(c.E / 2, 1)} V và hiệu suất nguồn H = 50%!`;
+    if (!wasPeak) {
+      wasPeak = true;
+      if (window.LabAudio) LabAudio.playSuccess();
+    }
+  } else {
+    wasPeak = false;
+    box.className = "insight-box";
+    if (points.length >= 2) {
+      box.innerHTML = `<strong>✔ Đã ghi ${points.length} điểm đo thực hành!</strong> Đường thẳng hồi quy <b>U_N = E − r·I</b> cắt trục tung (I = 0) đúng tại <b>U₀ = E = ${fmt(c.E, 1)} V</b> và có độ dốc bằng <b>−r = −${fmt(c.r, 1)} Ω</b>!`;
+    } else {
+      box.innerHTML = `<strong>Hướng dẫn thực hành:</strong> Thay đổi <b>R</b> và bấm <b>Ghi điểm đo</b> (từ 2 điểm trở lên sẽ tự vẽ đường thẳng ngoại suy cắt trục tung tại E = ${fmt(c.E, 1)} V). Thử kéo <b>R = ${fmt(c.r, 1)} Ω</b> để chạm đỉnh công suất cực đại!`;
+    }
+  }
+}
+
+function renderTable() {
+  const tbody = document.getElementById("dataBody");
+  if (points.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="5" style="color:#64748b">Kéo biến trở R rồi bấm <b>"📌 Ghi điểm đo"</b> để chấm lên đồ thị U_N(I)!</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = points.map((pt, idx) => `
+    <tr>
+      <td><b>${idx + 1}</b></td>
+      <td>${fmt(pt.R, 1)}</td>
+      <td>${fmt(pt.I, 2)}</td>
+      <td>${fmt(pt.U, 2)}</td>
+      <td>${fmt(pt.P, 2)}</td>
+    </tr>
+  `).join("");
+}
+
+function recordPoint() {
+  const c = getCircuit();
+  // Avoid duplicate identical R
+  const dup = points.find((pt) => Math.abs(pt.R - c.R) < 0.05);
+  if (!dup) {
+    points.push({ R: c.R, I: c.I, U: c.U, P: c.P });
+    points.sort((a, b) => a.R - b.R);
+  }
+  if (window.LabAudio) LabAudio.playClick();
+  renderTable();
+  updateUI();
+  draw();
+}
+
+function togglePlay() {
+  sweeping = !sweeping;
+  document.getElementById("btnPlay").textContent = sweeping ? "⏸ Dừng quét R" : "▶ Tự quét R";
+  if (window.LabAudio) LabAudio.playSwitch();
+  if (sweeping) lastTs = performance.now();
+}
+
+function resetSim() {
+  sweeping = false;
+  document.getElementById("btnPlay").textContent = "▶ Tự quét R";
+  points = [];
+  eSlider.value = 12;
+  rIntSlider.value = 2.0;
+  rExtSlider.value = 4.0;
+  if (window.LabAudio) LabAudio.playSwitch();
+  renderTable();
+  updateUI();
+  draw();
+}
+
+function drawCircuitLeft(c) {
+  // Left half card: x 10..314, y 10..400
+  ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.roundRect(10, 10, 304, 390, 8); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = "#1b365d"; ctx.font = "bold 12.5px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("MẠCH KÍN THỰC HÀNH ĐO (E, r)", 162, 31);
+
+  // Main wire loop coordinates
+  const xL = 46, xR = 278, yTop = 104, yBot = 294;
+
+  // Source dashed boundary box (E, r) at top
+  ctx.save();
+  ctx.fillStyle = "#eff6ff"; ctx.strokeStyle = "#3b82f6"; ctx.lineWidth = 1.4;
+  ctx.setLineDash([5, 3]);
+  ctx.beginPath(); ctx.roundRect(80, 56, 164, 78, 8); ctx.fill(); ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = "#1e40af"; ctx.font = "bold 11px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText(`Nguồn (E = ${fmt(c.E, 1)} V, r = ${fmt(c.r, 1)} Ω)`, 162, 72);
+
+  // Main loop wires
+  ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(116, yTop); ctx.lineTo(xL, yTop); ctx.lineTo(xL, yBot); ctx.lineTo(106, yBot);
+  ctx.moveTo(218, yBot); ctx.lineTo(xR, yBot); ctx.lineTo(xR, yTop); ctx.lineTo(222, yTop);
+  ctx.stroke();
+
+  // Battery symbol (left side inside source box, x=116..142)
+  ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 3.2;
+  ctx.beginPath(); ctx.moveTo(122, yTop - 16); ctx.lineTo(122, yTop + 16); ctx.stroke(); // Long (+)
+  ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 4.2;
+  ctx.beginPath(); ctx.moveTo(134, yTop - 9); ctx.lineTo(134, yTop + 9); ctx.stroke();   // Short (-)
+  ctx.fillStyle = "#dc2626"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("+", 112, yTop - 10);
+  ctx.fillStyle = "#1e293b";
+  ctx.fillText("−", 142, yTop - 10);
+
+  // Wire between battery & internal resistor r
+  ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.moveTo(134, yTop); ctx.lineTo(166, yTop); ctx.stroke();
+
+  // Internal resistor r box (x=166..222)
+  ctx.fillStyle = "#fef3c7"; ctx.strokeStyle = "#d97706"; ctx.lineWidth = 2;
+  ctx.fillRect(166, yTop - 11, 56, 22); ctx.strokeRect(166, yTop - 11, 56, 22);
+  ctx.fillStyle = "#92400e"; ctx.font = "bold 11.5px Segoe UI";
+  ctx.fillText(`r = ${fmt(c.r, 1)}Ω`, 194, yTop + 4);
+
+  // Voltmeter V parallel across source terminals (y = 186)
+  const vY = 186;
+  ctx.strokeStyle = "#0f766e"; ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(xL, vY); ctx.lineTo(138, vY);
+  ctx.moveTo(186, vY); ctx.lineTo(xR, vY);
+  ctx.stroke();
+  // Junction dots on main wires
+  ctx.fillStyle = "#0f766e";
+  ctx.beginPath(); ctx.arc(xL, vY, 4, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(xR, vY, 4, 0, Math.PI * 2); ctx.fill();
+
+  // Voltmeter circle
+  ctx.fillStyle = "#f0fdfa"; ctx.strokeStyle = "#0f766e"; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.arc(162, vY, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#0f766e"; ctx.font = "bold 13px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("V", 162, vY - 4);
+  ctx.fillStyle = "#0f172a"; ctx.font = "bold 11px Segoe UI";
+  ctx.fillText(`${fmt(c.U, 2)}V`, 162, vY + 12);
+  ctx.fillStyle = "#0f766e"; ctx.font = "bold 10.5px Segoe UI";
+  ctx.fillText("Đo U_N", 162, vY + 37);
+
+  // Ammeter A on left vertical wire (xL, y=244)
+  const aY = 244;
+  ctx.fillStyle = "#eff6ff"; ctx.strokeStyle = "#1e40af"; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.arc(xL, aY, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#1e40af"; ctx.font = "bold 12px Segoe UI";
+  ctx.fillText("A", xL, aY - 3);
+  ctx.fillStyle = "#0f172a"; ctx.font = "bold 10.5px Segoe UI";
+  ctx.fillText(`${fmt(c.I, 2)}A`, xL, aY + 11);
+
+  // Rheostat R at bottom (x = 106..218) with glowing heat tint proportional to P_N / P_max!
+  const heatRatio = c.P / Math.max(0.01, c.Pmax);
+  ctx.fillStyle = `rgba(249, 115, 22, ${0.12 + heatRatio * 0.45})`;
+  ctx.strokeStyle = c.isMaxP ? "#dc2626" : "#334155";
+  ctx.lineWidth = c.isMaxP ? 2.6 : 2.0;
+  ctx.fillRect(106, yBot - 15, 112, 30);
+  ctx.strokeRect(106, yBot - 15, 112, 30);
+
+  // Sliding wiper arrow on rheostat moving with R (0.5..20)
+  const fracR = (c.R - 0.5) / 19.5;
+  const wipX = 114 + fracR * 96;
+  ctx.strokeStyle = "#dc2626"; ctx.fillStyle = "#dc2626"; ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.moveTo(wipX, yBot - 31); ctx.lineTo(wipX, yBot - 16); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(wipX, yBot - 15); ctx.lineTo(wipX - 5, yBot - 23); ctx.lineTo(wipX + 5, yBot - 23);
+  ctx.closePath(); ctx.fill();
+
+  ctx.fillStyle = "#0f172a"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText(`R = ${fmt(c.R, 1)} Ω`, 162, yBot + 4);
+  ctx.fillStyle = c.isMaxP ? "#dc2626" : "#475569"; ctx.font = "bold 11px Segoe UI";
+  ctx.fillText(c.isMaxP ? `★ P_N = ${fmt(c.P, 2)} W (CỰC ĐẠI!)` : `Biến trở ngoài (P_N = ${fmt(c.P, 2)} W)`, 162, yBot + 31);
+
+  // Animated conventional current dots around outer loop: + -> left -> down -> R -> up -> -
+  const pathPts = [
+    { x: 116, y: yTop }, { x: xL, y: yTop }, { x: xL, y: yBot },
+    { x: xR, y: yBot }, { x: xR, y: yTop }, { x: 222, y: yTop }
+  ];
+  // Compute cumulative segment lengths
+  const segs = [];
+  let totalLen = 0;
+  for (let i = 0; i < pathPts.length - 1; i++) {
+    const len = Math.hypot(pathPts[i + 1].x - pathPts[i].x, pathPts[i + 1].y - pathPts[i].y);
+    segs.push({ a: pathPts[i], b: pathPts[i + 1], len, start: totalLen });
+    totalLen += len;
+  }
+  const nDots = 12;
+  ctx.fillStyle = "#f59e0b";
+  for (let k = 0; k < nDots; k++) {
+    const dist = ((k / nDots) * totalLen + flowOffset) % totalLen;
+    const s = segs.find((sg) => dist >= sg.start && dist <= sg.start + sg.len) || segs[0];
+    const t = (dist - s.start) / s.len;
+    const px = s.a.x + (s.b.x - s.a.x) * t;
+    const py = s.a.y + (s.b.y - s.a.y) * t;
+    // Skip overlapping Ammeter & Rheostat box cleanly
+    if (Math.hypot(px - xL, py - aY) < 23) continue;
+    if (py > yBot - 16 && px > 104 && px < 220) continue;
+    ctx.beginPath(); ctx.arc(px, py, 3.6, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Bottom status bar in left card
+  ctx.fillStyle = "#f8fafc"; ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.roundRect(22, 344, 280, 44, 6); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#1b365d"; ctx.font = "bold 11.5px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText(`Chiều dòng I: (+) → Ampe kế → R → (−)`, 162, 362);
+  ctx.fillStyle = "#475569"; ctx.font = "11px Segoe UI";
+  ctx.fillText(`I_ngắn mạch = E/r = ${fmt(c.E / c.r, 1)} A  |  Điểm đã ghi: ${points.length}`, 162, 380);
+}
+
+function drawGraphsRight(c) {
+  // Right half card: x 324..670, y 10..400 — Two clean stacked graphs!
+  ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.roundRect(324, 10, 346, 390, 8); ctx.fill(); ctx.stroke();
+
+  // --- TOP GRAPH: U_N(I) = E - r*I ---
+  const gL = 368, gR = 652;
+  const tTop = 36, tBot = 176;
+  const gW = gR - gL, tH = tBot - tTop;
+
+  ctx.fillStyle = "#1b365d"; ctx.font = "bold 11.5px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText("1. Đồ thị thực hành U_N(I) = E − r·I", 336, 26);
+
+  const iMaxAxis = Math.max(4, Math.ceil((c.E / c.r) * 0.85));
+  const uMaxAxis = 20; // covers E up to 18 V cleanly
+  const iToX = (i) => gL + Math.min(1, i / iMaxAxis) * gW;
+  const uToY = (u) => tBot - Math.min(1, Math.max(0, u / uMaxAxis)) * tH;
+
+  // Grid
+  ctx.strokeStyle = "#f1f5f9"; ctx.lineWidth = 1;
+  [5, 10, 15, 20].forEach((u) => {
+    const gy = uToY(u);
+    ctx.beginPath(); ctx.moveTo(gL, gy); ctx.lineTo(gR, gy); ctx.stroke();
+    ctx.fillStyle = "#64748b"; ctx.font = "10px Segoe UI"; ctx.textAlign = "right";
+    ctx.fillText(u, gL - 5, gy + 3.5);
+  });
+  for (let k = 1; k <= 4; k++) {
+    const iv = (iMaxAxis * k) / 4;
+    const gx = iToX(iv);
+    ctx.beginPath(); ctx.moveTo(gx, tTop); ctx.lineTo(gx, tBot); ctx.stroke();
+    ctx.fillStyle = "#64748b"; ctx.font = "10px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText(fmt(iv, 1), gx, tBot + 13);
+  }
+
+  // Axes
+  ctx.strokeStyle = "#334155"; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(gL, tTop - 6); ctx.lineTo(gL, tBot); ctx.lineTo(gR + 6, tBot); ctx.stroke();
+  ctx.fillStyle = "#1b365d"; ctx.font = "bold 10.5px Segoe UI";
+  ctx.textAlign = "right"; ctx.fillText("U_N (V)", gL - 4, tTop - 2);
+  ctx.fillText("I (A)", gR + 4, tBot + 14);
+
+  // Theoretical line U_N = E - r*I (faint dashed, becomes solid bold when >= 2 points recorded!)
+  const iEnd = Math.min(iMaxAxis, c.E / c.r);
+  const uEnd = Math.max(0, c.E - c.r * iEnd);
+  ctx.save();
+  ctx.strokeStyle = points.length >= 2 ? "#0f766e" : "#93c5fd";
+  ctx.lineWidth = points.length >= 2 ? 2.4 : 1.6;
+  if (points.length < 2) ctx.setLineDash([5, 4]);
+  ctx.beginPath();
+  ctx.moveTo(iToX(0), uToY(c.E));
+  ctx.lineTo(iToX(iEnd), uToY(uEnd));
+  ctx.stroke();
+  ctx.restore();
+
+  // Y-axis intercept marker E
+  const yE = uToY(c.E);
+  ctx.fillStyle = "#15803d";
+  ctx.beginPath(); ctx.arc(gL, yE, 4.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#15803d"; ctx.font = "bold 10.5px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText(`U₀ = E = ${fmt(c.E, 1)} V`, gL + 7, yE - 5);
+
+  // Recorded points on U_N(I)
+  points.forEach((pt) => {
+    if (pt.I > iMaxAxis) return;
+    ctx.fillStyle = "#d97706"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(iToX(pt.I), uToY(pt.U), 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  });
+
+  // Live cursor point on U_N(I)
+  if (c.I <= iMaxAxis) {
+    ctx.fillStyle = "#1e40af"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(iToX(c.I), uToY(c.U), 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+
+  // --- BOTTOM GRAPH: P_N(R) = E^2 * R / (R + r)^2 ---
+  const bTop = 228, bBot = 368;
+  const bH = bBot - bTop;
+
+  ctx.fillStyle = "#1b365d"; ctx.font = "bold 11.5px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText("2. Công suất mạch ngoài P_N(R) — Đỉnh tại R = r", 336, 214);
+
+  const rMaxAxis = 20;
+  const pMaxAxis = Math.max(12, Math.ceil(c.Pmax * 1.18 / 5) * 5);
+  const rToX = (rv) => gL + (rv / rMaxAxis) * gW;
+  const pToY = (pv) => bBot - Math.min(1, pv / pMaxAxis) * bH;
+
+  // Grid
+  ctx.strokeStyle = "#f1f5f9"; ctx.lineWidth = 1;
+  for (let j = 1; j <= 4; j++) {
+    const pv = (pMaxAxis * j) / 4;
+    const gy = pToY(pv);
+    ctx.beginPath(); ctx.moveTo(gL, gy); ctx.lineTo(gR, gy); ctx.stroke();
+    ctx.fillStyle = "#64748b"; ctx.font = "10px Segoe UI"; ctx.textAlign = "right";
+    ctx.fillText(Math.round(pv), gL - 5, gy + 3.5);
+  }
+  [0, 5, 10, 15, 20].forEach((rv) => {
+    const gx = rToX(rv);
+    ctx.beginPath(); ctx.moveTo(gx, bTop); ctx.lineTo(gx, bBot); ctx.stroke();
+    ctx.fillStyle = "#64748b"; ctx.font = "10px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText(rv, gx, bBot + 14);
+  });
+
+  // Axes
+  ctx.strokeStyle = "#334155"; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(gL, bTop - 6); ctx.lineTo(gL, bBot); ctx.lineTo(gR + 6, bBot); ctx.stroke();
+  ctx.fillStyle = "#1b365d"; ctx.font = "bold 10.5px Segoe UI";
+  ctx.textAlign = "right"; ctx.fillText("P_N (W)", gL - 4, bTop - 2);
+  ctx.fillText("R (Ω)", gR + 4, bBot + 26);
+
+  // Vertical dashed line at R = r pointing to P_max
+  const xrPeak = rToX(c.r);
+  const ypPeak = pToY(c.Pmax);
+  ctx.save();
+  ctx.strokeStyle = "#15803d"; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]);
+  ctx.beginPath(); ctx.moveTo(xrPeak, bBot); ctx.lineTo(xrPeak, ypPeak); ctx.stroke();
+  ctx.restore();
+
+  // Curve P_N(R)
+  ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  for (let s = 0; s <= 120; s++) {
+    const rv = (s / 120) * rMaxAxis;
+    const pv = (c.E * c.E * rv) / Math.pow(rv + c.r, 2);
+    const px = rToX(rv), py = pToY(pv);
+    if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  // Peak label
+  ctx.fillStyle = "#15803d";
+  ctx.beginPath(); ctx.arc(xrPeak, ypPeak, 4.5, 0, Math.PI * 2); ctx.fill();
+  ctx.font = "bold 10.5px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText(`P_max = ${fmt(c.Pmax, 1)} W (R = r = ${fmt(c.r, 1)}Ω)`, Math.min(xrPeak + 8, 498), Math.max(bTop + 10, ypPeak - 6));
+
+  // Recorded points on P_N(R)
+  points.forEach((pt) => {
+    ctx.fillStyle = "#d97706"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(rToX(pt.R), pToY(pt.P), 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  });
+
+  // Live dot on P_N(R)
+  ctx.fillStyle = c.isMaxP ? "#15803d" : "#1e40af";
+  ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(rToX(c.R), pToY(c.P), 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+}
+
+function draw() {
+  const c = getCircuit();
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#f8fafc";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  drawCircuitLeft(c);
+  drawGraphsRight(c);
+}
+
+function loop(ts) {
+  if (!lastTs) lastTs = ts;
+  const dt = Math.min(0.04, (ts - lastTs) / 1000);
+  lastTs = ts;
+  const c = getCircuit();
+  flowOffset += dt * (28 + c.I * 38);
+
+  if (sweeping) {
+    let nextR = Number(rExtSlider.value) + sweepDir * dt * 3.2;
+    if (nextR >= 20) { nextR = 20; sweepDir = -1; }
+    else if (nextR <= 0.5) { nextR = 0.5; sweepDir = 1; }
+    rExtSlider.value = (Math.round(nextR * 2) / 2).toFixed(1);
+    updateUI();
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+
+// Reset recorded points if source (E, r) changes so plotted line matches current source!
+[eSlider, rIntSlider].forEach((s) => {
+  s.oninput = () => {
+    points = [];
+    renderTable();
+    updateUI();
+    draw();
+  };
+});
+rExtSlider.oninput = () => { updateUI(); draw(); };
+
+renderLabFooterNav("vl11-07");
+updateUI();
+draw();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

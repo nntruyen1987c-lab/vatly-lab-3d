@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chuyển hóa năng lượng &amp; Năng lượng hao phí — KHTN 6</title>
+<link rel="stylesheet" href="lab-core.css">
+<style>
+  .grid-2x2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; margin-top: 6px; }
+  .choice-btn {
+    padding: 9px 8px; border-radius: 8px; border: 1.5px solid var(--border);
+    background: #fff; color: var(--navy); font-weight: 800; font-size: 12.5px;
+    cursor: pointer; transition: all 0.14s; text-align: center;
+  }
+  .choice-btn.active { background: #1e40af; color: #fff; border-color: #1e40af; }
+  .choice-btn.led-active { background: #15803d; color: #fff; border-color: #15803d; }
+  .choice-btn.inc-active { background: #d97706; color: #fff; border-color: #d97706; }
+  .ratio-bar-wrap {
+    margin-top: 10px; background: #f1f5f9; border: 1.5px solid #cbd5e1;
+    border-radius: 10px; padding: 9px 11px;
+  }
+  .ratio-bar {
+    height: 26px; border-radius: 7px; overflow: hidden; display: flex;
+    font-size: 12px; font-weight: 800; color: #fff; margin-top: 5px;
+  }
+  .bar-useful { background: linear-gradient(90deg, #16a34a, #22c55e); display:flex; align-items:center; justify-content:center; transition: width 0.35s; }
+  .bar-waste  { background: linear-gradient(90deg, #f97316, #dc2626); display:flex; align-items:center; justify-content:center; transition: width 0.35s; }
+</style>
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 6</span>
+    <div class="lab-title-block">
+      <h1>💡 Chuyển hóa năng lượng &amp; Năng lượng hao phí (Đèn LED vs Sợi đốt)</h1>
+      <p>KHTN 6 · Bài 46–51 (KNTT) — Theo dõi dòng chuyển hóa năng lượng và so sánh phần có ích – hao phí</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span>Mô phỏng Dòng Năng lượng: Nguồn → Máy phát → Bóng đèn</span>
+      <span class="sgk-tag">KHTN 6 · Bài 46–51</span>
+    </h2>
+    <div class="canvas-stage">
+      <canvas id="energyCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar">
+      Định luật bảo toàn: <b>Năng lượng toàn phần = Năng lượng có ích (Ánh sáng) + Năng lượng hao phí (Nhiệt)</b>
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span>Bảng điều khiển (3 lựa chọn đơn giản)</span><span class="sgk-tag">Tiết kiệm điện</span></h2>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>1. Chọn nguồn năng lượng</span><span class="ctrl-val" id="srcBadge">Gió thổi</span></div>
+      <div class="grid-2x2">
+        <button class="choice-btn" id="srcBike" onclick="setSource('bike')">🚴 Đạp xe<br><small>Hóa năng → Cơ</small></button>
+        <button class="choice-btn active" id="srcWind" onclick="setSource('wind')">🌬️ Gió thổi<br><small>Động năng gió</small></button>
+        <button class="choice-btn" id="srcWater" onclick="setSource('water')">💧 Nước chảy<br><small>Thủy năng</small></button>
+        <button class="choice-btn" id="srcSun" onclick="setSource('sun')">☀️ Mặt Trời<br><small>Quang năng</small></button>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>2. Chọn loại bóng đèn tiêu thụ</span><span class="ctrl-val" id="loadBadge">Đèn LED</span></div>
+      <div class="grid-2x2">
+        <button class="choice-btn" id="loadInc" onclick="setLoad('incandescent')">💡 Đèn sợi đốt<br><small>10% sáng · 90% nhiệt</small></button>
+        <button class="choice-btn led-active" id="loadLed" onclick="setLoad('led')">✨ Đèn LED<br><small>85% sáng · 15% nhiệt</small></button>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>3. Cường độ nguồn năng lượng</span><span class="ctrl-val" id="pwrVal">80%</span></div>
+      <input type="range" id="pwrSlider" min="0" max="100" step="10" value="80">
+    </div>
+
+    <div class="ratio-bar-wrap">
+      <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:800; color:#1e293b;">
+        <span>✨ Quang năng có ích</span>
+        <span>🔥 Nhiệt năng hao phí</span>
+      </div>
+      <div class="ratio-bar">
+        <div class="bar-useful" id="barUseful" style="width:85%;">85%</div>
+        <div class="bar-waste" id="barWaste" style="width:15%;">15%</div>
+      </div>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-box highlight"><div class="metric-lbl">Năng lượng đầu vào</div><div class="metric-num" id="mIn">80 J/s</div></div>
+      <div class="metric-box good"><div class="metric-lbl">Quang năng có ích</div><div class="metric-num" id="mUse">68 J/s</div></div>
+      <div class="metric-box warn"><div class="metric-lbl">Nhiệt năng hao phí</div><div class="metric-num" id="mWaste">12 J/s</div></div>
+      <div class="metric-box"><div class="metric-lbl">Hiệu suất chiếu sáng</div><div class="metric-num" id="mEff">85%</div></div>
+    </div>
+
+    <div class="insight-box" id="insightBox">
+      <strong>Tiết kiệm năng lượng:</strong> Cùng lượng điện đầu vào, <b>đèn LED</b> chuyển <b>85%</b> thành ánh sáng có ích, còn <b>đèn sợi đốt</b> lãng phí tới <b>90%</b> thành nhiệt nóng!
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const canvas = document.getElementById("energyCanvas");
+const ctx = canvas.getContext("2d");
+
+const SOURCES = {
+  bike:  { name: "Đạp xe",    chain: "Hóa năng → Cơ năng → Điện năng",      inCol: "#16a34a", inTag: "Cơ năng" },
+  wind:  { name: "Gió thổi",  chain: "Động năng gió → Cơ năng → Điện năng", inCol: "#0284c7", inTag: "Động năng" },
+  water: { name: "Nước chảy", chain: "Năng lượng nước → Cơ năng → Điện năng", inCol: "#0ea5e9", inTag: "Thủy năng" },
+  sun:   { name: "Mặt Trời",  chain: "Quang năng → Điện năng (Pin Mặt Trời)", inCol: "#eab308", inTag: "Quang năng" }
+};
+
+const LOADS = {
+  incandescent: { name: "Đèn sợi đốt", usefulPct: 10, wastePct: 90 },
+  led:          { name: "Đèn LED",     usefulPct: 85, wastePct: 15 }
+};
+
+let srcKey = "wind";
+let loadKey = "led";
+let powerPct = 80;
+let rotorAngle = 0;
+let animT = 0;
+
+// Animated energy packets traveling from source -> generator -> bulb -> light/heat output
+const packets = [];
+let spawnAcc = 0;
+
+function setSource(k) {
+  srcKey = k;
+  ["srcBike", "srcWind", "srcWater", "srcSun"].forEach((id) => document.getElementById(id).classList.remove("active"));
+  const map = { bike: "srcBike", wind: "srcWind", water: "srcWater", sun: "srcSun" };
+  document.getElementById(map[k]).classList.add("active");
+  packets.length = 0;
+  if (window.LabAudio) {
+    if (k === "water") LabAudio.playSplash();
+    else LabAudio.playClick();
+  }
+  updateUI();
+}
+
+function setLoad(k) {
+  loadKey = k;
+  document.getElementById("loadInc").className = "choice-btn" + (k === "incandescent" ? " inc-active" : "");
+  document.getElementById("loadLed").className = "choice-btn" + (k === "led" ? " led-active" : "");
+  if (window.LabAudio) {
+    if (k === "led") LabAudio.playSuccess();
+    else LabAudio.playSwitch();
+  }
+  updateUI();
+}
+
+function updateUI() {
+  const s = SOURCES[srcKey];
+  const l = LOADS[loadKey];
+  const pIn = powerPct;
+  const pUse = Math.round((pIn * l.usefulPct) / 100);
+  const pWaste = pIn - pUse;
+
+  document.getElementById("srcBadge").textContent = s.name;
+  document.getElementById("loadBadge").textContent = l.name;
+  document.getElementById("pwrVal").textContent = powerPct + "%";
+  document.getElementById("mIn").textContent = pIn + " J/s";
+  document.getElementById("mUse").textContent = pUse + " J/s";
+  document.getElementById("mWaste").textContent = pWaste + " J/s";
+  document.getElementById("mEff").textContent = l.usefulPct + "%";
+
+  const bU = document.getElementById("barUseful");
+  const bW = document.getElementById("barWaste");
+  bU.style.width = l.usefulPct + "%"; bU.textContent = l.usefulPct + "%";
+  bW.style.width = l.wastePct + "%"; bW.textContent = l.wastePct + "%";
+
+  const box = document.getElementById("insightBox");
+  if (powerPct === 0) {
+    box.className = "insight-box amber";
+    box.innerHTML = `<strong>Nguồn đang tắt (0%):</strong> Kéo thanh trượt <b>Cường độ nguồn</b> lên để cấp năng lượng cho máy phát điện và thắp sáng bóng đèn!`;
+  } else if (loadKey === "led") {
+    box.className = "insight-box";
+    box.innerHTML = `<strong>✨ Lựa chọn thông minh (Đèn LED):</strong> Chuỗi chuyển hóa: <b>${s.chain} → Quang năng (85%) + Nhiệt hao phí (15%)</b>. Đèn rất sáng và gần như không bị nóng!`;
+  } else {
+    box.className = "insight-box amber";
+    box.innerHTML = `<strong>🔥 Hao phí lớn (Đèn sợi đốt):</strong> Chuỗi chuyển hóa: <b>${s.chain} → Quang năng (10%) + Nhiệt hao phí (90%)</b>. Phần lớn điện năng bị biến thành nhiệt tỏa ra môi trường!`;
+  }
+}
+
+function step(dt) {
+  animT += dt;
+  const speedFactor = powerPct / 100;
+  rotorAngle += dt * (speedFactor * 6.5);
+
+  if (powerPct > 0) {
+    spawnAcc += dt * (1.8 + speedFactor * 5.2);
+    while (spawnAcc >= 1) {
+      spawnAcc -= 1;
+      const isUseful = Math.random() * 100 < LOADS[loadKey].usefulPct;
+      packets.push({
+        prog: 0, // 0..1 from source -> converter -> bulb -> exit
+        useful: isUseful,
+        exitAng: isUseful
+          ? (-Math.PI * 0.65 + Math.random() * Math.PI * 1.3)
+          : (-Math.PI * 0.8 + Math.random() * Math.PI * 0.6)
+      });
+    }
+  }
+  const pSpeed = 0.25 + speedFactor * 0.35;
+  for (let i = packets.length - 1; i >= 0; i--) {
+    packets[i].prog += dt * pSpeed;
+    if (packets[i].prog >= 1.15) packets.splice(i, 1);
+  }
+}
+
+function drawScene() {
+  const W = canvas.width, H = canvas.height;
+  const s = SOURCES[srcKey];
+  const l = LOADS[loadKey];
+  const pRatio = powerPct / 100;
+
+  ctx.clearRect(0, 0, W, H);
+  // Warm sky/lab backdrop
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#f0f9ff"); bg.addColorStop(1, "#f8fafc");
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+  // Top Energy Chain Banner
+  ctx.fillStyle = "#1b365d";
+  ctx.beginPath(); ctx.roundRect(16, 12, W - 32, 34, 8); ctx.fill();
+  ctx.fillStyle = "#fde047"; ctx.font = "bold 13px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText(`Chuỗi chuyển hóa:  ${s.chain} → Quang năng (${l.usefulPct}%) + Nhiệt (${l.wastePct}%)`, W / 2, 34);
+
+  // 3 Stage Cards cleanly spaced (no overlapping text!)
+  // Stage 1: Source (x = 18..204, y = 58..318)
+  // Stage 2: Converter / Generator / Solar Panel (x = 228..424, y = 58..318)
+  // Stage 3: Load Bulb (x = 448..662, y = 58..318)
+  const cardY = 58, cardH = 262;
+  const stages = [
+    { x: 18,  w: 188, title: "1. NGUỒN NĂNG LƯỢNG" },
+    { x: 228, w: 196, title: srcKey === "sun" ? "2. PIN MẶT TRỜI" : "2. MÁY PHÁT ĐIỆN" },
+    { x: 446, w: 216, title: "3. THIẾT BỊ TIÊU THỤ" }
+  ];
+  stages.forEach((st) => {
+    ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.roundRect(st.x, cardY, st.w, cardH, 11); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#475569"; ctx.font = "bold 11.5px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText(st.title, st.x + st.w / 2, cardY + 21);
+  });
+
+  // --- STAGE 1: ILLUSTRATED SOURCE ---
+  const sx = 112, sy = 192;
+  if (srcKey === "wind") {
+    // Wind streaks
+    ctx.strokeStyle = `rgba(14, 165, 233, ${0.25 + pRatio * 0.7})`; ctx.lineWidth = 2.5;
+    for (let i = 0; i < 4; i++) {
+      const wx = 30 + ((animT * (60 + pRatio * 140) + i * 44) % 145);
+      const wy = 110 + i * 38;
+      ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx + 28, wy); ctx.stroke();
+    }
+    // Wind turbine tower & spinning 3 blades
+    ctx.fillStyle = "#64748b"; ctx.fillRect(sx - 5, sy, 10, 95);
+    ctx.save(); ctx.translate(sx, sy); ctx.rotate(rotorAngle);
+    for (let b = 0; b < 3; b++) {
+      ctx.rotate((Math.PI * 2) / 3);
+      ctx.fillStyle = "#0284c7"; ctx.strokeStyle = "#0369a1"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-8, -56); ctx.lineTo(6, -56); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    ctx.fillStyle = "#1e293b"; ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  } else if (srcKey === "water") {
+    // Faucet & waterfall pouring onto waterwheel
+    ctx.fillStyle = "#475569"; ctx.beginPath(); ctx.roundRect(38, 92, 62, 18, 5); ctx.fill();
+    ctx.fillRect(88, 102, 14, 16);
+    if (powerPct > 0) {
+      ctx.fillStyle = "rgba(14, 165, 233, 0.75)";
+      ctx.fillRect(90, 116, 10 + pRatio * 6, 86);
+      // Animated water droplets
+      ctx.fillStyle = "#e0f2fe";
+      for (let d = 0; d < 4; d++) {
+        const dy = 122 + ((animT * (90 + pRatio * 140) + d * 22) % 78);
+        ctx.beginPath(); ctx.arc(95, dy, 3, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    // Spinning paddle wheel
+    ctx.save(); ctx.translate(sx + 10, sy + 24); ctx.rotate(rotorAngle);
+    ctx.strokeStyle = "#0369a1"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(0, 0, 38, 0, Math.PI * 2); ctx.stroke();
+    for (let k = 0; k < 6; k++) {
+      ctx.rotate(Math.PI / 3);
+      ctx.fillStyle = "#0ea5e9"; ctx.fillRect(-4, -46, 8, 18);
+    }
+    ctx.fillStyle = "#1e293b"; ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  } else if (srcKey === "bike") {
+    // Stylized spinning bicycle wheel + pedal crank
+    ctx.save(); ctx.translate(sx, sy + 18);
+    ctx.strokeStyle = "#15803d"; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(0, 0, 48, 0, Math.PI * 2); ctx.stroke();
+    ctx.rotate(rotorAngle);
+    ctx.strokeStyle = "#86efac"; ctx.lineWidth = 2;
+    for (let k = 0; k < 6; k++) {
+      ctx.rotate(Math.PI / 3);
+      ctx.beginPath(); ctx.moveTo(0, -46); ctx.lineTo(0, 46); ctx.stroke();
+    }
+    // Pedal arm
+    ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(-22, 0); ctx.lineTo(22, 0); ctx.stroke();
+    ctx.fillStyle = "#dc2626"; ctx.fillRect(17, -6, 12, 12); ctx.fillRect(-29, -6, 12, 12);
+    ctx.restore();
+    ctx.fillStyle = "#166534"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText("🚴 Quay bàn đạp", sx, 114);
+  } else {
+    // Radiant Sun emitting golden rays
+    ctx.save(); ctx.translate(sx, sy - 20);
+    const glow = ctx.createRadialGradient(0, 0, 14, 0, 0, 56 + pRatio * 18);
+    glow.addColorStop(0, "rgba(250,204,21,0.95)"); glow.addColorStop(1, "rgba(250,204,21,0)");
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 0, 68, 0, Math.PI * 2); ctx.fill();
+    ctx.rotate(animT * 0.5);
+    ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 3.5;
+    for (let r = 0; r < 10; r++) {
+      ctx.rotate((Math.PI * 2) / 10);
+      ctx.beginPath(); ctx.moveTo(32, 0); ctx.lineTo(44 + pRatio * 10, 0); ctx.stroke();
+    }
+    ctx.fillStyle = "#facc15"; ctx.strokeStyle = "#d97706"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.fillStyle = "#0f172a"; ctx.font = "bold 12.5px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText(`${s.name} (${powerPct}%)`, sx, 306);
+
+  // --- STAGE 2: GENERATOR OR SOLAR PANEL ---
+  const gx = 326, gy = 192;
+  // Connecting drive shaft / sunlight beam from Stage 1 to Stage 2
+  if (srcKey === "sun") {
+    if (powerPct > 0) {
+      ctx.strokeStyle = `rgba(250, 204, 21, ${0.35 + pRatio * 0.6})`; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(170, 174); ctx.lineTo(276, 192); ctx.stroke();
+    }
+    // Tilted blue Solar Panel
+    ctx.save(); ctx.translate(gx, gy); ctx.rotate(-0.28);
+    ctx.fillStyle = "#1e3a8a"; ctx.strokeStyle = "#93c5fd"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(-52, -34, 104, 68, 6); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "rgba(191,219,254,0.55)"; ctx.lineWidth = 1.4;
+    for (let x = -26; x <= 26; x += 26) { ctx.beginPath(); ctx.moveTo(x, -34); ctx.lineTo(x, 34); ctx.stroke(); }
+    for (let y = -11; y <= 11; y += 22) { ctx.beginPath(); ctx.moveTo(-52, y); ctx.lineTo(52, y); ctx.stroke(); }
+    ctx.restore();
+    ctx.fillStyle = "#1e40af"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText("Quang năng → Điện năng", gx, 306);
+  } else {
+    // Mechanical belt / shaft between source and generator
+    ctx.strokeStyle = "#475569"; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(186, gy); ctx.lineTo(266, gy); ctx.stroke();
+    // Generator casing & spinning coil
+    ctx.fillStyle = "#e2e8f0"; ctx.strokeStyle = "#334155"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect(gx - 56, gy - 46, 112, 92, 14); ctx.fill(); ctx.stroke();
+    // Magnet N-S poles
+    ctx.fillStyle = "#dc2626"; ctx.fillRect(gx - 48, gy - 36, 20, 72);
+    ctx.fillStyle = "#2563eb"; ctx.fillRect(gx + 28, gy - 36, 20, 72);
+    ctx.fillStyle = "#fff"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText("N", gx - 38, gy + 4); ctx.fillText("S", gx + 38, gy + 4);
+    // Spinning rotor core
+    ctx.save(); ctx.translate(gx, gy); ctx.rotate(rotorAngle * 1.4);
+    ctx.fillStyle = "#f59e0b"; ctx.strokeStyle = "#92400e"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(-18, -18, 36, 36, 6); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(12, 0); ctx.moveTo(0, -12); ctx.lineTo(0, 12); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = "#1e40af"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText("Cơ năng → Điện năng", gx, 306);
+  }
+
+  // Electrical wires connecting Stage 2 -> Stage 3
+  ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(396, gy - 12); ctx.lineTo(506, gy - 12); ctx.stroke();
+  ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(396, gy + 12); ctx.lineTo(506, gy + 12); ctx.stroke();
+
+  // --- STAGE 3: LIGHT BULB (LED vs INCANDESCENT) ---
+  const bx = 554, by = 186;
+  const brightness = pRatio * (l.usefulPct / 85); // LED shines vividly bright, Incandescent much dimmer per same input!
+  const heatLevel = pRatio * (l.wastePct / 100);
+
+  // Light glow aura (proportional to useful light energy!)
+  if (powerPct > 0) {
+    const glowR = 45 + brightness * 68;
+    const lg = ctx.createRadialGradient(bx, by - 12, 8, bx, by - 12, glowR);
+    lg.addColorStop(0, loadKey === "led" ? `rgba(254, 240, 138, ${0.45 + brightness * 0.52})` : `rgba(251, 191, 36, ${0.22 + brightness * 0.5})`);
+    lg.addColorStop(1, "rgba(254, 240, 138, 0)");
+    ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(bx, by - 12, glowR, 0, Math.PI * 2); ctx.fill();
+
+    // Crisp golden light rays around bulb
+    const nRays = loadKey === "led" ? 12 : 5;
+    ctx.strokeStyle = loadKey === "led" ? "#eab308" : "#f59e0b";
+    ctx.lineWidth = loadKey === "led" ? 3.2 : 2;
+    for (let r = 0; r < nRays; r++) {
+      const a2 = -Math.PI * 1.15 + (r / Math.max(1, nRays - 1)) * Math.PI * 1.3;
+      const r1 = 44, r2 = 48 + brightness * 28;
+      ctx.beginPath();
+      ctx.moveTo(bx + Math.cos(a2) * r1, by - 12 + Math.sin(a2) * r1);
+      ctx.lineTo(bx + Math.cos(a2) * r2, by - 12 + Math.sin(a2) * r2);
+      ctx.stroke();
+    }
+
+    // Wavy red HEAT WASTE lines rising above bulb (huge for Incandescent 90%, tiny for LED 15%)
+    const nHeat = loadKey === "incandescent" ? 6 : 1;
+    ctx.strokeStyle = `rgba(220, 38, 38, ${0.3 + heatLevel * 0.7})`;
+    ctx.lineWidth = loadKey === "incandescent" ? 3 : 2;
+    for (let h = 0; h < nHeat; h++) {
+      const hx = bx - (nHeat - 1) * 11 + h * 22;
+      const lift = (animT * 38 + h * 11) % 34;
+      ctx.beginPath();
+      ctx.moveTo(hx, by - 54 - lift);
+      ctx.quadraticCurveTo(hx + 6, by - 64 - lift, hx, by - 74 - lift);
+      ctx.stroke();
+    }
+  }
+
+  // Draw Bulb glass + base
+  ctx.fillStyle = "#64748b"; ctx.strokeStyle = "#334155"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(bx - 16, by + 26, 32, 24, 4); ctx.fill(); ctx.stroke();
+  if (loadKey === "led") {
+    // Sleek modern LED dome + white heat-sink collar
+    ctx.fillStyle = "#e2e8f0"; ctx.fillRect(bx - 22, by + 12, 44, 16); ctx.strokeRect(bx - 22, by + 12, 44, 16);
+    ctx.fillStyle = powerPct > 0 ? "#fef9c3" : "#f8fafc";
+    ctx.strokeStyle = "#16a34a"; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.arc(bx, by - 6, 34, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#15803d"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText("LED", bx, by - 2);
+  } else {
+    // Classic glass bulb with glowing orange coiled tungsten filament
+    ctx.fillStyle = powerPct > 0 ? "rgba(254, 215, 170, 0.78)" : "rgba(241, 245, 249, 0.85)";
+    ctx.strokeStyle = "#d97706"; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.arc(bx, by - 8, 35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = powerPct > 0 ? "#ea580c" : "#64748b"; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(bx - 10, by + 24); ctx.lineTo(bx - 10, by - 6);
+    ctx.lineTo(bx - 4, by - 14); ctx.lineTo(bx, by - 4); ctx.lineTo(bx + 4, by - 14);
+    ctx.lineTo(bx + 10, by - 6); ctx.lineTo(bx + 10, by + 24); ctx.stroke();
+  }
+
+  ctx.fillStyle = loadKey === "led" ? "#15803d" : "#c2410c";
+  ctx.font = "bold 12.5px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText(`${l.name} (${l.usefulPct}% sáng · ${l.wastePct}% nhiệt)`, bx, 306);
+
+  // --- ANIMATED ENERGY PACKETS FLOWING ALONG THE CHAIN ---
+  packets.forEach((p) => {
+    let px = 0, py = 0, col = s.inCol, lbl = "E";
+    if (p.prog < 0.35) {
+      const t = p.prog / 0.35;
+      px = 128 + t * (gx - 128);
+      py = gy + Math.sin(t * Math.PI) * -12;
+      col = s.inCol;
+    } else if (p.prog < 0.72) {
+      const t = (p.prog - 0.35) / 0.37;
+      px = gx + t * (bx - gx);
+      py = gy - 12;
+      col = "#2563eb"; // Electrical energy along wire
+    } else {
+      const t = (p.prog - 0.72) / 0.43;
+      const dist = t * 72;
+      px = bx + Math.cos(p.exitAng) * dist;
+      py = (by - 10) + Math.sin(p.exitAng) * dist;
+      col = p.useful ? "#eab308" : "#ef4444";
+    }
+    ctx.fillStyle = col; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#ffffff"; ctx.font = "bold 9px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText(lbl, px, py + 3);
+  });
+
+  // --- BOTTOM STACKED RATIO BAR ON CANVAS (y = 334..398) ---
+  ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.roundRect(18, 332, W - 36, 66, 10); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = "#0f172a"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText("Tỉ lệ năng lượng ở bóng đèn:", 32, 352);
+  // Legend dots on right
+  ctx.fillStyle = "#16a34a"; ctx.fillRect(344, 342, 12, 10);
+  ctx.fillStyle = "#0f172a"; ctx.fillText("Có ích (Ánh sáng)", 360, 351);
+  ctx.fillStyle = "#dc2626"; ctx.fillRect(496, 342, 12, 10);
+  ctx.fillStyle = "#0f172a"; ctx.fillText("Hao phí (Tỏa nhiệt)", 512, 351);
+
+  const barX = 32, barY = 360, barW = W - 64, barH = 28;
+  const uW = (barW * l.usefulPct) / 100;
+  ctx.fillStyle = "#16a34a";
+  ctx.beginPath(); ctx.roundRect(barX, barY, uW, barH, [7, 0, 0, 7]); ctx.fill();
+  ctx.fillStyle = "#dc2626";
+  ctx.beginPath(); ctx.roundRect(barX + uW, barY, barW - uW, barH, [0, 7, 7, 0]); ctx.fill();
+
+  ctx.fillStyle = "#ffffff"; ctx.font = "bold 12.5px Segoe UI"; ctx.textAlign = "center";
+  if (uW >= 54) ctx.fillText(`Ánh sáng: ${l.usefulPct}%`, barX + uW / 2, barY + 19);
+  if (barW - uW >= 58) ctx.fillText(`Nhiệt hao phí: ${l.wastePct}%`, barX + uW + (barW - uW) / 2, barY + 19);
+}
+
+document.getElementById("pwrSlider").oninput = (e) => {
+  powerPct = Number(e.target.value);
+  updateUI();
+};
+
+let prevTs = performance.now();
+function loop(ts) {
+  const dt = Math.min(0.05, (ts - prevTs) / 1000);
+  prevTs = ts;
+  step(dt);
+  drawScene();
+  requestAnimationFrame(loop);
+}
+
+renderLabFooterNav("khtn6-05");
+updateUI();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Định luật phản xạ ánh sáng &amp; Ảnh ảo qua gương phẳng — KHTN 7</title>
+<link rel="stylesheet" href="lab-core.css">
+<style>
+.toggle-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+.toggle-pill input {
+  width: 18px;
+  height: 18px;
+  accent-color: #1e40af;
+  cursor: pointer;
+}
+</style>
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 7</span>
+    <div class="lab-title-block">
+      <h1>🔦 Định luật phản xạ ánh sáng (i' = i) &amp; Ảnh ảo qua gương phẳng</h1>
+      <p>KHTN 7 · Bài 16–17 (KNTT) — Xoay tia laser đo góc tới – góc phản xạ và dựng ảnh ảo đối xứng qua gương phẳng</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span id="stageTitle">Thí nghiệm phản xạ tia laser trên thước đo độ</span>
+      <span class="sgk-tag" id="modeTag">KHTN 7 · Bài 16</span>
+    </h2>
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tabLaw" onclick="setMode('law')">1. Định luật phản xạ (i' = i)</button>
+      <button class="mode-tab" id="tabCandle" onclick="setMode('candle')">2. Cây nến &amp; Ảnh ảo qua gương</button>
+    </div>
+    <div class="canvas-stage">
+      <canvas id="optCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar" id="formulaBar">
+      Định luật phản xạ ánh sáng: Tia phản xạ nằm trong mặt phẳng tới &nbsp;&nbsp;|&nbsp;&nbsp; <b>Góc phản xạ bằng góc tới: i' = i</b>
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span>Bảng điều khiển quang học</span><span class="sgk-tag">2 tùy chọn · Kéo thả trực tiếp</span></h2>
+
+    <!-- MODE 1 CONTROLS -->
+    <div id="ctrlLaw">
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Góc tới i = ∠SIN</span><span class="ctrl-val" id="iVal">40°</span></div>
+        <input type="range" id="iSlider" min="0" max="75" step="1" value="40">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:#64748b;margin-top:3px;">
+          <span>0° (Vuông góc gương)</span>
+          <span>45°</span>
+          <span>75° (Chiếu là mặt gương)</span>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <label class="toggle-pill">
+          <span style="font-size:13px;font-weight:700;color:#1e293b;">📐 Hiện pháp tuyến IN &amp; thước đo độ</span>
+          <input type="checkbox" id="protCheck" checked>
+        </label>
+      </div>
+
+      <div class="btn-row">
+        <button class="lab-btn navy" onclick="setAngle(30)">i = 30°</button>
+        <button class="lab-btn navy" onclick="setAngle(45)">i = 45°</button>
+        <button class="lab-btn ghost" onclick="setAngle(0)">i = 0°</button>
+      </div>
+    </div>
+
+    <!-- MODE 2 CONTROLS -->
+    <div id="ctrlCandle" style="display:none;">
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Khoảng cách từ nến đến gương (d)</span><span class="ctrl-val" id="dVal">60 cm</span></div>
+        <input type="range" id="dSlider" min="20" max="120" step="5" value="60">
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Chiều cao cây nến (h)</span><span class="ctrl-val" id="hVal">20 cm</span></div>
+        <input type="range" id="hSlider" min="10" max="30" step="2" value="20">
+      </div>
+
+      <div class="btn-row">
+        <button class="lab-btn ghost" onclick="resetCandle()">↺ Đặt lại vị trí nến</button>
+      </div>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-box highlight"><div class="metric-lbl" id="m1Lbl">Góc tới (i)</div><div class="metric-num" id="m1Val">40°</div></div>
+      <div class="metric-box warn"><div class="metric-lbl" id="m2Lbl">Góc phản xạ (i')</div><div class="metric-num" id="m2Val">40°</div></div>
+      <div class="metric-box good"><div class="metric-lbl" id="m3Lbl">Góc hợp 2 tia (i + i')</div><div class="metric-num" id="m3Val">80°</div></div>
+      <div class="metric-box"><div class="metric-lbl" id="m4Lbl">Góc tia tới &amp; mặt gương</div><div class="metric-num" id="m4Val">50°</div></div>
+    </div>
+
+    <div class="insight-box" id="insightBox">
+      <strong>Kiểm chứng định luật:</strong> Xoay thanh trượt <b>Góc tới i</b> (hoặc kéo trực tiếp đèn laser trên hình) — luôn thấy <b>i' = i</b> và tia phản xạ đối xứng với tia tới qua pháp tuyến IN!
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const canvas = document.getElementById("optCanvas");
+const ctx = canvas.getContext("2d");
+
+const iSlider = document.getElementById("iSlider");
+const protCheck = document.getElementById("protCheck");
+const dSlider = document.getElementById("dSlider");
+const hSlider = document.getElementById("hSlider");
+
+let mode = "law"; // law | candle
+let dragging = false;
+let flameT = 0;
+let rafId = null;
+
+function setMode(m) {
+  mode = m;
+  document.getElementById("tabLaw").classList.toggle("active", m === "law");
+  document.getElementById("tabCandle").classList.toggle("active", m === "candle");
+  document.getElementById("ctrlLaw").style.display = m === "law" ? "" : "none";
+  document.getElementById("ctrlCandle").style.display = m === "candle" ? "" : "none";
+  document.getElementById("stageTitle").textContent =
+    m === "law" ? "Thí nghiệm phản xạ tia laser trên thước đo độ" : "Ảnh ảo của cây nến qua gương phẳng (đối xứng)";
+  document.getElementById("modeTag").textContent = m === "law" ? "KHTN 7 · Bài 16" : "KHTN 7 · Bài 17";
+  document.getElementById("formulaBar").innerHTML =
+    m === "law"
+      ? "Định luật phản xạ ánh sáng: Tia phản xạ nằm trong mặt phẳng tới &nbsp;&nbsp;|&nbsp;&nbsp; <b>Góc phản xạ bằng góc tới: i' = i</b>"
+      : "Ảnh qua gương phẳng là <b>ảnh ảo</b> (không hứng được trên màn), <b>cùng chiều, độ lớn bằng vật (h' = h)</b> và <b>đối xứng qua gương (d' = d)</b>!";
+  if (window.LabAudio) LabAudio.playClick();
+  updateUI();
+}
+
+function setAngle(deg) {
+  iSlider.value = deg;
+  if (window.LabAudio) LabAudio.playClick();
+  updateUI();
+}
+
+function resetCandle() {
+  dSlider.value = 60;
+  hSlider.value = 20;
+  if (window.LabAudio) LabAudio.playClick();
+  updateUI();
+}
+
+function updateUI() {
+  const box = document.getElementById("insightBox");
+  if (mode === "law") {
+    const iDeg = Number(iSlider.value);
+    document.getElementById("iVal").textContent = iDeg + "°";
+    document.getElementById("m1Lbl").textContent = "Góc tới (i)";
+    document.getElementById("m1Val").textContent = iDeg + "°";
+    document.getElementById("m2Lbl").textContent = "Góc phản xạ (i')";
+    document.getElementById("m2Val").textContent = iDeg + "°";
+    document.getElementById("m3Lbl").textContent = "Góc hợp 2 tia (2i)";
+    document.getElementById("m3Val").textContent = (2 * iDeg) + "°";
+    document.getElementById("m4Lbl").textContent = "Góc với mặt gương";
+    document.getElementById("m4Val").textContent = (90 - iDeg) + "°";
+
+    if (iDeg === 0) {
+      box.className = "insight-box amber";
+      box.innerHTML = "<strong>Trường hợp đặc biệt (i = 0°):</strong> Tia sáng chiếu <b>vuông góc</b> với mặt gương phẳng (trùng pháp tuyến IN) nên tia phản xạ dội ngược lại đúng theo đường cũ (<b>i' = 0°</b>)!";
+    } else {
+      box.className = "insight-box";
+      box.innerHTML = `<strong>✔ Nghiệm đúng định luật:</strong> Góc tới <b>i = ${iDeg}°</b> → góc phản xạ <b>i' = ${iDeg}°</b>. Góc giữa tia tới SI và tia phản xạ IR bằng <b>${2 * iDeg}°</b>.`;
+    }
+  } else {
+    const d = Number(dSlider.value);
+    const h = Number(hSlider.value);
+    document.getElementById("dVal").textContent = d + " cm";
+    document.getElementById("hVal").textContent = h + " cm";
+    document.getElementById("m1Lbl").textContent = "Khoảng cách vật (d)";
+    document.getElementById("m1Val").textContent = d + " cm";
+    document.getElementById("m2Lbl").textContent = "Khoảng cách ảnh (d')";
+    document.getElementById("m2Val").textContent = d + " cm";
+    document.getElementById("m3Lbl").textContent = "Chiều cao vật / ảnh";
+    document.getElementById("m3Val").textContent = h + " cm = " + h + " cm";
+    document.getElementById("m4Lbl").textContent = "Khoảng cách Vật – Ảnh";
+    document.getElementById("m4Val").textContent = (2 * d) + " cm";
+    box.className = "insight-box";
+    box.innerHTML = `<strong>✔ Tính chất ảnh ảo:</strong> Khi kéo cây nến cách gương <b>d = ${d} cm</b>, ảnh ảo phía sau cũng cách gương đúng <b>d' = ${d} cm</b> (cách vật <b>${2 * d} cm</b>). Hai tia phản xạ truyền vào mắt có đường kéo dài cắt nhau tại ngọn lửa ảo <b>S'</b>!`;
+  }
+}
+
+function drawArrow(x1, y1, x2, y2, color, lw) {
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = lw;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+
+  // Midpoint directional arrow
+  const mx = (x1 + x2) / 2;
+  const my = (y1 + y2) / 2;
+  const ang = Math.atan2(y2 - y1, x2 - x1);
+  const sz = 9;
+  ctx.beginPath();
+  ctx.moveTo(mx + Math.cos(ang) * 4, my + Math.sin(ang) * 4);
+  ctx.lineTo(mx - Math.cos(ang - 0.5) * sz, my - Math.sin(ang - 0.5) * sz);
+  ctx.lineTo(mx - Math.cos(ang + 0.5) * sz, my - Math.sin(ang + 0.5) * sz);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawLawMode() {
+  const W = canvas.width, H = canvas.height;
+  const iDeg = Number(iSlider.value);
+  const iRad = (iDeg * Math.PI) / 180;
+  const showProt = protCheck.checked;
+
+  ctx.fillStyle = "#0f172a";
+  ctx.fillRect(0, 0, W, H);
+
+  // Top hint banner
+  ctx.fillStyle = "rgba(30, 64, 175, 0.35)";
+  ctx.strokeStyle = "#60a5fa";
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.roundRect(14, 10, W - 28, 28, 7);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#e0f2fe";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText("✋ Kéo trực tiếp đèn laser hoặc dùng thanh trượt để thay đổi góc tới i (0° – 75°)", W / 2, 28);
+
+  const Ix = 340, Iy = 336;
+  const R = 205;
+
+  // Protractor
+  if (showProt) {
+    ctx.fillStyle = "rgba(148, 163, 184, 0.12)";
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.55)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(Ix, Iy, R, Math.PI, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner arc
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.25)";
+    ctx.beginPath();
+    ctx.arc(Ix, Iy, R - 26, Math.PI, 0);
+    ctx.stroke();
+
+    // Ticks every 5 deg, labels every 15 deg from normal (0° at top)
+    ctx.font = "10.5px Segoe UI";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for (let deg = -85; deg <= 85; deg += 5) {
+      const a = -Math.PI / 2 + (deg * Math.PI) / 180;
+      const major = deg % 15 === 0;
+      const rIn = major ? R - 13 : R - 6;
+      ctx.strokeStyle = major ? "#cbd5e1" : "#64748b";
+      ctx.lineWidth = major ? 1.5 : 1;
+      ctx.beginPath();
+      ctx.moveTo(Ix + Math.cos(a) * rIn, Iy + Math.sin(a) * rIn);
+      ctx.lineTo(Ix + Math.cos(a) * R, Iy + Math.sin(a) * R);
+      ctx.stroke();
+
+      if (major && Math.abs(deg) <= 75) {
+        const lblR = R - 24;
+        ctx.fillStyle = deg === 0 ? "#7dd3fc" : "#cbd5e1";
+        ctx.fillText(Math.abs(deg) + "°", Ix + Math.cos(a) * lblR, Iy + Math.sin(a) * lblR);
+      }
+    }
+    ctx.textBaseline = "alphabetic";
+
+    // Dashed vertical normal IN
+    ctx.save();
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([7, 5]);
+    ctx.beginPath();
+    ctx.moveTo(Ix, Iy);
+    ctx.lineTo(Ix, Iy - R - 24);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = "#7dd3fc";
+    ctx.font = "bold 12px Segoe UI";
+    ctx.textAlign = iDeg < 10 ? "left" : "center";
+    ctx.fillText("N (Pháp tuyến)", iDeg < 10 ? Ix + 14 : Ix, Iy - R - 30);
+  }
+
+  // Shaded angle sectors for i and i'
+  if (iDeg > 0) {
+    ctx.fillStyle = "rgba(239, 68, 68, 0.25)";
+    ctx.beginPath();
+    ctx.moveTo(Ix, Iy);
+    ctx.arc(Ix, Iy, 74, -Math.PI / 2 - iRad, -Math.PI / 2);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = "rgba(250, 204, 21, 0.25)";
+    ctx.beginPath();
+    ctx.moveTo(Ix, Iy);
+    ctx.arc(Ix, Iy, 74, -Math.PI / 2, -Math.PI / 2 + iRad);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Incident ray SI (left of normal) & Reflected ray IR (right of normal)
+  const rayLen = 228;
+  const sx = Ix - Math.sin(iRad) * rayLen;
+  const sy = Iy - Math.cos(iRad) * rayLen;
+  const rx = Ix + Math.sin(iRad) * rayLen;
+  const ry = Iy - Math.cos(iRad) * rayLen;
+
+  // Soft glow
+  ctx.save();
+  ctx.strokeStyle = "rgba(239, 68, 68, 0.35)";
+  ctx.lineWidth = 8;
+  ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(Ix, Iy); ctx.stroke();
+  ctx.strokeStyle = "rgba(250, 204, 21, 0.35)";
+  ctx.beginPath(); ctx.moveTo(Ix, Iy); ctx.lineTo(rx, ry); ctx.stroke();
+  ctx.restore();
+
+  drawArrow(sx, sy, Ix, Iy, "#ef4444", 3);
+  drawArrow(Ix, Iy, rx, ry, "#facc15", 3);
+
+  // Laser pointer body at (sx, sy) pointing toward I
+  ctx.save();
+  ctx.translate(sx, sy);
+  ctx.rotate(Math.atan2(Iy - sy, Ix - sx));
+  ctx.fillStyle = "#334155";
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.roundRect(-36, -9, 38, 18, 4);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#ef4444";
+  ctx.fillRect(-4, -5, 6, 10);
+  ctx.restore();
+
+  // Labels S and R cleanly offset
+  ctx.font = "bold 12px Segoe UI";
+  ctx.fillStyle = "#fca5a5";
+  ctx.textAlign = "right";
+  ctx.fillText("Tia tới SI", Math.max(76, sx - 16), Math.max(58, sy - 8));
+  ctx.fillStyle = "#fde047";
+  ctx.textAlign = "left";
+  ctx.fillText("Tia phản xạ IR", Math.min(W - 96, rx + 10), Math.max(58, ry - 8));
+
+  // Non-overlapping angle badges i and i'
+  ctx.font = "bold 12.5px Segoe UI";
+  ctx.textAlign = "center";
+  if (iDeg >= 16) {
+    const midL = -Math.PI / 2 - iRad / 2;
+    const midR = -Math.PI / 2 + iRad / 2;
+    ctx.fillStyle = "#fca5a5";
+    ctx.fillText("i = " + iDeg + "°", Ix + Math.cos(midL) * 102, Iy + Math.sin(midL) * 102);
+    ctx.fillStyle = "#fde047";
+    ctx.fillText("i' = " + iDeg + "°", Ix + Math.cos(midR) * 102, Iy + Math.sin(midR) * 102);
+  } else {
+    ctx.fillStyle = "#fca5a5";
+    ctx.fillText("i = " + iDeg + "°", Ix - 64, Iy - 86);
+    ctx.fillStyle = "#fde047";
+    ctx.fillText("i' = " + iDeg + "°", Ix + 64, Iy - 86);
+  }
+
+  // Flat Mirror at y = Iy
+  ctx.fillStyle = "#38bdf8";
+  ctx.fillRect(92, Iy, 496, 6);
+  ctx.fillStyle = "#334155";
+  ctx.fillRect(92, Iy + 6, 496, 12);
+  ctx.strokeStyle = "#94a3b8";
+  ctx.lineWidth = 1.4;
+  for (let mx = 100; mx <= 582; mx += 14) {
+    ctx.beginPath();
+    ctx.moveTo(mx, Iy + 6);
+    ctx.lineTo(mx - 10, Iy + 18);
+    ctx.stroke();
+  }
+
+  // Point of incidence I
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.arc(Ix, Iy, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#e2e8f0";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText("Điểm tới I  •  Gương phẳng (G)", Ix, Iy + 38);
+}
+
+function drawCandleMode() {
+  const W = canvas.width, H = canvas.height;
+  const d = Number(dSlider.value); // 20..120 cm
+  const h = Number(hSlider.value); // 10..30 cm
+
+  const mirrorX = 340;
+  const mirrorTop = 58, mirrorBot = 336;
+  const tableY = 336;
+
+  // Left half (Real space) vs Right half (Virtual space behind mirror)
+  ctx.fillStyle = "#f8fafc";
+  ctx.fillRect(0, 0, mirrorX, H);
+  ctx.fillStyle = "#e2e8f0";
+  ctx.fillRect(mirrorX, 0, W - mirrorX, H);
+
+  // Region headers cleanly at y = 26
+  ctx.font = "bold 12.5px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#1b365d";
+  ctx.fillText("KHÔNG GIAN TRƯỚC GƯƠNG (Vật thật — Kéo cây nến!)", mirrorX / 2, 24);
+  ctx.fillStyle = "#475569";
+  ctx.fillText("KHÔNG GIAN SAU GƯƠNG (Ảnh ảo đối xứng)", mirrorX + (W - mirrorX) / 2, 24);
+
+  // Table surface & cm ruler
+  ctx.fillStyle = "#cbd5e1";
+  ctx.fillRect(0, tableY, W, H - tableY);
+  ctx.strokeStyle = "#475569";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, tableY);
+  ctx.lineTo(W, tableY);
+  ctx.stroke();
+
+  const pxPerCm = 2.25; // 120 cm = 270 px -> xObj min = 70, xImg max = 610
+  ctx.fillStyle = "#334155";
+  ctx.strokeStyle = "#64748b";
+  ctx.lineWidth = 1.2;
+  ctx.font = "10.5px Segoe UI";
+  ctx.textAlign = "center";
+  for (let cm = 0; cm <= 120; cm += 20) {
+    const lx = mirrorX - cm * pxPerCm;
+    const rx = mirrorX + cm * pxPerCm;
+    ctx.beginPath();
+    ctx.moveTo(lx, tableY); ctx.lineTo(lx, tableY + 7);
+    if (cm > 0) { ctx.moveTo(rx, tableY); ctx.lineTo(rx, tableY + 7); }
+    ctx.stroke();
+    ctx.fillText(cm + "", lx, tableY + 20);
+    if (cm > 0) ctx.fillText(cm + "", rx, tableY + 20);
+  }
+  ctx.fillStyle = "#1e40af";
+  ctx.font = "bold 11.5px Segoe UI";
+  ctx.fillText("Khoảng cách d (cm)", mirrorX / 2, H - 10);
+  ctx.fillStyle = "#0f766e";
+  ctx.fillText("Khoảng cách ảnh d' = d (cm)", mirrorX + (W - mirrorX) / 2, H - 10);
+
+  // Vertical Plane Mirror at mirrorX
+  ctx.fillStyle = "#38bdf8";
+  ctx.fillRect(mirrorX - 4, mirrorTop, 6, mirrorBot - mirrorTop);
+  ctx.fillStyle = "#475569";
+  ctx.fillRect(mirrorX + 2, mirrorTop, 5, mirrorBot - mirrorTop);
+  ctx.strokeStyle = "#64748b";
+  ctx.lineWidth = 1.3;
+  for (let my = mirrorTop + 6; my < mirrorBot; my += 12) {
+    ctx.beginPath();
+    ctx.moveTo(mirrorX + 7, my);
+    ctx.lineTo(mirrorX + 16, my + 8);
+    ctx.stroke();
+  }
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "bold 11.5px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText("Gương phẳng", mirrorX, mirrorTop - 10);
+
+  // Candle coordinates
+  const candleH = h * 4.6;
+  const xObj = mirrorX - d * pxPerCm;
+  const xImg = mirrorX + d * pxPerCm;
+  const flameY = tableY - candleH;
+  const flicker = Math.sin(flameT * 9) * 1.8;
+
+  // Draw Real Candle (left) & Virtual Image Candle (right, dashed translucent)
+  drawCandle(xObj, tableY, candleH, flicker, false);
+  drawCandle(xImg, tableY, candleH, flicker, true);
+
+  // Symmetry dashed line S -- S' with right angle mark at mirror
+  ctx.save();
+  ctx.strokeStyle = "#0f766e";
+  ctx.lineWidth = 1.4;
+  ctx.setLineDash([5, 5]);
+  ctx.beginPath();
+  ctx.moveTo(xObj, flameY);
+  ctx.lineTo(xImg, flameY);
+  ctx.stroke();
+  ctx.restore();
+
+  // Right angle symbol at mirror
+  ctx.strokeStyle = "#0f766e";
+  ctx.lineWidth = 1.4;
+  ctx.strokeRect(mirrorX - 10, flameY, 10, 10);
+
+  // Labels d and d' right below symmetry line (only if wide enough)
+  ctx.font = "bold 11.5px Segoe UI";
+  ctx.fillStyle = "#1e40af";
+  ctx.textAlign = "center";
+  ctx.fillText("d = " + d + " cm", (xObj + mirrorX) / 2, tableY - 12);
+  ctx.fillStyle = "#0f766e";
+  ctx.fillText("d' = " + d + " cm", (mirrorX + xImg) / 2, tableY - 12);
+
+  // Observer Eye positioned cleanly at upper-left (68, 90)
+  const eyeX = 68, eyeY = 92;
+  drawEye(eyeX, eyeY);
+  ctx.fillStyle = "#1e293b";
+  ctx.font = "bold 11px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText("Mắt quan sát", eyeX + 6, eyeY - 22);
+
+  // Compute exact 2 rays from S -> mirror (I1, I2) -> Eye using virtual image S'
+  const targets = [eyeY - 9, eyeY + 9];
+  const rayColors = ["#dc2626", "#ea580c"];
+  targets.forEach((ty, idx) => {
+    const tRatio = (mirrorX - xImg) / (eyeX - xImg);
+    const iy = flameY + tRatio * (ty - flameY);
+    if (iy >= mirrorTop + 4 && iy <= mirrorBot - 4) {
+      // Virtual dashed extension behind mirror: I -> S'
+      ctx.save();
+      ctx.strokeStyle = "rgba(100, 116, 139, 0.78)";
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(mirrorX, iy);
+      ctx.lineTo(xImg, flameY);
+      ctx.stroke();
+      ctx.restore();
+
+      // Solid incident ray S -> I
+      drawArrow(xObj, flameY, mirrorX, iy, rayColors[idx], 2.2);
+      // Solid reflected ray I -> Eye
+      drawArrow(mirrorX, iy, eyeX + 12, ty, rayColors[idx], 2.2);
+
+      // Reflection point dot
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.arc(mirrorX, iy, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+
+  // Clean point labels S and S'
+  ctx.font = "bold 12px Segoe UI";
+  ctx.fillStyle = "#dc2626";
+  ctx.textAlign = "right";
+  ctx.fillText("S (Vật)", xObj - 10, flameY + 4);
+  ctx.fillStyle = "#475569";
+  ctx.textAlign = "left";
+  ctx.fillText("S' (Ảnh ảo)", xImg + 10, flameY + 4);
+}
+
+function drawCandle(cx, baseY, totalH, flicker, isVirtual) {
+  ctx.save();
+  if (isVirtual) ctx.globalAlpha = 0.52;
+  const bodyH = totalH - 22;
+  const topY = baseY - bodyH;
+
+  // Wax body
+  ctx.fillStyle = isVirtual ? "#fed7aa" : "#fef3c7";
+  ctx.strokeStyle = isVirtual ? "#64748b" : "#b45309";
+  ctx.lineWidth = 1.8;
+  if (isVirtual) ctx.setLineDash([4, 3]);
+  ctx.beginPath();
+  ctx.roundRect(cx - 10, topY, 20, bodyH, 3);
+  ctx.fill();
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Wick
+  ctx.strokeStyle = "#1e293b";
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(cx, topY);
+  ctx.lineTo(cx, topY - 6);
+  ctx.stroke();
+
+  // Flame
+  ctx.fillStyle = "#f97316";
+  ctx.beginPath();
+  ctx.moveTo(cx + flicker * 0.5, baseY - totalH);
+  ctx.quadraticCurveTo(cx + 10, topY - 12, cx, topY - 5);
+  ctx.quadraticCurveTo(cx - 10, topY - 12, cx + flicker * 0.5, baseY - totalH);
+  ctx.fill();
+  ctx.fillStyle = "#fef08a";
+  ctx.beginPath();
+  ctx.ellipse(cx + flicker * 0.2, topY - 11, 3.5, 6.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawEye(x, y) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = "#ffffff";
+  ctx.strokeStyle = "#0f172a";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-16, 0);
+  ctx.quadraticCurveTo(2, -16, 18, 0);
+  ctx.quadraticCurveTo(2, 16, -16, 0);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#1e40af";
+  ctx.beginPath();
+  ctx.arc(8, 0, 6.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#0f172a";
+  ctx.beginPath();
+  ctx.arc(10, 0, 3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+// Pointer drag interaction on canvas (rotate laser in mode 1, move candle in mode 2)
+function getCanvasPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: ((e.clientX - rect.left) / rect.width) * canvas.width,
+    y: ((e.clientY - rect.top) / rect.height) * canvas.height
+  };
+}
+
+function handlePointer(e) {
+  const pt = getCanvasPos(e);
+  if (mode === "law") {
+    const dx = 340 - pt.x;
+    const dy = 336 - pt.y;
+    if (dy > 12) {
+      let deg = Math.round((Math.atan2(dx, dy) * 180) / Math.PI);
+      deg = Math.max(0, Math.min(75, deg));
+      iSlider.value = deg;
+      updateUI();
+    }
+  } else {
+    const dCm = Math.round((340 - pt.x) / 2.25 / 5) * 5;
+    if (pt.x < 330) {
+      dSlider.value = Math.max(20, Math.min(120, dCm));
+      updateUI();
+    }
+  }
+}
+
+canvas.addEventListener("pointerdown", (e) => {
+  dragging = true;
+  canvas.setPointerCapture(e.pointerId);
+  handlePointer(e);
+});
+canvas.addEventListener("pointermove", (e) => {
+  if (dragging) handlePointer(e);
+});
+canvas.addEventListener("pointerup", () => { dragging = false; });
+canvas.addEventListener("pointercancel", () => { dragging = false; });
+
+function animate() {
+  flameT += 0.03;
+  if (mode === "law") drawLawMode();
+  else drawCandleMode();
+  rafId = requestAnimationFrame(animate);
+}
+
+iSlider.oninput = updateUI;
+protCheck.onchange = () => { if (window.LabAudio) LabAudio.playClick(); };
+dSlider.oninput = updateUI;
+hSlider.oninput = updateUI;
+
+renderLabFooterNav("khtn7-05");
+updateUI();
+rafId = requestAnimationFrame(animate);
+</script>
+</body>
+</html>

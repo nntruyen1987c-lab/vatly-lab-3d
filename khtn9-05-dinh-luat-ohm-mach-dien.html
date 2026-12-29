@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Định luật Ohm, Mạch Nối tiếp – Song song & Công suất — KHTN 9</title>
+<link rel="stylesheet" href="lab-core.css">
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 9</span>
+    <div class="lab-title-block">
+      <h1>🔌 Định luật Ohm (I = U/R), Mạch Nối tiếp – Song song &amp; Công suất</h1>
+      <p>KHTN 9 · Bài 11–13 (KNTT) — Khảo sát dòng electron, điện trở tương đương R<sub>tđ</sub>, công suất P và đồ thị I–U</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span id="stageTitle">Sơ đồ mạch điện &amp; Chuyển động electron</span>
+      <span class="sgk-tag">KHTN 9 · Bài 11–13</span>
+    </h2>
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tabSingle" onclick="setMode('single')">1. Mạch đơn (R₁)</button>
+      <button class="mode-tab" id="tabSeries" onclick="setMode('series')">2. Nối tiếp (R₁ nt R₂)</button>
+      <button class="mode-tab" id="tabParallel" onclick="setMode('parallel')">3. Song song (R₁ // R₂)</button>
+    </div>
+    <div class="canvas-stage">
+      <canvas id="circCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar" id="formulaBar">
+      Định luật Ohm: I = U / R &nbsp;|&nbsp; Công suất điện: P = U · I &nbsp;|&nbsp; Nhiệt lượng 1 phút: Q = P · 60 s
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span>Bảng điều khiển &amp; Đồ thị I–U</span><span class="sgk-tag">3 biến số</span></h2>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Hiệu điện thế nguồn U</span><span class="ctrl-val" id="uVal">12 V</span></div>
+      <input type="range" id="uSlider" min="3" max="24" step="1" value="12">
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Điện trở R₁</span><span class="ctrl-val" id="r1Val">6 Ω</span></div>
+      <input type="range" id="r1Slider" min="2" max="20" step="1" value="6">
+    </div>
+
+    <div class="ctrl-group" id="r2Group" style="display:none;">
+      <div class="ctrl-row"><span>Điện trở R₂</span><span class="ctrl-val" id="r2Val">12 Ω</span></div>
+      <input type="range" id="r2Slider" min="2" max="20" step="1" value="12">
+    </div>
+
+    <div class="btn-row">
+      <button class="lab-btn primary" id="btnSwitch" onclick="toggleSwitch()">⚡ Khóa K: ĐANG ĐÓNG</button>
+      <button class="lab-btn ghost" onclick="resetDefaults()">↺ Mặc định</button>
+    </div>
+
+    <div class="metrics-grid cols3">
+      <div class="metric-box highlight"><div class="metric-lbl">Điện trở R<sub>tđ</sub></div><div class="metric-num" id="outReq">6,00 Ω</div></div>
+      <div class="metric-box good"><div class="metric-lbl">Dòng chính I</div><div class="metric-num" id="outI">2,00 A</div></div>
+      <div class="metric-box warn"><div class="metric-lbl">Công suất P = U·I</div><div class="metric-num" id="outP">24,0 W</div></div>
+      <div class="metric-box"><div class="metric-lbl">Qua R₁ (I₁ / U₁)</div><div class="metric-num" id="outB1" style="font-size:13.5px;">2,00A · 12,0V</div></div>
+      <div class="metric-box"><div class="metric-lbl">Qua R₂ (I₂ / U₂)</div><div class="metric-num" id="outB2" style="font-size:13.5px;">—</div></div>
+      <div class="metric-box"><div class="metric-lbl">Điện năng (1 phút)</div><div class="metric-num" id="outW" style="font-size:14.5px;">1 440 J</div></div>
+    </div>
+
+    <div class="canvas-stage" style="margin-top:10px;">
+      <canvas id="iuCanvas" width="420" height="175"></canvas>
+    </div>
+
+    <div class="insight-box" id="insightBox">
+      <strong>Định luật Ohm:</strong> Cường độ dòng điện I tỉ lệ thuận với hiệu điện thế U và tỉ lệ nghịch với điện trở R. Đồ thị đặc trưng I–U là một <b>đường thẳng đi qua gốc tọa độ O</b>!
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const cCanvas = document.getElementById("circCanvas");
+const cCtx = cCanvas.getContext("2d");
+const gCanvas = document.getElementById("iuCanvas");
+const gCtx = gCanvas.getContext("2d");
+
+let curMode = "single"; // single | series | parallel
+let switchClosed = true;
+let phaseMain = 0;
+let phaseB1 = 0;
+let phaseB2 = 0;
+let lastTs = performance.now();
+
+const uSlider = document.getElementById("uSlider");
+const r1Slider = document.getElementById("r1Slider");
+const r2Slider = document.getElementById("r2Slider");
+
+function fmt(n, d = 2) {
+  return n.toFixed(d).replace(".", ",");
+}
+
+function setMode(m) {
+  curMode = m;
+  ["tabSingle", "tabSeries", "tabParallel"].forEach((id) => document.getElementById(id).classList.remove("active"));
+  document.getElementById(m === "single" ? "tabSingle" : m === "series" ? "tabSeries" : "tabParallel").classList.add("active");
+  document.getElementById("r2Group").style.display = m === "single" ? "none" : "";
+
+  const fBar = document.getElementById("formulaBar");
+  if (m === "single") {
+    fBar.innerHTML = "Định luật Ohm: I = U / R₁ &nbsp;|&nbsp; Công suất điện: P = U · I = I² · R₁ &nbsp;|&nbsp; Điện năng: W = U · I · t";
+  } else if (m === "series") {
+    fBar.innerHTML = "Mạch Nối tiếp: R<sub>tđ</sub> = R₁ + R₂ &nbsp;|&nbsp; I = I₁ = I₂ &nbsp;|&nbsp; U = U₁ + U₂ &nbsp;|&nbsp; P = U · I";
+  } else {
+    fBar.innerHTML = "Mạch Song song: 1/R<sub>tđ</sub> = 1/R₁ + 1/R₂ &nbsp;|&nbsp; U = U₁ = U₂ &nbsp;|&nbsp; I = I₁ + I₂ &nbsp;|&nbsp; P = U · I";
+  }
+  if (window.LabAudio) LabAudio.playClick();
+  updateMetricsAndGraph();
+}
+
+function toggleSwitch() {
+  switchClosed = !switchClosed;
+  const btn = document.getElementById("btnSwitch");
+  btn.textContent = switchClosed ? "⚡ Khóa K: ĐANG ĐÓNG" : "⭕ Khóa K: ĐANG MỞ";
+  btn.className = switchClosed ? "lab-btn primary" : "lab-btn danger";
+  if (window.LabAudio) LabAudio.playSwitch();
+  updateMetricsAndGraph();
+}
+
+function resetDefaults() {
+  uSlider.value = 12;
+  r1Slider.value = 6;
+  r2Slider.value = 12;
+  if (!switchClosed) toggleSwitch();
+  if (window.LabAudio) LabAudio.playClick();
+  updateMetricsAndGraph();
+}
+
+function computeCircuit() {
+  const U = Number(uSlider.value);
+  const R1 = Number(r1Slider.value);
+  const R2 = Number(r2Slider.value);
+
+  let Req, I, I1, I2, U1, U2, P, P1, P2;
+  if (curMode === "single") {
+    Req = R1;
+    I = switchClosed ? U / Req : 0;
+    I1 = I; I2 = 0;
+    U1 = switchClosed ? U : 0; U2 = 0;
+  } else if (curMode === "series") {
+    Req = R1 + R2;
+    I = switchClosed ? U / Req : 0;
+    I1 = I; I2 = I;
+    U1 = I1 * R1; U2 = I2 * R2;
+  } else {
+    Req = (R1 * R2) / (R1 + R2);
+    I1 = switchClosed ? U / R1 : 0;
+    I2 = switchClosed ? U / R2 : 0;
+    I = I1 + I2;
+    U1 = switchClosed ? U : 0;
+    U2 = switchClosed ? U : 0;
+  }
+  P = U * I;
+  P1 = U1 * I1;
+  P2 = U2 * I2;
+  return { U, R1, R2, Req, I, I1, I2, U1, U2, P, P1, P2 };
+}
+
+function updateMetricsAndGraph() {
+  const c = computeCircuit();
+  document.getElementById("uVal").textContent = c.U + " V";
+  document.getElementById("r1Val").textContent = c.R1 + " Ω";
+  document.getElementById("r2Val").textContent = c.R2 + " Ω";
+
+  document.getElementById("outReq").textContent = fmt(c.Req, 2) + " Ω";
+  document.getElementById("outI").textContent = fmt(c.I, 2) + " A";
+  document.getElementById("outP").textContent = fmt(c.P, 1) + " W";
+  document.getElementById("outB1").textContent = `${fmt(c.I1, 2)}A · ${fmt(c.U1, 1)}V`;
+  document.getElementById("outB2").textContent = curMode === "single" ? "—" : `${fmt(c.I2, 2)}A · ${fmt(c.U2, 1)}V`;
+  document.getElementById("outW").textContent = Math.round(c.P * 60).toLocaleString("vi-VN") + " J";
+
+  const box = document.getElementById("insightBox");
+  if (!switchClosed) {
+    box.className = "insight-box amber";
+    box.innerHTML = `<strong>Khóa K đang mở (Mạch hở):</strong> Không có dòng điện chạy qua mạch (I = 0 A), các electron chỉ đứng yên/dao động nhiệt tại chỗ. Bấm <b>Đóng khóa K</b> để cấp điện!`;
+  } else if (curMode === "single") {
+    box.className = "insight-box";
+    box.innerHTML = `<strong>Mạch đơn (I = U/R₁):</strong> Với U = ${c.U} V và R₁ = ${c.R1} Ω, dòng điện đạt <b>I = ${fmt(c.I, 2)} A</b>, công suất tiêu thụ <b>P = ${fmt(c.P, 1)} W</b>. Giảm R₁ thì đường I–U dốc hơn và electron chạy nhanh hơn!`;
+  } else if (curMode === "series") {
+    box.className = "insight-box";
+    box.innerHTML = `<strong>Mạch Nối tiếp:</strong> R<sub>tđ</sub> = ${c.R1} + ${c.R2} = <b>${fmt(c.Req, 1)} Ω</b> (lớn hơn từng điện trở!). Dòng điện tại mọi điểm bằng nhau (I₁ = I₂ = ${fmt(c.I, 2)} A), hiệu điện thế chia tỉ lệ thuận với điện trở: U₁ + U₂ = ${fmt(c.U1, 1)} + ${fmt(c.U2, 1)} = ${c.U} V!`;
+  } else {
+    box.className = "insight-box";
+    box.innerHTML = `<strong>Mạch Song song:</strong> R<sub>tđ</sub> = <b>${fmt(c.Req, 2)} Ω</b> (nhỏ hơn cả R₁ lẫn R₂!). Hai nhánh có cùng hiệu điện thế U = ${c.U} V, nhánh có điện trở nhỏ hơn sẽ có dòng electron lớn hơn: I₁ + I₂ = ${fmt(c.I1, 2)} + ${fmt(c.I2, 2)} = ${fmt(c.I, 2)} A!`;
+  }
+
+  drawIUGraph(c);
+}
+
+// Helper: sample points along a polyline and draw moving electron dots
+function drawElectronsAlong(poly, phase, spacing, currentA) {
+  if (currentA <= 0.001) return;
+  let totalLen = 0;
+  const segs = [];
+  for (let i = 0; i < poly.length - 1; i++) {
+    const dx = poly[i + 1][0] - poly[i][0];
+    const dy = poly[i + 1][1] - poly[i][1];
+    const len = Math.hypot(dx, dy);
+    segs.push({ x1: poly[i][0], y1: poly[i][1], dx, dy, len, start: totalLen });
+    totalLen += len;
+  }
+  const offset = ((phase % spacing) + spacing) % spacing;
+  for (let d = offset; d < totalLen; d += spacing) {
+    for (let s of segs) {
+      if (d >= s.start && d <= s.start + s.len) {
+        const t = (d - s.start) / (s.len || 1);
+        const ex = s.x1 + s.dx * t;
+        const ey = s.y1 + s.dy * t;
+        cCtx.fillStyle = "#0ea5e9";
+        cCtx.beginPath(); cCtx.arc(ex, ey, 4.3, 0, Math.PI * 2); cCtx.fill();
+        cCtx.strokeStyle = "#ffffff"; cCtx.lineWidth = 1.2;
+        cCtx.beginPath(); cCtx.moveTo(ex - 2.2, ey); cCtx.lineTo(ex + 2.2, ey); cCtx.stroke();
+        break;
+      }
+    }
+  }
+}
+
+function drawResistor(cx, cy, w, h, label, ohmVal, powerW) {
+  // Subtle warm glow proportional to dissipated power
+  const glow = Math.min(0.6, powerW / 90);
+  if (glow > 0.03) {
+    cCtx.save();
+    cCtx.fillStyle = `rgba(249, 115, 22, ${glow})`;
+    cCtx.beginPath();
+    cCtx.roundRect(cx - w / 2 - 7, cy - h / 2 - 7, w + 14, h + 14, 10);
+    cCtx.fill();
+    cCtx.restore();
+  }
+  cCtx.fillStyle = "#fffbeb";
+  cCtx.strokeStyle = "#1b365d";
+  cCtx.lineWidth = 2.4;
+  cCtx.beginPath();
+  cCtx.roundRect(cx - w / 2, cy - h / 2, w, h, 4);
+  cCtx.fill(); cCtx.stroke();
+
+  cCtx.fillStyle = "#0f172a";
+  cCtx.font = "bold 12.5px Segoe UI";
+  cCtx.textAlign = "center";
+  cCtx.fillText(`${label} = ${ohmVal} Ω`, cx, cy + 4.5);
+}
+
+function drawMeter(cx, cy, r, sym, valText, color) {
+  cCtx.fillStyle = "#ffffff";
+  cCtx.strokeStyle = color;
+  cCtx.lineWidth = 2.4;
+  cCtx.beginPath(); cCtx.arc(cx, cy, r, 0, Math.PI * 2); cCtx.fill(); cCtx.stroke();
+  cCtx.fillStyle = color;
+  cCtx.font = "bold 12px Segoe UI";
+  cCtx.textAlign = "center";
+  cCtx.fillText(sym, cx, cy - 2);
+  cCtx.fillStyle = "#0f172a";
+  cCtx.font = "bold 10.5px Segoe UI";
+  cCtx.fillText(valText, cx, cy + 12);
+}
+
+function drawCurrentArrow(x, y, dirX, dirY, label) {
+  cCtx.save();
+  cCtx.fillStyle = "#dc2626";
+  cCtx.strokeStyle = "#dc2626";
+  cCtx.lineWidth = 2.2;
+  const ang = Math.atan2(dirY, dirX);
+  const x2 = x + dirX * 22, y2 = y + dirY * 22;
+  cCtx.beginPath(); cCtx.moveTo(x, y); cCtx.lineTo(x2, y2); cCtx.stroke();
+  cCtx.beginPath();
+  cCtx.moveTo(x2 + 4 * Math.cos(ang), y2 + 4 * Math.sin(ang));
+  cCtx.lineTo(x2 - 6 * Math.cos(ang - 0.5), y2 - 6 * Math.sin(ang - 0.5));
+  cCtx.lineTo(x2 - 6 * Math.cos(ang + 0.5), y2 - 6 * Math.sin(ang + 0.5));
+  cCtx.closePath(); cCtx.fill();
+  if (label) {
+    cCtx.font = "bold 11.5px Segoe UI";
+    cCtx.textAlign = "center";
+    cCtx.fillText(label, (x + x2) / 2, y - 8);
+  }
+  cCtx.restore();
+}
+
+function drawCircuit(c) {
+  const W = cCanvas.width, H = cCanvas.height;
+  cCtx.clearRect(0, 0, W, H);
+
+  // Clean lab blueprint background
+  cCtx.fillStyle = "#f8fafc";
+  cCtx.fillRect(0, 0, W, H);
+  cCtx.strokeStyle = "#e2e8f0";
+  cCtx.lineWidth = 1;
+  for (let gx = 20; gx < W; gx += 28) { cCtx.beginPath(); cCtx.moveTo(gx, 0); cCtx.lineTo(gx, H); cCtx.stroke(); }
+  for (let gy = 20; gy < H; gy += 28) { cCtx.beginPath(); cCtx.moveTo(0, gy); cCtx.lineTo(W, gy); cCtx.stroke(); }
+
+  // Top legend pill (clean, top-right, zero overlap)
+  cCtx.fillStyle = "rgba(255,255,255,0.92)";
+  cCtx.strokeStyle = "#cbd5e1";
+  cCtx.lineWidth = 1.2;
+  cCtx.beginPath(); cCtx.roundRect(14, 10, 652, 28, 7); cCtx.fill(); cCtx.stroke();
+  cCtx.font = "bold 11.5px Segoe UI";
+  cCtx.textAlign = "left";
+  cCtx.fillStyle = "#1b365d"; cCtx.fillText("Chú thích:", 26, 28);
+  cCtx.fillStyle = "#dc2626"; cCtx.fillText("➜ Chiều dòng điện I (+ → −)", 100, 28);
+  cCtx.fillStyle = "#0284c7"; cCtx.fillText("● Dòng electron e⁻ (− → +, tốc độ ∝ I)", 296, 28);
+  cCtx.fillStyle = switchClosed ? "#15803d" : "#dc2626";
+  cCtx.textAlign = "right";
+  cCtx.fillText(switchClosed ? "● Mạch kín" : "○ Mạch hở", 654, 28);
+
+  const wireCol = "#334155";
+  cCtx.strokeStyle = wireCol;
+  cCtx.lineWidth = 3.2;
+  cCtx.lineJoin = "round";
+
+  const topY = 92;
+  const leftX = 84, rightX = 596;
+  const batLeft = 224, batRight = 250; // + on LEFT (224), - on RIGHT (250)
+  const swLeft = 408, swRight = 462;
+
+  // Draw top wire segments around battery and switch K
+  cCtx.beginPath();
+  cCtx.moveTo(leftX, topY); cCtx.lineTo(batLeft, topY);
+  cCtx.moveTo(batRight, topY); cCtx.lineTo(swLeft, topY);
+  cCtx.moveTo(swRight, topY); cCtx.lineTo(rightX, topY);
+  cCtx.stroke();
+
+  // Battery symbol (+ long red on left, - short thick navy on right)
+  cCtx.strokeStyle = "#dc2626"; cCtx.lineWidth = 3;
+  cCtx.beginPath(); cCtx.moveTo(batLeft, topY - 22); cCtx.lineTo(batLeft, topY + 22); cCtx.stroke();
+  cCtx.strokeStyle = "#0f172a"; cCtx.lineWidth = 5;
+  cCtx.beginPath(); cCtx.moveTo(batRight, topY - 11); cCtx.lineTo(batRight, topY + 11); cCtx.stroke();
+  cCtx.font = "bold 13px Segoe UI";
+  cCtx.fillStyle = "#dc2626"; cCtx.textAlign = "right"; cCtx.fillText("+", batLeft - 6, topY - 10);
+  cCtx.fillStyle = "#0f172a"; cCtx.textAlign = "left";  cCtx.fillText("−", batRight + 6, topY - 10);
+  cCtx.fillStyle = "#1b365d"; cCtx.font = "bold 12.5px Segoe UI"; cCtx.textAlign = "center";
+  cCtx.fillText(`Nguồn U = ${c.U} V`, (batLeft + batRight) / 2, topY - 28);
+
+  // Switch K
+  cCtx.fillStyle = "#0f172a";
+  cCtx.beginPath(); cCtx.arc(swLeft, topY, 4.2, 0, Math.PI * 2); cCtx.fill();
+  cCtx.beginPath(); cCtx.arc(swRight, topY, 4.2, 0, Math.PI * 2); cCtx.fill();
+  cCtx.strokeStyle = switchClosed ? "#15803d" : "#dc2626";
+  cCtx.lineWidth = 3.2;
+  cCtx.beginPath();
+  cCtx.moveTo(swLeft, topY);
+  if (switchClosed) cCtx.lineTo(swRight, topY);
+  else cCtx.lineTo(swRight - 6, topY - 24);
+  cCtx.stroke();
+  cCtx.fillStyle = "#334155"; cCtx.font = "bold 12px Segoe UI"; cCtx.textAlign = "center";
+  cCtx.fillText("Khóa K", (swLeft + swRight) / 2, topY - 26);
+
+  // Mode-specific bottom wiring & electron animation
+  cCtx.strokeStyle = wireCol;
+  cCtx.lineWidth = 3.2;
+
+  if (curMode === "single" || curMode === "series") {
+    const botY = 266;
+    cCtx.beginPath();
+    cCtx.moveTo(leftX, topY); cCtx.lineTo(leftX, botY); cCtx.lineTo(rightX, botY); cCtx.lineTo(rightX, topY);
+    cCtx.stroke();
+
+    // Electrons move CLOCKWISE: - (batRight, topY) -> rightX -> botY -> leftX -> + (batLeft, topY)
+    const loop = [
+      [batRight, topY], [rightX, topY], [rightX, botY], [leftX, botY], [leftX, topY], [batLeft, topY]
+    ];
+    drawElectronsAlong(loop, phaseMain, 34, c.I);
+
+    // Conventional current arrows (counter-clockwise: + -> left -> bottom left-to-right -> right -> -)
+    if (switchClosed) {
+      drawCurrentArrow(165, topY - 14, -1, 0, "I");
+      drawCurrentArrow(328, botY - 24, 1, 0, curMode === "single" ? `I = ${fmt(c.I, 2)} A` : `I = I₁ = I₂`);
+    }
+
+    // Main Ammeter on left vertical wire
+    drawMeter(leftX, 180, 24, "A", fmt(c.I, 2) + "A", "#0f766e");
+
+    if (curMode === "single") {
+      drawResistor(340, botY, 120, 34, "R₁", c.R1, c.P1);
+      // Voltmeter V1 parallel underneath
+      cCtx.strokeStyle = "#2563eb"; cCtx.lineWidth = 1.8;
+      cCtx.beginPath();
+      cCtx.moveTo(252, botY); cCtx.lineTo(252, 348); cCtx.lineTo(428, 348); cCtx.lineTo(428, botY);
+      cCtx.stroke();
+      drawMeter(340, 348, 24, "V₁", fmt(c.U1, 1) + "V", "#2563eb");
+    } else {
+      // Series R1 & R2
+      drawResistor(224, botY, 108, 34, "R₁", c.R1, c.P1);
+      drawResistor(456, botY, 108, 34, "R₂", c.R2, c.P2);
+
+      // Voltmeters V1 and V2 underneath
+      cCtx.strokeStyle = "#2563eb"; cCtx.lineWidth = 1.8;
+      cCtx.beginPath();
+      cCtx.moveTo(152, botY); cCtx.lineTo(152, 348); cCtx.lineTo(296, 348); cCtx.lineTo(296, botY);
+      cCtx.moveTo(384, botY); cCtx.lineTo(384, 348); cCtx.lineTo(528, 348); cCtx.lineTo(528, botY);
+      cCtx.stroke();
+      drawMeter(224, 348, 24, "V₁", fmt(c.U1, 1) + "V", "#2563eb");
+      drawMeter(456, 348, 24, "V₂", fmt(c.U2, 1) + "V", "#2563eb");
+    }
+  } else {
+    // PARALLEL MODE
+    const midY = 264, b1Y = 198, b2Y = 330;
+    const nodeL = 160, nodeR = 520;
+
+    cCtx.beginPath();
+    // Main trunk
+    cCtx.moveTo(leftX, topY); cCtx.lineTo(leftX, midY); cCtx.lineTo(nodeL, midY);
+    cCtx.moveTo(nodeR, midY); cCtx.lineTo(rightX, midY); cCtx.lineTo(rightX, topY);
+    // Branch 1 (upper)
+    cCtx.moveTo(nodeL, midY); cCtx.lineTo(nodeL, b1Y); cCtx.lineTo(nodeR, b1Y); cCtx.lineTo(nodeR, midY);
+    // Branch 2 (lower)
+    cCtx.moveTo(nodeL, midY); cCtx.lineTo(nodeL, b2Y); cCtx.lineTo(nodeR, b2Y); cCtx.lineTo(nodeR, midY);
+    cCtx.stroke();
+
+    // Electrons in main right trunk (- -> rightX -> nodeR) & main left trunk (nodeL -> leftX -> +)
+    drawElectronsAlong([[batRight, topY], [rightX, topY], [rightX, midY], [nodeR, midY]], phaseMain, 32, c.I);
+    drawElectronsAlong([[nodeL, midY], [leftX, midY], [leftX, topY], [batLeft, topY]], phaseMain, 32, c.I);
+    // Branch 1 electrons (nodeR -> b1Y -> nodeL) at speed proportional to I1
+    drawElectronsAlong([[nodeR, midY], [nodeR, b1Y], [nodeL, b1Y], [nodeL, midY]], phaseB1, 32, c.I1);
+    // Branch 2 electrons (nodeR -> b2Y -> nodeL) at speed proportional to I2
+    drawElectronsAlong([[nodeR, midY], [nodeR, b2Y], [nodeL, b2Y], [nodeL, midY]], phaseB2, 32, c.I2);
+
+    // Junction dots M & N
+    cCtx.fillStyle = "#1b365d";
+    cCtx.beginPath(); cCtx.arc(nodeL, midY, 5, 0, Math.PI * 2); cCtx.fill();
+    cCtx.beginPath(); cCtx.arc(nodeR, midY, 5, 0, Math.PI * 2); cCtx.fill();
+    cCtx.font = "bold 12px Segoe UI"; cCtx.textAlign = "right"; cCtx.fillText("M", nodeL - 8, midY - 8);
+    cCtx.textAlign = "left"; cCtx.fillText("N", nodeR + 8, midY - 8);
+
+    // Conventional current arrows
+    if (switchClosed) {
+      drawCurrentArrow(165, topY - 14, -1, 0, "I");
+      drawCurrentArrow(456, b1Y - 14, 1, 0, "I₁");
+      drawCurrentArrow(456, b2Y - 14, 1, 0, "I₂");
+    }
+
+    // Meters & Resistors
+    drawMeter(leftX, 178, 24, "A", fmt(c.I, 2) + "A", "#0f766e");
+    drawMeter(238, b1Y, 22, "A₁", fmt(c.I1, 2) + "A", "#0f766e");
+    drawMeter(238, b2Y, 22, "A₂", fmt(c.I2, 2) + "A", "#0f766e");
+    drawResistor(376, b1Y, 108, 32, "R₁", c.R1, c.P1);
+    drawResistor(376, b2Y, 108, 32, "R₂", c.R2, c.P2);
+
+    // Clean voltage pill between branches
+    cCtx.fillStyle = "#eff6ff";
+    cCtx.strokeStyle = "#93c5fd";
+    cCtx.lineWidth = 1.3;
+    cCtx.beginPath(); cCtx.roundRect(244, midY - 14, 192, 26, 13); cCtx.fill(); cCtx.stroke();
+    cCtx.fillStyle = "#1e40af"; cCtx.font = "bold 11.5px Segoe UI"; cCtx.textAlign = "center";
+    cCtx.fillText(`U₁ = U₂ = U = ${switchClosed ? c.U : 0} V`, 340, midY + 3);
+  }
+}
+
+function drawIUGraph(c) {
+  const W = gCanvas.width, H = gCanvas.height;
+  gCtx.clearRect(0, 0, W, H);
+  gCtx.fillStyle = "#ffffff";
+  gCtx.fillRect(0, 0, W, H);
+
+  const padL = 46, padR = 18, padT = 26, padB = 28;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  const maxU = 24;
+  // Choose clean vertical I scale
+  const maxCurveI = 24 / c.Req;
+  const maxI = Math.max(4, Math.ceil(maxCurveI / 2) * 2);
+
+  // Grid lines
+  gCtx.strokeStyle = "#e2e8f0";
+  gCtx.lineWidth = 1;
+  gCtx.font = "10.5px Segoe UI";
+  gCtx.fillStyle = "#64748b";
+  for (let u = 0; u <= 24; u += 6) {
+    const x = padL + (u / maxU) * pw;
+    gCtx.beginPath(); gCtx.moveTo(x, padT); gCtx.lineTo(x, H - padB); gCtx.stroke();
+    gCtx.textAlign = "center";
+    gCtx.fillText(u + "V", x, H - padB + 14);
+  }
+  const iTicks = 4;
+  for (let k = 0; k <= iTicks; k++) {
+    const iv = (maxI * k) / iTicks;
+    const y = (H - padB) - (iv / maxI) * ph;
+    gCtx.beginPath(); gCtx.moveTo(padL, y); gCtx.lineTo(W - padR, y); gCtx.stroke();
+    gCtx.textAlign = "right";
+    gCtx.fillText(fmt(iv, 1), padL - 6, y + 3.5);
+  }
+
+  // Axes
+  gCtx.strokeStyle = "#334155";
+  gCtx.lineWidth = 1.6;
+  gCtx.beginPath();
+  gCtx.moveTo(padL, padT - 4); gCtx.lineTo(padL, H - padB); gCtx.lineTo(W - padR + 4, H - padB);
+  gCtx.stroke();
+
+  gCtx.fillStyle = "#1b365d";
+  gCtx.font = "bold 11.5px Segoe UI";
+  gCtx.textAlign = "left";
+  gCtx.fillText("Đồ thị đặc trưng I – U (I tỉ lệ thuận U)", padL + 4, 15);
+  gCtx.fillStyle = "#475569";
+  gCtx.font = "bold 10.5px Segoe UI";
+  gCtx.fillText("I (A)", 6, padT + 4);
+
+  const toXY = (u, i) => [padL + (u / maxU) * pw, (H - padB) - Math.min(1, i / maxI) * ph];
+
+  // Reference dashed lines for R1 & R2 in 2-resistor modes
+  if (curMode !== "single") {
+    const drawRefLine = (R, col) => {
+      const uEnd = Math.min(maxU, maxI * R);
+      const [x1, y1] = toXY(0, 0);
+      const [x2, y2] = toXY(uEnd, uEnd / R);
+      gCtx.save();
+      gCtx.strokeStyle = col;
+      gCtx.lineWidth = 1.3;
+      gCtx.setLineDash([4, 3]);
+      gCtx.beginPath(); gCtx.moveTo(x1, y1); gCtx.lineTo(x2, y2); gCtx.stroke();
+      gCtx.restore();
+    };
+    drawRefLine(c.R1, "#94a3b8");
+    drawRefLine(c.R2, "#cbd5e1");
+  }
+
+  // Main I-U line for Req
+  const uMaxDraw = Math.min(maxU, maxI * c.Req);
+  const [x0, y0] = toXY(0, 0);
+  const [xE, yE] = toXY(uMaxDraw, uMaxDraw / c.Req);
+  gCtx.strokeStyle = "#1e40af";
+  gCtx.lineWidth = 2.6;
+  gCtx.beginPath(); gCtx.moveTo(x0, y0); gCtx.lineTo(xE, yE); gCtx.stroke();
+
+  // Active operating point (U, I)
+  if (switchClosed) {
+    const [px, py] = toXY(c.U, c.I);
+    gCtx.save();
+    gCtx.strokeStyle = "#d97706";
+    gCtx.lineWidth = 1.3;
+    gCtx.setLineDash([3, 3]);
+    gCtx.beginPath();
+    gCtx.moveTo(px, H - padB); gCtx.lineTo(px, py); gCtx.lineTo(padL, py);
+    gCtx.stroke();
+    gCtx.restore();
+
+    gCtx.fillStyle = "#dc2626";
+    gCtx.strokeStyle = "#ffffff";
+    gCtx.lineWidth = 1.8;
+    gCtx.beginPath(); gCtx.arc(px, py, 5.2, 0, Math.PI * 2); gCtx.fill(); gCtx.stroke();
+
+    // Label operating point neatly
+    gCtx.fillStyle = "#b91c1c";
+    gCtx.font = "bold 10.5px Segoe UI";
+    gCtx.textAlign = px > W - 115 ? "right" : "left";
+    gCtx.fillText(`(${c.U}V; ${fmt(c.I, 2)}A)`, px + (px > W - 115 ? -8 : 8), Math.max(padT + 12, py - 6));
+  }
+}
+
+function animate(ts) {
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+  const c = computeCircuit();
+
+  // Electron drift speed visually proportional to current (capped gently so eyes can follow)
+  const scaleSpeed = 28;
+  phaseMain += dt * Math.min(260, c.I * scaleSpeed);
+  phaseB1 += dt * Math.min(260, c.I1 * scaleSpeed);
+  phaseB2 += dt * Math.min(260, c.I2 * scaleSpeed);
+
+  drawCircuit(c);
+  requestAnimationFrame(animate);
+}
+
+uSlider.oninput = updateMetricsAndGraph;
+r1Slider.oninput = updateMetricsAndGraph;
+r2Slider.oninput = updateMetricsAndGraph;
+
+renderLabFooterNav("khtn9-05");
+updateMetricsAndGraph();
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>

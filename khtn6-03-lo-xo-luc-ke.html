@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Biến dạng lò xo, Lực kế &amp; Trọng lượng — KHTN 6</title>
+<link rel="stylesheet" href="lab-core.css">
+<style>
+  .count-display {
+    display: flex; align-items: center; justify-content: space-between;
+    background: #eff6ff; border: 1.5px solid #93c5fd; border-radius: 9px;
+    padding: 8px 12px; margin-bottom: 9px;
+  }
+  .count-num { font-size: 20px; font-weight: 900; color: #1e40af; }
+  .pill-row { display: flex; gap: 7px; margin-top: 6px; }
+  .pill-btn {
+    flex: 1; padding: 8px; border-radius: 8px; border: 1.5px solid var(--border);
+    background: #fff; color: var(--navy); font-weight: 700; font-size: 12.5px; cursor: pointer;
+  }
+  .pill-btn.active { background: #0f766e; color: #fff; border-color: #0f766e; }
+  .row-active td { background: #dbeafe !important; font-weight: 800; color: #1e3a8a; }
+</style>
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 6</span>
+    <div class="lab-title-block">
+      <h1>🔩 Biến dạng lò xo, Lực kế &amp; Trọng lượng (P = 10m)</h1>
+      <p>KHTN 6 · Bài 42–43 (KNTT) — Treo quả nặng 100 g để khám phá độ dãn lò xo và đo trọng lượng bằng lực kế</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span>Thí nghiệm Lò xo – Thước cm &amp; Lực kế (N) song song</span>
+      <span class="sgk-tag">KHTN 6 · Bài 42–43</span>
+    </h2>
+    <div class="canvas-stage">
+      <canvas id="springCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar">
+      Độ dãn lò xo: <b>Δl = l − l₀</b> (tỉ lệ thuận với khối lượng treo m) &nbsp;&nbsp;|&nbsp;&nbsp; Trọng lượng: <b>P = 10 × m</b> (100 g = 0,1 kg → 1 N)
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span>Điều khiển quả nặng (0 → 5 quả)</span><span class="sgk-tag">Mỗi quả 100 g</span></h2>
+
+    <div class="count-display">
+      <div>
+        <div style="font-size:12px; color:#475569; font-weight:700;">Số quả nặng 100 g đang treo</div>
+        <div class="count-num" id="countText">0 quả (0 g = 0,0 kg)</div>
+      </div>
+      <div style="font-size:26px;">⚖️</div>
+    </div>
+
+    <div class="btn-row">
+      <button class="lab-btn primary" id="btnAdd" onclick="changeWeights(1)">➕ Treo thêm 100 g</button>
+      <button class="lab-btn accent" id="btnSub" onclick="changeWeights(-1)">➖ Bớt 100 g</button>
+      <button class="lab-btn ghost" style="flex:0.65; min-width:78px;" onclick="clearWeights()">↺ Tháo hết</button>
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Chọn độ cứng lò xo</span><span class="ctrl-val" id="springKindVal">2,0 cm / 100 g</span></div>
+      <div class="pill-row">
+        <button class="pill-btn active" id="spStd" onclick="setSpringRate(2.0)">Lò xo chuẩn (dãn 2 cm / quả)</button>
+        <button class="pill-btn" id="spSoft" onclick="setSpringRate(3.0)">Lò xo mềm (dãn 3 cm / quả)</button>
+      </div>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-box"><div class="metric-lbl">Chiều dài tự nhiên l₀</div><div class="metric-num" id="mL0">10,0 cm</div></div>
+      <div class="metric-box highlight"><div class="metric-lbl">Chiều dài hiện tại l</div><div class="metric-num" id="mL">10,0 cm</div></div>
+      <div class="metric-box good"><div class="metric-lbl">Độ dãn Δl = l − l₀</div><div class="metric-num" id="mDl">0,0 cm</div></div>
+      <div class="metric-box warn"><div class="metric-lbl">Trọng lượng P = 10m</div><div class="metric-num" id="mP">0,0 N</div></div>
+    </div>
+
+    <table class="data-table">
+      <thead>
+        <tr><th>Số quả</th><th>Khối lượng m</th><th>Trọng lượng P</th><th>Chiều dài l</th><th>Độ dãn Δl</th></tr>
+      </thead>
+      <tbody id="dataBody"></tbody>
+    </table>
+
+    <div class="insight-box" id="insightBox">
+      <strong>Thử ngay:</strong> Bấm <b>➕ Treo thêm 100 g</b> từng quả từ 1 đến 5 để thấy lò xo nảy đàn hồi và so sánh độ dãn Δl trong bảng!
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const canvas = document.getElementById("springCanvas");
+const ctx = canvas.getContext("2d");
+const fmt = (n, d = 1) => n.toFixed(d).replace(".", ",");
+
+const L0 = 10.0; // cm
+let nWeights = 0; // 0..5
+let cmPer100g = 2.0; // 2.0 or 3.0 cm per 100g
+
+// Real damped spring physics (in cm units for smooth elastic bounce!)
+let curLenCm = L0;
+let velCm = 0;
+let curForceN = 0;
+let velForce = 0;
+
+function changeWeights(delta) {
+  const next = Math.max(0, Math.min(5, nWeights + delta));
+  if (next === nWeights) {
+    if (window.LabAudio) LabAudio.playClick();
+    return;
+  }
+  nWeights = next;
+  // Give a lively physical impulse so spring visibly bounces!
+  velCm += delta * 24;
+  velForce += delta * 7.5;
+  if (window.LabAudio) LabAudio.playBounce();
+  if (nWeights === 5 && window.LabAudio) setTimeout(() => LabAudio.playSuccess(), 180);
+  updateUI();
+}
+
+function clearWeights() {
+  if (nWeights === 0) return;
+  velCm -= nWeights * 16;
+  velForce -= nWeights * 5;
+  nWeights = 0;
+  if (window.LabAudio) LabAudio.playBounce();
+  updateUI();
+}
+
+function setSpringRate(rate) {
+  cmPer100g = rate;
+  document.getElementById("spStd").classList.toggle("active", rate === 2.0);
+  document.getElementById("spSoft").classList.toggle("active", rate === 3.0);
+  velCm += 10;
+  if (window.LabAudio) LabAudio.playSwitch();
+  updateUI();
+}
+
+function updateUI() {
+  const mGrams = nWeights * 100;
+  const mKg = nWeights * 0.1;
+  const pN = nWeights * 1.0;
+  const dl = nWeights * cmPer100g;
+  const lNow = L0 + dl;
+
+  document.getElementById("countText").textContent = `${nWeights} quả (${mGrams} g = ${fmt(mKg, 1)} kg)`;
+  document.getElementById("springKindVal").textContent = `${fmt(cmPer100g, 1)} cm / 100 g`;
+  document.getElementById("mL0").textContent = `${fmt(L0, 1)} cm`;
+  document.getElementById("mL").textContent = `${fmt(lNow, 1)} cm`;
+  document.getElementById("mDl").textContent = `${fmt(dl, 1)} cm`;
+  document.getElementById("mP").textContent = `${fmt(pN, 1)} N`;
+
+  document.getElementById("btnAdd").disabled = nWeights >= 5;
+  document.getElementById("btnSub").disabled = nWeights <= 0;
+
+  // Populate clean 6-row table highlighting current nWeights
+  const tbody = document.getElementById("dataBody");
+  let html = "";
+  for (let k = 0; k <= 5; k++) {
+    const cls = k === nWeights ? ' class="row-active"' : "";
+    html += `<tr${cls}>
+      <td>${k} quả</td>
+      <td>${k * 100} g (${fmt(k * 0.1, 1)} kg)</td>
+      <td>${fmt(k * 1.0, 1)} N</td>
+      <td>${fmt(L0 + k * cmPer100g, 1)} cm</td>
+      <td>${fmt(k * cmPer100g, 1)} cm</td>
+    </tr>`;
+  }
+  tbody.innerHTML = html;
+
+  const box = document.getElementById("insightBox");
+  if (nWeights === 0) {
+    box.className = "insight-box";
+    box.innerHTML = `<strong>Chưa treo vật:</strong> Lò xo có chiều dài tự nhiên <b>l₀ = 10,0 cm</b>, độ dãn Δl = 0 cm, lực kế chỉ <b>0,0 N</b>.`;
+  } else {
+    box.className = "insight-box";
+    box.innerHTML = `<strong>✔ Quy luật KHTN 6:</strong> Treo <b>${nWeights} quả</b> (${mGrams} g = ${fmt(mKg, 1)} kg) → Trọng lượng <b>P = 10 × ${fmt(mKg, 1)} = ${fmt(pN, 1)} N</b>, lò xo dãn đúng <b>Δl = ${nWeights} × ${fmt(cmPer100g, 1)} = ${fmt(dl, 1)} cm</b> (tỉ lệ thuận hoàn toàn)!`;
+  }
+}
+
+function stepPhysics(dt) {
+  const targetLen = L0 + nWeights * cmPer100g;
+  const targetForce = nWeights * 1.0;
+  // Damped harmonic oscillator
+  const omega = 13.5, zeta = 0.28;
+  const acc = -omega * omega * (curLenCm - targetLen) - 2 * zeta * omega * velCm;
+  velCm += acc * dt;
+  curLenCm += velCm * dt;
+
+  const accF = -omega * omega * (curForceN - targetForce) - 2 * zeta * omega * velForce;
+  velForce += accF * dt;
+  curForceN += velForce * dt;
+}
+
+function drawCoilSpring(x, yTop, yBot, coils, halfW) {
+  const len = Math.max(16, yBot - yTop);
+  const seg = len / (coils * 2 + 2);
+  ctx.strokeStyle = "#334155";
+  ctx.lineWidth = 3.2;
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(x, yTop);
+  ctx.lineTo(x, yTop + seg);
+  for (let i = 0; i < coils; i++) {
+    const y1 = yTop + seg + (2 * i + 0.5) * seg;
+    const y2 = yTop + seg + (2 * i + 1.5) * seg;
+    ctx.lineTo(x - halfW, y1);
+    ctx.lineTo(x + halfW, y2);
+  }
+  ctx.lineTo(x, yBot - seg);
+  ctx.lineTo(x, yBot);
+  ctx.stroke();
+}
+
+function drawWeightsStack(x, yHook, count) {
+  // Hook loop
+  ctx.strokeStyle = "#334155"; ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.arc(x, yHook + 6, 5.5, 0, Math.PI * 1.5); ctx.stroke();
+
+  const wW = 44, wH = 13, gap = 2;
+  for (let i = 0; i < count; i++) {
+    const wy = yHook + 10 + i * (wH + gap);
+    const g = ctx.createLinearGradient(x - wW / 2, 0, x + wW / 2, 0);
+    g.addColorStop(0, "#b45309"); g.addColorStop(0.45, "#fbbf24"); g.addColorStop(1, "#92400e");
+    ctx.fillStyle = g; ctx.strokeStyle = "#78350f"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(x - wW / 2, wy, wW, wH, 4); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#451a03"; ctx.font = "bold 9px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText("100 g", x, wy + 10);
+  }
+}
+
+function drawScene() {
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#f8fafc"); bg.addColorStop(1, "#e2e8f0");
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+  // Table surface
+  ctx.fillStyle = "#cbd5e1"; ctx.fillRect(0, 386, W, 24);
+  ctx.strokeStyle = "#64748b"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0, 386); ctx.lineTo(W, 386); ctx.stroke();
+
+  // ================= LEFT SIDE: SPRING + CM RULER =================
+  const standX = 56, topBarY = 44;
+  // Iron stand
+  ctx.fillStyle = "#334155";
+  ctx.beginPath(); ctx.roundRect(30, 372, 220, 14, 4); ctx.fill(); // base
+  ctx.fillRect(standX - 5, topBarY, 10, 330); // vertical pole
+  ctx.fillRect(standX - 5, topBarY, 165, 10); // top arm
+
+  ctx.fillStyle = "#1b365d"; ctx.font = "bold 13.5px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("1. ĐO ĐỘ DÃN LÒ XO (cm)", 192, 26);
+
+  // Ruler scale: 0 cm -> 28 cm mapped from y = 58 with 8.4 px/cm (25 cm -> y=268, 5 weights -> y=352)
+  const rX = 248, rTop = 58, pxPerCm = 8.4;
+  const maxCm = 28;
+  ctx.fillStyle = "#fffbeb"; ctx.strokeStyle = "#b45309"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(rX, rTop - 8, 56, maxCm * pxPerCm + 18, 6); ctx.fill(); ctx.stroke();
+
+  for (let cm = 0; cm <= maxCm; cm++) {
+    const ty = rTop + cm * pxPerCm;
+    const isMajor = cm % 5 === 0;
+    ctx.strokeStyle = isMajor ? "#78350f" : "#b45309";
+    ctx.lineWidth = isMajor ? 2 : 1;
+    ctx.beginPath(); ctx.moveTo(rX, ty); ctx.lineTo(rX + (isMajor ? 18 : 10), ty); ctx.stroke();
+    if (isMajor) {
+      ctx.fillStyle = "#78350f"; ctx.font = "bold 11.5px Segoe UI"; ctx.textAlign = "left";
+      ctx.fillText(cm, rX + 22, ty + 4);
+    }
+  }
+  ctx.fillStyle = "#92400e"; ctx.font = "bold 11px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("cm", rX + 36, rTop + maxCm * pxPerCm + 24);
+
+  // Spring drawn at springX = 165, top anchored at rTop (0 cm)
+  const springX = 165;
+  const yL0 = rTop + L0 * pxPerCm;
+  const yNow = rTop + curLenCm * pxPerCm;
+
+  // Reference green dashed line for l0 = 10 cm
+  ctx.save();
+  ctx.setLineDash([5, 4]); ctx.strokeStyle = "#15803d"; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.moveTo(76, yL0); ctx.lineTo(rX + 4, yL0); ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = "#15803d"; ctx.font = "bold 11.5px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText("l₀ = 10 cm", 68, yL0 - 6);
+
+  // Draw the bouncing helical spring
+  drawCoilSpring(springX, rTop, yNow, 11, 14);
+
+  // Horizontal red pointer needle from spring bottom to cm ruler
+  ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.moveTo(springX, yNow); ctx.lineTo(rX - 2, yNow); ctx.stroke();
+  ctx.fillStyle = "#dc2626";
+  ctx.beginPath(); ctx.moveTo(rX, yNow); ctx.lineTo(rX - 10, yNow - 5); ctx.lineTo(rX - 10, yNow + 5); ctx.closePath(); ctx.fill();
+
+  // Draw Δl double-arrow bracket on right of ruler when extended
+  const dlNow = curLenCm - L0;
+  if (dlNow > 0.3) {
+    const bx = rX + 68;
+    ctx.strokeStyle = "#1e40af"; ctx.lineWidth = 2.8;
+    ctx.beginPath(); ctx.moveTo(bx, yL0); ctx.lineTo(bx, yNow); ctx.stroke();
+    ctx.fillStyle = "#1e40af";
+    ctx.beginPath(); ctx.moveTo(bx, yL0); ctx.lineTo(bx - 5, yL0 + 8); ctx.lineTo(bx + 5, yL0 + 8); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(bx, yNow); ctx.lineTo(bx - 5, yNow - 8); ctx.lineTo(bx + 5, yNow - 8); ctx.closePath(); ctx.fill();
+
+    ctx.fillStyle = "#eff6ff"; ctx.strokeStyle = "#3b82f6"; ctx.lineWidth = 1.5;
+    const midY = (yL0 + yNow) / 2;
+    ctx.beginPath(); ctx.roundRect(bx + 8, midY - 13, 82, 26, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#1e40af"; ctx.font = "bold 11.5px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText(`Δl = ${fmt(Math.max(0, dlNow), 1)} cm`, bx + 49, midY + 4);
+  }
+
+  // Hanging 100 g weights under spring
+  drawWeightsStack(springX, yNow, nWeights);
+
+  // ================= RIGHT SIDE: SPRING DYNAMOMETER (LỰC KẾ) =================
+  const dx = 528;
+  ctx.fillStyle = "#1b365d"; ctx.font = "bold 13.5px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("2. LỰC KẾ ĐO TRỌNG LƯỢNG (N)", dx, 26);
+
+  // Top hanging ring
+  ctx.strokeStyle = "#475569"; ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.arc(dx, 46, 10, 0, Math.PI * 2); ctx.stroke();
+
+  // Dynamometer casing
+  const dyTop = 58, dyH = 200, dyW = 92;
+  const cGrad = ctx.createLinearGradient(dx - dyW / 2, 0, dx + dyW / 2, 0);
+  cGrad.addColorStop(0, "#dbeafe"); cGrad.addColorStop(0.5, "#ffffff"); cGrad.addColorStop(1, "#bfdbfe");
+  ctx.fillStyle = cGrad; ctx.strokeStyle = "#1e40af"; ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.roundRect(dx - dyW / 2, dyTop, dyW, dyH, 14); ctx.fill(); ctx.stroke();
+
+  // Inner slit window
+  const sTop = dyTop + 26, sBot = dyTop + 176, sSpan = sBot - sTop; // 0 N -> 5 N (30 px per N)
+  ctx.fillStyle = "#f1f5f9"; ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.roundRect(dx - 11, sTop - 8, 22, sSpan + 16, 6); ctx.fill(); ctx.stroke();
+
+  // Scale ticks 0..5 N (step 0.5 N)
+  for (let i = 0; i <= 10; i++) {
+    const valN = i * 0.5;
+    const ty = sTop + (valN / 5) * sSpan;
+    const isInt = i % 2 === 0;
+    ctx.strokeStyle = isInt ? "#0f172a" : "#64748b";
+    ctx.lineWidth = isInt ? 2 : 1.2;
+    ctx.beginPath(); ctx.moveTo(dx + 12, ty); ctx.lineTo(dx + (isInt ? 24 : 18), ty); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(dx - 12, ty); ctx.lineTo(dx - (isInt ? 22 : 17), ty); ctx.stroke();
+    if (isInt) {
+      ctx.fillStyle = "#0f172a"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "left";
+      ctx.fillText(valN + " N", dx + 27, ty + 4);
+    }
+  }
+
+  // Internal spring & red pointer inside dynamometer
+  const ptrY = sTop + (Math.max(0, Math.min(5.4, curForceN)) / 5) * sSpan;
+  drawCoilSpring(dx, sTop - 4, ptrY, 7, 7);
+
+  // Red pointer bar
+  ctx.fillStyle = "#dc2626";
+  ctx.beginPath(); ctx.roundRect(dx - 15, ptrY - 3.5, 30, 7, 3); ctx.fill();
+
+  // Rod extending down to bottom hook
+  const rodEnd = dyTop + dyH + 14 + (Math.max(0, curForceN) / 5) * 26;
+  ctx.strokeStyle = "#475569"; ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.moveTo(dx, ptrY + 3); ctx.lineTo(dx, rodEnd); ctx.stroke();
+
+  // Same weights hanging on dynamometer!
+  drawWeightsStack(dx, rodEnd, nWeights);
+
+  // Big bright Force badge at top-right of dynamometer
+  ctx.fillStyle = "#fffbeb"; ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(584, 72, 82, 62, 10); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#92400e"; ctx.font = "bold 11px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("SỐ CHỈ", 625, 92);
+  ctx.fillStyle = "#dc2626"; ctx.font = "bold 20px Segoe UI";
+  ctx.fillText(`${fmt(Math.max(0, curForceN), 1)} N`, 625, 120);
+}
+
+let prevT = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - prevT) / 1000);
+  prevT = now;
+  stepPhysics(dt);
+  drawScene();
+  requestAnimationFrame(loop);
+}
+
+renderLabFooterNav("khtn6-03");
+updateUI();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

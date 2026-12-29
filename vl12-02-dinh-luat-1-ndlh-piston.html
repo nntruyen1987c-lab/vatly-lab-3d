@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nội năng &amp; Định luật I NĐLH (ΔU = A + Q) — Vật lí 12</title>
+<link rel="stylesheet" href="lab-core.css">
+<style>
+  .sign-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
+  .sign-btn {
+    padding: 7px 6px; border: 1.5px solid #cbd5e1; border-radius: 7px;
+    background: #fff; font-size: 12px; font-weight: 800; color: #1e293b;
+    cursor: pointer; transition: all 0.15s; text-align: center;
+  }
+  .sign-btn:hover { background: #f1f5f9; }
+  .sign-btn.act-pos { background: #dc2626; color: #fff; border-color: #b91c1c; }
+  .sign-btn.act-zero { background: #334155; color: #fff; border-color: #1e293b; }
+  .sign-btn.act-neg { background: #1d4ed8; color: #fff; border-color: #1e40af; }
+  .badge-pos { color: #dc2626; font-weight: 800; }
+  .badge-neg { color: #1d4ed8; font-weight: 800; }
+  .badge-zero { color: #475569; font-weight: 800; }
+</style>
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 12</span>
+    <div class="lab-title-block">
+      <h1>🌡️ Nội năng &amp; Định luật I NĐLH (ΔU = A + Q) — Xi-lanh Pít-tông</h1>
+      <p>Vật lí 12 · Bài 2 (KNTT) — Thực hành quy ước dấu chuẩn SGK chống sai dấu thi THPT 2026</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span>Xi-lanh khí lí tưởng &amp; Đồ thị nội năng U(t)</span>
+      <span class="sgk-tag">ΔU = A + Q</span>
+    </h2>
+    <div class="canvas-stage">
+      <canvas id="simCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar">
+      ΔU = A + Q &nbsp;|&nbsp; Nhận công: A &gt; 0 · Thực hiện công: A &lt; 0 &nbsp;|&nbsp; Nhận nhiệt: Q &gt; 0 · Tỏa nhiệt: Q &lt; 0
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span>Điều khiển Công (A), Nhiệt (Q) &amp; Quy ước dấu</span><span class="sgk-tag">SGK KNTT</span></h2>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>1. Thực hiện công (Pít-tông)</span><span class="ctrl-val" id="aModeLbl">Giữ yên (A = 0)</span></div>
+      <div class="sign-row">
+        <button class="sign-btn" id="btnComp" onclick="setAMode('compress')">⬇ Nén khí<br>(A &gt; 0)</button>
+        <button class="sign-btn act-zero" id="btnHold" onclick="setAMode('hold')">⏸ Giữ yên<br>(A = 0)</button>
+        <button class="sign-btn" id="btnExp" onclick="setAMode('expand')">⬆ Dãn khí<br>(A &lt; 0)</button>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>2. Truyền nhiệt (Đáy xi-lanh)</span><span class="ctrl-val" id="qModeLbl">Cách nhiệt (Q = 0)</span></div>
+      <div class="sign-row">
+        <button class="sign-btn" id="btnHeat" onclick="setQMode('heat')">🔥 Đèn cồn<br>(Q &gt; 0)</button>
+        <button class="sign-btn act-zero" id="btnIns" onclick="setQMode('insulated')">🧱 Cách nhiệt<br>(Q = 0)</button>
+        <button class="sign-btn" id="btnCool" onclick="setQMode('cool')">🧊 Nước đá<br>(Q &lt; 0)</button>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>3. Cường độ quá trình (Công suất)</span><span class="ctrl-val" id="pwrVal">1,0×</span></div>
+      <input type="range" id="pwrSlider" min="0.5" max="2.0" step="0.25" value="1.0">
+    </div>
+
+    <div class="btn-row">
+      <button class="lab-btn primary" id="btnPlay" onclick="togglePlay()">⏸ Tạm dừng</button>
+      <button class="lab-btn accent" id="btnSlow" onclick="toggleSlow()">🐢 Quay chậm: Tắt</button>
+      <button class="lab-btn ghost" onclick="resetSim()">↺ Đặt lại (ΔU = 0)</button>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-box highlight"><div class="metric-lbl">Công A đã truyền</div><div class="metric-num" id="mA">0 J</div></div>
+      <div class="metric-box warn"><div class="metric-lbl">Nhiệt lượng Q</div><div class="metric-num" id="mQ">0 J</div></div>
+      <div class="metric-box good"><div class="metric-lbl">Biến thiên ΔU = A + Q</div><div class="metric-num" id="mDU">0 J</div></div>
+      <div class="metric-box"><div class="metric-lbl">Nhiệt độ khối khí</div><div class="metric-num" id="mT">27 °C (300 K)</div></div>
+    </div>
+
+    <table class="data-table">
+      <thead>
+        <tr><th>Đại lượng</th><th>Quy ước dấu</th><th>Trạng thái đang xảy ra (SGK KNTT)</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Công A</strong></td>
+          <td id="tbASign" class="badge-zero">A = 0</td>
+          <td id="tbADesc">Pít-tông đứng yên (không nhận/sinh công)</td>
+        </tr>
+        <tr>
+          <td><strong>Nhiệt lượng Q</strong></td>
+          <td id="tbQSign" class="badge-zero">Q = 0</td>
+          <td id="tbQDesc">Hệ cách nhiệt (không trao đổi nhiệt)</td>
+        </tr>
+        <tr>
+          <td><strong>Nội năng ΔU</strong></td>
+          <td id="tbUSign" class="badge-zero">ΔU = 0</td>
+          <td id="tbUDesc">Nội năng chưa thay đổi (T = 300 K)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="insight-box" id="insightBox">
+      <strong>Mẹo nhớ thi THPT 2026:</strong> "Khí <b>NHẬN</b> vào thì mang dấu <b>DƯƠNG (+)</b>, khí <b>TỎA/SINH</b> ra thì mang dấu <b>ÂM (−)</b>." Hãy thử đồng thời Nén khí (A &gt; 0) và Bật đèn cồn (Q &gt; 0) hoặc Nén đoạn nhiệt (A &gt; 0, Q = 0)!
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const canvas = document.getElementById("simCanvas");
+const ctx = canvas.getContext("2d");
+
+const CYL_X = 148, CYL_W = 196, CYL_TOP = 64, CYL_BOT = 294;
+const PISTON_MIN_Y = 86;   // Dãn tối đa (V lớn nhất)
+const PISTON_MAX_Y = 224;  // Nén tối đa (V nhỏ nhất)
+const N_MOL = 64;
+
+const U0 = 1500; // Nội năng ban đầu ứng với T0 = 300 K (Cv_eff = 5 J/K)
+let aMode = "hold";       // compress | hold | expand
+let qMode = "insulated";  // heat | insulated | cool
+let running = true;
+let slowMo = false;
+let lastTs = performance.now();
+
+let pistonY = 155; // Vị trí ban đầu giữa xi-lanh
+let totalA = 0;    // J
+let totalQ = 0;    // J
+let simT = 0;
+let uHistory = [[0, U0]];
+let mols = [];
+let flamePhase = 0;
+
+const pwrSlider = document.getElementById("pwrSlider");
+
+function fmtSigned(n, d = 0) {
+  const s = Math.abs(n) < 0.5 ? "" : (n > 0 ? "+" : "−");
+  return s + Math.abs(n).toFixed(d).replace(".", ",");
+}
+
+function getU() { return Math.max(400, Math.min(3600, U0 + totalA + totalQ)); }
+function getTempK() { return getU() / 5; } // 300 K at U=1500 J; range 80 K .. 720 K
+
+function tempToColor(T) {
+  // 150 K -> blue (#2563eb), 300 K -> cyan-teal (#0ea5e9), 420 K -> amber (#f59e0b), 580+ K -> bright red (#ef4444)
+  if (T <= 300) {
+    const u = Math.max(0, Math.min(1, (T - 120) / 180));
+    const r = Math.round(37 + u * 20);
+    const g = Math.round(99 + u * 90);
+    const b = Math.round(235 + u * 13);
+    return `rgb(${r},${g},${b})`;
+  } else if (T <= 440) {
+    const u = (T - 300) / 140;
+    const r = Math.round(57 + u * 188);
+    const g = Math.round(189 - u * 31);
+    const b = Math.round(248 - u * 237);
+    return `rgb(${r},${g},${b})`;
+  } else {
+    const u = Math.min(1, (T - 440) / 180);
+    const r = Math.round(245 - u * 6);
+    const g = Math.round(158 - u * 100);
+    const b = Math.round(11 + u * 30);
+    return `rgb(${r},${g},${b})`;
+  }
+}
+
+function initMols() {
+  mols = [];
+  const spd = 120 * Math.sqrt(getTempK() / 300);
+  for (let i = 0; i < N_MOL; i++) {
+    const x = CYL_X + 12 + Math.random() * (CYL_W - 24);
+    const y = pistonY + 24 + Math.random() * (CYL_BOT - pistonY - 36);
+    const a = Math.random() * Math.PI * 2;
+    const s = spd * (0.65 + Math.random() * 0.7);
+    mols.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s });
+  }
+}
+
+function setAMode(m) {
+  aMode = m;
+  document.getElementById("btnComp").className = "sign-btn" + (m === "compress" ? " act-pos" : "");
+  document.getElementById("btnHold").className = "sign-btn" + (m === "hold" ? " act-zero" : "");
+  document.getElementById("btnExp").className = "sign-btn" + (m === "expand" ? " act-neg" : "");
+  document.getElementById("aModeLbl").textContent =
+    m === "compress" ? "Đang nén (A > 0)" : m === "expand" ? "Đang dãn (A < 0)" : "Giữ yên (A = 0)";
+  if (window.LabAudio) LabAudio.playSwitch();
+  updateTables();
+}
+
+function setQMode(m) {
+  qMode = m;
+  document.getElementById("btnHeat").className = "sign-btn" + (m === "heat" ? " act-pos" : "");
+  document.getElementById("btnIns").className = "sign-btn" + (m === "insulated" ? " act-zero" : "");
+  document.getElementById("btnCool").className = "sign-btn" + (m === "cool" ? " act-neg" : "");
+  document.getElementById("qModeLbl").textContent =
+    m === "heat" ? "Đèn cồn bật (Q > 0)" : m === "cool" ? "Khay nước đá (Q < 0)" : "Cách nhiệt (Q = 0)";
+  if (window.LabAudio) LabAudio.playSwitch();
+  updateTables();
+}
+
+function togglePlay() {
+  running = !running;
+  const btn = document.getElementById("btnPlay");
+  btn.textContent = running ? "⏸ Tạm dừng" : "▶ Tiếp tục";
+  btn.className = running ? "lab-btn primary" : "lab-btn navy";
+  if (window.LabAudio) LabAudio.playClick();
+  if (running) lastTs = performance.now();
+}
+
+function toggleSlow() {
+  slowMo = !slowMo;
+  document.getElementById("btnSlow").textContent = slowMo ? "🐢 Quay chậm: Bật (0,3×)" : "🐢 Quay chậm: Tắt";
+  if (window.LabAudio) LabAudio.playClick();
+}
+
+function resetSim() {
+  pistonY = 155;
+  totalA = 0;
+  totalQ = 0;
+  simT = 0;
+  uHistory = [[0, U0]];
+  setAMode("hold");
+  setQMode("insulated");
+  initMols();
+  updateReadout();
+}
+
+function updateTables() {
+  const dU = getU() - U0;
+  const tAs = document.getElementById("tbASign");
+  const tAd = document.getElementById("tbADesc");
+  if (aMode === "compress" || (aMode === "hold" && totalA > 0.5)) {
+    tAs.className = "badge-pos"; tAs.textContent = "A > 0";
+    tAd.textContent = aMode === "compress" ? "Đang nén pít-tông → Khí NHẬN công" : "Tổng công dương → Khí đã nhận công";
+  } else if (aMode === "expand" || (aMode === "hold" && totalA < -0.5)) {
+    tAs.className = "badge-neg"; tAs.textContent = "A < 0";
+    tAd.textContent = aMode === "expand" ? "Khí đẩy pít-tông → Khí THỰC HIỆN công" : "Tổng công âm → Khí đã thực hiện công";
+  } else {
+    tAs.className = "badge-zero"; tAs.textContent = "A = 0";
+    tAd.textContent = "Pít-tông giữ yên (không nhận/sinh công)";
+  }
+
+  const tQs = document.getElementById("tbQSign");
+  const tQd = document.getElementById("tbQDesc");
+  if (qMode === "heat" || (qMode === "insulated" && totalQ > 0.5)) {
+    tQs.className = "badge-pos"; tQs.textContent = "Q > 0";
+    tQd.textContent = qMode === "heat" ? "Đèn cồn cấp nhiệt → Khí NHẬN nhiệt" : "Tổng nhiệt dương → Khí đã nhận nhiệt";
+  } else if (qMode === "cool" || (qMode === "insulated" && totalQ < -0.5)) {
+    tQs.className = "badge-neg"; tQs.textContent = "Q < 0";
+    tQd.textContent = qMode === "cool" ? "Khay nước đá → Khí TRUYỀN nhiệt ra ngoài" : "Tổng nhiệt âm → Khí đã tỏa nhiệt";
+  } else {
+    tQs.className = "badge-zero"; tQs.textContent = "Q = 0";
+    tQd.textContent = "Hệ cách nhiệt (không trao đổi nhiệt)";
+  }
+
+  const tUs = document.getElementById("tbUSign");
+  const tUd = document.getElementById("tbUDesc");
+  const TK = Math.round(getTempK());
+  if (dU > 2) {
+    tUs.className = "badge-pos"; tUs.textContent = "ΔU > 0";
+    tUd.textContent = `Nội năng TĂNG (+${Math.round(dU)} J), nhiệt độ tăng (${TK} K)`;
+  } else if (dU < -2) {
+    tUs.className = "badge-neg"; tUs.textContent = "ΔU < 0";
+    tUd.textContent = `Nội năng GIẢM (${Math.round(dU)} J), nhiệt độ giảm (${TK} K)`;
+  } else {
+    tUs.className = "badge-zero"; tUs.textContent = "ΔU = 0";
+    tUd.textContent = `Nội năng không đổi (T = ${TK} K)`;
+  }
+
+  const box = document.getElementById("insightBox");
+  if (aMode === "compress" && qMode === "insulated") {
+    box.className = "insight-box amber";
+    box.innerHTML = `<strong>🔥 Nén đoạn nhiệt (Q = 0, A &gt; 0 ⇒ ΔU = A &gt; 0):</strong> Dù không hề đốt đèn cồn, khí bị nén nhanh vẫn nóng lên mạnh do nhận công cơ học (nguyên lí bơm xe đạp &amp; động cơ Diesel)!`;
+  } else if (aMode === "expand" && qMode === "heat") {
+    box.className = "insight-box";
+    box.innerHTML = `<strong>⚙️ Đun nóng kèm dãn nở (Q &gt; 0, A &lt; 0):</strong> Khí nhận nhiệt từ đèn cồn (Q &gt; 0) để tăng nội năng và sinh công đẩy pít-tông (A &lt; 0). Nếu |A| = Q thì ΔU = 0 (đẳng nhiệt)!`;
+  } else if (aMode === "expand" && qMode === "insulated") {
+    box.className = "insight-box";
+    box.innerHTML = `<strong>❄️ Dãn nở đoạn nhiệt (Q = 0, A &lt; 0 ⇒ ΔU = A &lt; 0):</strong> Khí tự đẩy pít-tông ra ngoài làm giảm nội năng, nhiệt độ khí giảm mạnh (chuyển sang màu xanh)!`;
+  } else if (aMode === "compress" && qMode === "heat") {
+    box.className = "insight-box amber";
+    box.innerHTML = `<strong>⚡ Cả A &gt; 0 và Q &gt; 0 ⇒ ΔU tăng cực nhanh:</strong> Khí vừa nhận công nén vừa nhận nhiệt từ đèn cồn, phân tử chuyển sang màu đỏ và chuyển động dữ dội!`;
+  } else {
+    box.className = "insight-box";
+    box.innerHTML = `<strong>Quy ước dấu SGK KNTT:</strong> ΔU = A + Q. Khí <b>nhận</b> công/nhiệt lấy dấu <b>(+)</b>; khí <b>thực hiện</b> công / <b>tỏa</b> nhiệt lấy dấu <b>(−)</b>. Quan sát màu và tốc độ phân tử thay đổi cùng nhiệt kế!`;
+  }
+}
+
+function updateReadout() {
+  const U = getU();
+  const dU = U - U0;
+  const TK = getTempK();
+  const tC = TK - 273;
+  document.getElementById("pwrVal").textContent = Number(pwrSlider.value).toFixed(2).replace(".", ",") + "×";
+  document.getElementById("mA").textContent = fmtSigned(totalA, 0) + " J";
+  document.getElementById("mQ").textContent = fmtSigned(totalQ, 0) + " J";
+  document.getElementById("mDU").textContent = fmtSigned(dU, 0) + " J";
+  document.getElementById("mT").textContent = `${Math.round(tC)} °C (${Math.round(TK)} K)`;
+  updateTables();
+}
+
+function stepPhysics(dt) {
+  const pwr = Number(pwrSlider.value);
+  flamePhase += dt * 10;
+  simT += dt;
+
+  // Work transfer via piston movement (giữ chính xác tuyệt đối ΔU = A + Q)
+  const pistonSpeed = 28 * pwr; // px/s
+  const workRate = 180 * pwr;   // J/s
+  if (aMode === "compress" && pistonY < PISTON_MAX_Y && U0 + totalA + totalQ < 3580) {
+    const move = Math.min(PISTON_MAX_Y - pistonY, pistonSpeed * dt);
+    const dA = Math.min(3580 - (U0 + totalA + totalQ), workRate * (move / pistonSpeed));
+    pistonY += (dA / workRate) * pistonSpeed;
+    totalA += dA;
+  } else if (aMode === "expand" && pistonY > PISTON_MIN_Y && U0 + totalA + totalQ > 420) {
+    const move = Math.min(pistonY - PISTON_MIN_Y, pistonSpeed * dt);
+    const dA = Math.min((U0 + totalA + totalQ) - 420, workRate * (move / pistonSpeed));
+    pistonY -= (dA / workRate) * pistonSpeed;
+    totalA -= dA;
+  }
+
+  // Heat transfer (giữ chính xác tuyệt đối ΔU = A + Q)
+  const heatRate = 180 * pwr; // J/s
+  if (qMode === "heat" && U0 + totalA + totalQ < 3580) {
+    totalQ += Math.min(3580 - (U0 + totalA + totalQ), heatRate * dt);
+  } else if (qMode === "cool" && U0 + totalA + totalQ > 420) {
+    totalQ -= Math.min((U0 + totalA + totalQ) - 420, heatRate * dt);
+  }
+
+  // Keep U within physical bounds by clamping delta gently
+  const U = getU();
+  const TK = getTempK();
+  const targetSpd = 120 * Math.sqrt(TK / 300);
+
+  // Move molecules inside cylinder
+  const topBound = pistonY + 20;
+  const botBound = CYL_BOT - 5;
+  const leftBound = CYL_X + 6;
+  const rightBound = CYL_X + CYL_W - 6;
+
+  let sumSq = 0;
+  for (const m of mols) {
+    m.x += m.vx * dt;
+    m.y += m.vy * dt;
+    if (m.x < leftBound) { m.x = leftBound; m.vx = Math.abs(m.vx); }
+    if (m.x > rightBound) { m.x = rightBound; m.vx = -Math.abs(m.vx); }
+    if (m.y < topBound) { m.y = topBound; m.vy = Math.abs(m.vy); }
+    if (m.y > botBound) { m.y = botBound; m.vy = -Math.abs(m.vy); }
+    sumSq += m.vx * m.vx + m.vy * m.vy;
+  }
+  const curRms = Math.sqrt(sumSq / mols.length) || 1;
+  const factor = 1 + (targetSpd / curRms - 1) * 0.14;
+  for (const m of mols) { m.vx *= factor; m.vy *= factor; }
+
+  // Record U(t) history every ~0.12s
+  const lastH = uHistory[uHistory.length - 1];
+  if (!lastH || simT - lastH[0] >= 0.12) {
+    uHistory.push([simT, U]);
+    if (uHistory.length > 140) uHistory.shift();
+  }
+
+  updateReadout();
+}
+
+function drawArrow(x1, y1, x2, y2, color, lw = 3.2) {
+  const ang = Math.atan2(y2 - y1, x2 - x1);
+  ctx.save();
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - 11 * Math.cos(ang - 0.42), y2 - 11 * Math.sin(ang - 0.42));
+  ctx.lineTo(x2 - 11 * Math.cos(ang + 0.42), y2 - 11 * Math.sin(ang + 0.42));
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+function drawSim() {
+  const W = canvas.width, H = canvas.height;
+  const U = getU();
+  const dU = U - U0;
+  const TK = getTempK();
+  const tC = TK - 273;
+  const gasCol = tempToColor(TK);
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#f8fafc";
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle title strip left
+  ctx.fillStyle = "#1b365d"; ctx.font = "bold 12.5px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("XI-LANH KHÍ LÍ TƯỞNG", CYL_X + CYL_W / 2, 22);
+
+  // ---- THERMOMETER ON LEFT (x = 46..98) ----
+  const thX = 62, thTop = 74, thBot = 270;
+  ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#475569"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(thX - 9, thTop, 18, thBot - thTop, 9); ctx.fill(); ctx.stroke();
+  const tFrac = Math.max(0.05, Math.min(1, (TK - 80) / 640));
+  const colH = tFrac * (thBot - thTop - 10);
+  ctx.fillStyle = gasCol;
+  ctx.beginPath(); ctx.roundRect(thX - 5, thBot - colH, 10, colH + 8, 4); ctx.fill();
+  ctx.beginPath(); ctx.arc(thX, thBot + 10, 15, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#475569"; ctx.stroke();
+
+  ctx.fillStyle = "#334155"; ctx.font = "10.5px Segoe UI"; ctx.textAlign = "right";
+  ctx.fillText("400°C", thX - 14, thTop + 14);
+  ctx.fillText("150°C", thX - 14, (thTop + thBot) / 2);
+  ctx.fillText("-100°C", thX - 14, thBot - 2);
+
+  ctx.fillStyle = "#0f172a"; ctx.font = "bold 12.5px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText(`${Math.round(tC)} °C`, thX, thBot + 44);
+  ctx.fillStyle = "#1e40af"; ctx.font = "bold 11.5px Segoe UI";
+  ctx.fillText(`${Math.round(TK)} K`, thX, thBot + 60);
+
+  // ---- CYLINDER BODY ----
+  // Gas background tint
+  ctx.fillStyle = gasCol.replace("rgb", "rgba").replace(")", ", 0.14)");
+  ctx.fillRect(CYL_X + 3, pistonY + 16, CYL_W - 6, CYL_BOT - pistonY - 16);
+
+  // Insulation jacket when Q = 0
+  if (qMode === "insulated") {
+    ctx.fillStyle = "#cbd5e1";
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(CYL_X - 14, CYL_BOT + 2, CYL_W + 28, 22);
+    ctx.strokeRect(CYL_X - 14, CYL_BOT + 2, CYL_W + 28, 22);
+    ctx.fillStyle = "#334155"; ctx.font = "bold 11px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText("LỚP CÁCH NHIỆT (Q = 0)", CYL_X + CYL_W / 2, CYL_BOT + 17);
+  }
+
+  // Gas molecules
+  ctx.fillStyle = gasCol;
+  for (const m of mols) {
+    ctx.beginPath();
+    ctx.arc(m.x, m.y, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Glass cylinder walls
+  ctx.strokeStyle = "#334155";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(CYL_X, CYL_TOP);
+  ctx.lineTo(CYL_X, CYL_BOT);
+  ctx.lineTo(CYL_X + CYL_W, CYL_BOT);
+  ctx.lineTo(CYL_X + CYL_W, CYL_TOP);
+  ctx.stroke();
+
+  // Piston head + rod
+  const pGrad = ctx.createLinearGradient(CYL_X, pistonY, CYL_X + CYL_W, pistonY);
+  pGrad.addColorStop(0, "#475569"); pGrad.addColorStop(0.5, "#cbd5e1"); pGrad.addColorStop(1, "#475569");
+  ctx.fillStyle = pGrad;
+  ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 2;
+  ctx.fillRect(CYL_X + 2, pistonY, CYL_W - 4, 18);
+  ctx.strokeRect(CYL_X + 2, pistonY, CYL_W - 4, 18);
+
+  // Rod extending upward
+  const rodX = CYL_X + CYL_W / 2;
+  ctx.fillStyle = "#64748b";
+  ctx.fillRect(rodX - 7, pistonY - 40, 14, 40);
+  ctx.strokeRect(rodX - 7, pistonY - 40, 14, 40);
+  ctx.fillStyle = "#1e293b";
+  ctx.fillRect(rodX - 24, pistonY - 47, 48, 8);
+
+  // Work arrows (A)
+  if (aMode === "compress") {
+    drawArrow(rodX - 42, pistonY - 38, rodX - 42, pistonY - 4, "#dc2626", 3.5);
+    drawArrow(rodX + 42, pistonY - 38, rodX + 42, pistonY - 4, "#dc2626", 3.5);
+    ctx.fillStyle = "#dc2626"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText("Nén khí (A > 0)", rodX, 44);
+  } else if (aMode === "expand") {
+    drawArrow(rodX - 42, pistonY - 4, rodX - 42, pistonY - 38, "#1d4ed8", 3.5);
+    drawArrow(rodX + 42, pistonY - 4, rodX + 42, pistonY - 38, "#1d4ed8", 3.5);
+    ctx.fillStyle = "#1d4ed8"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText("Dãn khí (A < 0)", rodX, 44);
+  } else {
+    ctx.fillStyle = "#475569"; ctx.font = "bold 11.5px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText("Pít-tông đứng yên (A = 0)", rodX, 44);
+  }
+
+  // ---- HEAT SOURCE / ICE TRAY UNDER CYLINDER ----
+  const baseMid = CYL_X + CYL_W / 2;
+  if (qMode === "heat") {
+    // Alcohol lamp
+    ctx.fillStyle = "#cbd5e1"; ctx.strokeStyle = "#475569"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(baseMid - 28, 354, 56, 36, 8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillRect(baseMid - 24, 366, 48, 20);
+    ctx.fillStyle = "#334155";
+    ctx.fillRect(baseMid - 7, 344, 14, 11);
+
+    // Animated flame
+    const sway = Math.sin(flamePhase) * 4;
+    ctx.fillStyle = "#ef4444";
+    ctx.beginPath();
+    ctx.moveTo(baseMid, 302);
+    ctx.quadraticCurveTo(baseMid + 20 + sway, 326, baseMid, 345);
+    ctx.quadraticCurveTo(baseMid - 20 + sway, 326, baseMid, 302);
+    ctx.fill();
+    ctx.fillStyle = "#fde047";
+    ctx.beginPath();
+    ctx.moveTo(baseMid, 314);
+    ctx.quadraticCurveTo(baseMid + 10 + sway * 0.5, 330, baseMid, 344);
+    ctx.quadraticCurveTo(baseMid - 10 + sway * 0.5, 330, baseMid, 314);
+    ctx.fill();
+
+    // Heat arrows INTO gas
+    drawArrow(baseMid - 56, 336, baseMid - 56, 300, "#dc2626", 3);
+    drawArrow(baseMid + 56, 336, baseMid + 56, 300, "#dc2626", 3);
+    ctx.fillStyle = "#dc2626"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText("Q > 0 (Đèn cồn cấp nhiệt)", baseMid, 404);
+  } else if (qMode === "cool") {
+    // Ice tray
+    ctx.fillStyle = "#dbeafe"; ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(baseMid - 72, 330, 144, 42, 7); ctx.fill(); ctx.stroke();
+    // Ice cubes
+    ctx.fillStyle = "#93c5fd"; ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 1.5;
+    for (let k = -2; k <= 2; k++) {
+      ctx.fillRect(baseMid + k * 26 - 10, 338, 20, 18);
+      ctx.strokeRect(baseMid + k * 26 - 10, 338, 20, 18);
+    }
+    // Heat arrows OUT OF gas
+    drawArrow(baseMid - 52, 298, baseMid - 52, 326, "#1d4ed8", 3);
+    drawArrow(baseMid + 52, 298, baseMid + 52, 326, "#1d4ed8", 3);
+    ctx.fillStyle = "#1d4ed8"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText("Q < 0 (Khí tỏa nhiệt vào đá)", baseMid, 394);
+  }
+
+  // ---- RIGHT HALF: ENERGY BARS + LIVE U(t) GRAPH (x = 376..668) ----
+  // Top card: Signed energy bars A, Q, ΔU
+  ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.roundRect(376, 16, 290, 172, 10); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = "#1b365d"; ctx.font = "bold 12.5px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText("CÂN BẰNG NĂNG LƯỢNG: ΔU = A + Q", 390, 38);
+
+  const zeroX = 526;
+  const maxBar = 108;
+  const scaleJ = 1600;
+  ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(zeroX, 50); ctx.lineTo(zeroX, 172); ctx.stroke();
+
+  const bars = [
+    { lbl: "Công A", val: totalA, y: 66 },
+    { lbl: "Nhiệt Q", val: totalQ, y: 104 },
+    { lbl: "ΔU = A+Q", val: dU, y: 142 }
+  ];
+  bars.forEach((b) => {
+    ctx.fillStyle = "#1e293b"; ctx.font = "bold 11.5px Segoe UI"; ctx.textAlign = "left";
+    ctx.fillText(b.lbl, 388, b.y + 13);
+    const len = Math.max(-maxBar, Math.min(maxBar, (b.val / scaleJ) * maxBar));
+    ctx.fillStyle = b.val >= 0 ? (b.lbl.startsWith("ΔU") ? "#15803d" : "#dc2626") : "#1d4ed8";
+    if (Math.abs(len) >= 1) {
+      ctx.fillRect(len >= 0 ? zeroX : zeroX + len, b.y, Math.abs(len), 18);
+    }
+    ctx.fillStyle = "#0f172a"; ctx.font = "bold 11px Segoe UI";
+    ctx.textAlign = len >= 0 ? "left" : "right";
+    const tx = len >= 0 ? Math.min(654, zeroX + len + 5) : Math.max(454, zeroX + len - 5);
+    ctx.fillText(`${fmtSigned(b.val, 0)} J`, tx, b.y + 13);
+  });
+
+  // Bottom card: Real-time U(t) trace (x = 376..666, y = 202..394)
+  ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.roundRect(376, 202, 290, 192, 10); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = "#1b365d"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText("Đồ thị Nội năng U(t) theo thời gian", 390, 224);
+
+  const gx0 = 420, gx1 = 652, gyTop = 238, gyBot = 368;
+  ctx.strokeStyle = "#334155"; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(gx0, gyTop); ctx.lineTo(gx0, gyBot); ctx.lineTo(gx1, gyBot); ctx.stroke();
+
+  // U0 dashed reference
+  const yU0 = gyBot - ((U0 - 400) / 3200) * (gyBot - gyTop);
+  ctx.save();
+  ctx.strokeStyle = "#94a3b8"; ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(gx0, yU0); ctx.lineTo(gx1, yU0); ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = "#64748b"; ctx.font = "10px Segoe UI"; ctx.textAlign = "right";
+  ctx.fillText("U₀", gx0 - 5, yU0 + 3);
+  ctx.fillText("3,6kJ", gx0 - 4, gyTop + 6);
+  ctx.fillText("0,4kJ", gx0 - 4, gyBot + 2);
+  ctx.textAlign = "right"; ctx.fillText("t (s)", gx1, gyBot + 16);
+
+  if (uHistory.length > 1) {
+    const tMin = uHistory[0][0];
+    const tSpan = Math.max(6, uHistory[uHistory.length - 1][0] - tMin);
+    ctx.strokeStyle = dU >= 0 ? "#dc2626" : "#1d4ed8";
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    uHistory.forEach(([t, uVal], idx) => {
+      const px = gx0 + ((t - tMin) / tSpan) * (gx1 - gx0);
+      const py = gyBot - ((uVal - 400) / 3200) * (gyBot - gyTop);
+      if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+
+    const last = uHistory[uHistory.length - 1];
+    const lx = gx0 + ((last[0] - tMin) / tSpan) * (gx1 - gx0);
+    const ly = gyBot - ((last[1] - 400) / 3200) * (gyBot - gyTop);
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath(); ctx.arc(lx, ly, 4, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+function loop(ts) {
+  const dtReal = Math.min(0.04, (ts - lastTs) / 1000);
+  lastTs = ts;
+  if (running) {
+    stepPhysics(dtReal * (slowMo ? 0.3 : 1.0));
+  }
+  drawSim();
+  requestAnimationFrame(loop);
+}
+
+pwrSlider.oninput = updateReadout;
+
+renderLabFooterNav("vl12-02");
+initMols();
+updateReadout();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lăng kính & Tán sắc ánh sáng trắng — KHTN 9</title>
+<link rel="stylesheet" href="lab-core.css">
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 9</span>
+    <div class="lab-title-block">
+      <h1>🌈 Lăng kính &amp; Tán sắc ánh sáng trắng (Thí nghiệm Newton)</h1>
+      <p>KHTN 9 · Bài 7 (KNTT) — Khúc xạ qua 2 mặt bên lăng kính và dải màu quang phổ Đỏ–Cam–Vàng–Lục–Lam–Chàm–Tím</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span>Buồng tối quang học — Lăng kính tam giác đều (A = 60°)</span>
+      <span class="sgk-tag">KHTN 9 · Bài 7</span>
+    </h2>
+    <div class="canvas-stage">
+      <canvas id="prismCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar">
+      Mặt bên 1: sin i₁ = n · sin r₁ &nbsp;|&nbsp; r₁ + r₂ = A = 60° &nbsp;|&nbsp; Mặt bên 2: n · sin r₂ = sin i₂ &nbsp;|&nbsp; Góc lệch: D = i₁ + i₂ − A
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span>Bảng điều khiển nguồn sáng</span><span class="sgk-tag">2 biến chính</span></h2>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Chọn nguồn sáng chiếu tới</span><span class="ctrl-val" id="srcVal">Ánh sáng trắng</span></div>
+      <div class="mode-tabs" style="margin-bottom:0; margin-top:4px;">
+        <button class="mode-tab active" id="srcWhite" onclick="setSource('white')">⚪ Ánh sáng trắng</button>
+        <button class="mode-tab" id="srcRed" onclick="setSource('red')">🔴 Đỏ</button>
+        <button class="mode-tab" id="srcGreen" onclick="setSource('green')">🟢 Lục</button>
+        <button class="mode-tab" id="srcViolet" onclick="setSource('violet')">🟣 Tím</button>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Góc tới vào mặt bên lăng kính i₁</span><span class="ctrl-val" id="angVal">48°</span></div>
+      <input type="range" id="angSlider" min="28" max="75" step="1" value="48">
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Hiển thị pháp tuyến &amp; tia kéo dài</span><span class="ctrl-val" id="guideVal">Đang bật</span></div>
+      <select class="lab-select" id="guideSel">
+        <option value="on" selected>Bật pháp tuyến &amp; đường phương tia tới</option>
+        <option value="off">Tắt đường phụ (chỉ xem chùm sáng)</option>
+      </select>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-box highlight"><div class="metric-lbl">Góc tới i₁</div><div class="metric-num" id="outI1">48,0°</div></div>
+      <div class="metric-box"><div class="metric-lbl" id="lblM2">Góc lệch tia Đỏ D<sub>đ</sub></div><div class="metric-num" id="outM2">38,1°</div></div>
+      <div class="metric-box warn"><div class="metric-lbl" id="lblM3">Góc lệch tia Tím D<sub>t</sub></div><div class="metric-num" id="outM3">42,7°</div></div>
+      <div class="metric-box good"><div class="metric-lbl" id="lblM4">Góc tách màu ΔD</div><div class="metric-num" id="outM4">4,6°</div></div>
+    </div>
+
+    <div class="insight-box" id="insightBox">
+      <strong>Kết luận Newton:</strong> Ánh sáng trắng là hỗn hợp nhiều ánh sáng màu. Vì chiết suất thủy tinh với tia Tím (n ≈ 1,56) lớn hơn tia Đỏ (n ≈ 1,51) nên <b>tia Tím bị lệch về đáy nhiều nhất, tia Đỏ lệch ít nhất</b>!
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const canvas = document.getElementById("prismCanvas");
+const ctx = canvas.getContext("2d");
+
+const SPECTRUM = [
+  { key: "red",    name: "Đỏ",   n: 1.510, color: "#ef4444" },
+  { key: "orange", name: "Cam",  n: 1.518, color: "#f97316" },
+  { key: "yellow", name: "Vàng", n: 1.526, color: "#facc15" },
+  { key: "green",  name: "Lục",  n: 1.535, color: "#22c55e" },
+  { key: "blue",   name: "Lam",  n: 1.544, color: "#0ea5e9" },
+  { key: "indigo", name: "Chàm", n: 1.552, color: "#4f46e5" },
+  { key: "violet", name: "Tím",  n: 1.560, color: "#a855f7" }
+];
+
+let curSource = "white";
+const angSlider = document.getElementById("angSlider");
+const guideSel = document.getElementById("guideSel");
+
+function fmt(n, d = 1) {
+  return n.toFixed(d).replace(".", ",");
+}
+
+function setSource(s) {
+  curSource = s;
+  ["srcWhite", "srcRed", "srcGreen", "srcViolet"].forEach((id) => document.getElementById(id).classList.remove("active"));
+  document.getElementById(
+    s === "white" ? "srcWhite" : s === "red" ? "srcRed" : s === "green" ? "srcGreen" : "srcViolet"
+  ).classList.add("active");
+  const names = { white: "Ánh sáng trắng", red: "Đơn sắc Đỏ", green: "Đơn sắc Lục", violet: "Đơn sắc Tím" };
+  document.getElementById("srcVal").textContent = names[s];
+  if (window.LabAudio) LabAudio.playClick();
+  drawScene();
+}
+
+// Compute exact ray through equilateral prism (apex angle A = 60 deg)
+// Apex at (Ax, Ay), side length S
+function tracePrismRay(i1Deg, n, Vtop, Vbl, Vbr, hitT) {
+  // Left face vector from Vtop to Vbl: direction (-0.5, +sqrt(3)/2)
+  // Outward normal of left face: (-sqrt(3)/2, -0.5) => angle = -150 deg (210 deg)
+  // Inward normal of left face: (+sqrt(3)/2, +0.5) => angle = +30 deg
+  const A = 60 * Math.PI / 180;
+  const i1 = i1Deg * Math.PI / 180;
+
+  // Hit point P1 on left face
+  const p1x = Vtop.x + (Vbl.x - Vtop.x) * hitT;
+  const p1y = Vtop.y + (Vbl.y - Vtop.y) * hitT;
+
+  // Incident ray direction arriving at P1 (pointing into prism):
+  // Normal into prism is +30 deg. An incidence angle i1 below the outward normal comes from lower-left upward:
+  // Inward normal angle = +30 deg (in canvas y-down coords, +30 deg points right-down!).
+  // Wait: let's verify carefully in canvas coords (x right, y down)!
+  // Vtop = (265, 92), Vbl = (155, 282.5), Vbr = (375, 282.5).
+  // Vector along left face (top -> bl): (-110, +190.5) = S * (-0.5, +0.866).
+  // Inward normal (into triangle, pointing right & slightly down): (+0.866, +0.5) -> angle = +30 deg.
+  // Outward normal (pointing left & slightly up): (-0.866, -0.5) -> angle = -150 deg.
+  // A light ray coming from lower-left going up-right enters ABOVE the base and BELOW the outward normal:
+  // Direction vector of ray entering at angle i1 from inward normal (tilted upward by i1 from inward normal):
+  const inNorm1Ang = Math.PI / 6; // +30 deg
+  const rayInAng = inNorm1Ang - i1; // e.g., i1=48 deg => rayInAng = -18 deg (going right & slightly up!)
+
+  // Refracted ray inside prism (Snell's law at face 1)
+  const r1 = Math.asin(Math.sin(i1) / n);
+  const rayMidAng = inNorm1Ang - r1; // bent toward inward normal (more downward than incident ray)
+  const dxMid = Math.cos(rayMidAng);
+  const dyMid = Math.sin(rayMidAng);
+
+  // Intersect ray (P1 + t * dMid) with right face segment (Vtop -> Vbr)
+  const ex = Vbr.x - Vtop.x, ey = Vbr.y - Vtop.y;
+  const det = dxMid * ey - dyMid * ex;
+  const qx = Vtop.x - p1x, qy = Vtop.y - p1y;
+  const tRay = (qx * ey - qy * ex) / det;
+  const p2x = p1x + dxMid * tRay;
+  const p2y = p1y + dyMid * tRay;
+
+  // Angle of incidence on face 2: r2 = A - r1
+  const r2 = A - r1;
+  const sinI2 = n * Math.sin(r2);
+  if (sinI2 >= 1) {
+    // Total internal reflection on right face (occurs if i1 is too small)
+    return { p1: { x: p1x, y: p1y }, p2: { x: p2x, y: p2y }, tir: true, rayInAng, r1, r2 };
+  }
+  const i2 = Math.asin(sinI2);
+  // Outward normal of right face (pointing right & slightly up): (+0.866, -0.5) => angle = -30 deg
+  const outNorm2Ang = -Math.PI / 6;
+  // Refracted ray bends AWAY from outward normal (more downward, toward base!):
+  const rayOutAng = outNorm2Ang + i2;
+  const Ddeg = (i1 + i2 - A) * 180 / Math.PI;
+
+  return {
+    p1: { x: p1x, y: p1y },
+    p2: { x: p2x, y: p2y },
+    tir: false,
+    rayInAng,
+    rayOutAng,
+    r1Deg: r1 * 180 / Math.PI,
+    i2Deg: i2 * 180 / Math.PI,
+    Ddeg
+  };
+}
+
+function drawScene() {
+  const W = canvas.width, H = canvas.height;
+  const i1Deg = Number(angSlider.value);
+  const showGuide = guideSel.value === "on";
+
+  document.getElementById("angVal").textContent = i1Deg + "°";
+  document.getElementById("guideVal").textContent = showGuide ? "Đang bật" : "Đang tắt";
+
+  // Darkroom backdrop
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, "#0b1120");
+  bg.addColorStop(1, "#172554");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Equilateral glass prism geometry
+  const S = 204;
+  const hTri = S * Math.sqrt(3) / 2;
+  const Vtop = { x: 254, y: 92 };
+  const Vbl = { x: Vtop.x - S / 2, y: Vtop.y + hTri };
+  const Vbr = { x: Vtop.x + S / 2, y: Vtop.y + hTri };
+  const hitT = 0.46;
+
+  // Screen on right (tilted slightly or vertical at x = 528)
+  const screenX = 528;
+  ctx.fillStyle = "#e2e8f0";
+  ctx.strokeStyle = "#94a3b8";
+  ctx.lineWidth = 2;
+  ctx.fillRect(screenX, 68, 12, 294);
+  ctx.strokeRect(screenX, 68, 12, 294);
+  ctx.fillStyle = "#cbd5e1";
+  ctx.font = "bold 11.5px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText("Màn hứng", screenX + 6, 56);
+
+  // Active rays list
+  const rays = curSource === "white"
+    ? SPECTRUM
+    : SPECTRUM.filter((c) => c.key === curSource);
+
+  // Compute traces
+  const traces = rays.map((c) => ({ ...c, tr: tracePrismRay(i1Deg, c.n, Vtop, Vbl, Vbr, hitT) }));
+  const ref = traces[0].tr;
+
+  // Draw incident beam from lamp to P1
+  const lampDist = 148;
+  const lx = ref.p1.x - Math.cos(ref.rayInAng) * lampDist;
+  const ly = ref.p1.y - Math.sin(ref.rayInAng) * lampDist;
+
+  // Lamp housing
+  ctx.save();
+  ctx.translate(lx, ly);
+  ctx.rotate(ref.rayInAng);
+  ctx.fillStyle = "#334155";
+  ctx.strokeStyle = "#94a3b8";
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.roundRect(-38, -12, 38, 24, 5);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = curSource === "white" ? "#ffffff" : rays[0].color;
+  ctx.fillRect(-3, -6, 5, 12);
+  ctx.restore();
+
+  // Optional normal lines & extended incident direction
+  if (showGuide) {
+    ctx.save();
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.45)";
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([5, 4]);
+    // Normal at face 1
+    const n1x = Math.cos(Math.PI / 6), n1y = Math.sin(Math.PI / 6);
+    ctx.beginPath();
+    ctx.moveTo(ref.p1.x - n1x * 72, ref.p1.y - n1y * 72);
+    ctx.lineTo(ref.p1.x + n1x * 58, ref.p1.y + n1y * 58);
+    ctx.stroke();
+
+    // Extended incident straight-line (to visualize deviation angle D)
+    ctx.strokeStyle = "rgba(226, 232, 240, 0.25)";
+    ctx.beginPath();
+    ctx.moveTo(ref.p1.x, ref.p1.y);
+    ctx.lineTo(ref.p1.x + Math.cos(ref.rayInAng) * 260, ref.p1.y + Math.sin(ref.rayInAng) * 260);
+    ctx.stroke();
+    ctx.restore();
+
+    // Incident angle label near P1
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "bold 11.5px Segoe UI";
+    ctx.textAlign = "right";
+    ctx.fillText(`i₁ = ${i1Deg}°`, ref.p1.x - 42, ref.p1.y - 10);
+  }
+
+  // Incident light beam glow
+  const incCol = curSource === "white" ? "#f8fafc" : rays[0].color;
+  ctx.save();
+  ctx.strokeStyle = curSource === "white" ? "rgba(255,255,255,0.28)" : rays[0].color + "55";
+  ctx.lineWidth = 10;
+  ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(ref.p1.x, ref.p1.y); ctx.stroke();
+  ctx.strokeStyle = incCol;
+  ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(ref.p1.x, ref.p1.y); ctx.stroke();
+  ctx.restore();
+
+  // Draw glass prism body
+  const pGrad = ctx.createLinearGradient(Vbl.x, Vtop.y, Vbr.x, Vbr.y);
+  pGrad.addColorStop(0, "rgba(186, 230, 253, 0.26)");
+  pGrad.addColorStop(0.5, "rgba(224, 242, 254, 0.14)");
+  pGrad.addColorStop(1, "rgba(125, 211, 252, 0.28)");
+  ctx.fillStyle = pGrad;
+  ctx.strokeStyle = "#7dd3fc";
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(Vtop.x, Vtop.y);
+  ctx.lineTo(Vbl.x, Vbl.y);
+  ctx.lineTo(Vbr.x, Vbr.y);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Prism labels cleanly outside/bottom
+  ctx.fillStyle = "#bae6fd";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText("A = 60°", Vtop.x, Vtop.y - 10);
+  ctx.fillText("Lăng kính thủy tinh (n = 1,51 – 1,56)", Vtop.x, Vbl.y + 22);
+
+  // Draw internal & emergent rays
+  let anyTIR = false;
+  const screenHits = [];
+  traces.forEach((item) => {
+    const tr = item.tr;
+    // Internal ray P1 -> P2
+    ctx.strokeStyle = item.color;
+    ctx.lineWidth = curSource === "white" ? 2.1 : 3.2;
+    ctx.beginPath();
+    ctx.moveTo(tr.p1.x, tr.p1.y);
+    ctx.lineTo(tr.p2.x, tr.p2.y);
+    ctx.stroke();
+
+    if (tr.tir) {
+      anyTIR = true;
+      // Reflect down toward prism base
+      ctx.save();
+      ctx.strokeStyle = item.color;
+      ctx.setLineDash([4, 3]);
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(tr.p2.x, tr.p2.y);
+      ctx.lineTo(tr.p2.x - 24, Vbl.y - 4);
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      const dxOut = Math.cos(tr.rayOutAng);
+      const dyOut = Math.sin(tr.rayOutAng);
+      const tScr = (screenX - tr.p2.x) / dxOut;
+      const hitY = tr.p2.y + dyOut * tScr;
+
+      // Glow + crisp emergent ray
+      ctx.save();
+      ctx.strokeStyle = item.color + "55";
+      ctx.lineWidth = curSource === "white" ? 5.5 : 8;
+      ctx.beginPath(); ctx.moveTo(tr.p2.x, tr.p2.y); ctx.lineTo(screenX, hitY); ctx.stroke();
+      ctx.strokeStyle = item.color;
+      ctx.lineWidth = curSource === "white" ? 2.4 : 3.6;
+      ctx.beginPath(); ctx.moveTo(tr.p2.x, tr.p2.y); ctx.lineTo(screenX, hitY); ctx.stroke();
+      ctx.restore();
+
+      // Bright spot on screen
+      if (hitY >= 68 && hitY <= 362) {
+        ctx.fillStyle = item.color;
+        ctx.fillRect(screenX + 1, hitY - 2.5, 10, 5);
+        screenHits.push({ ...item, y: hitY });
+      }
+    }
+  });
+
+  // Right magnified Spectrum Panel (x: 554..668) so all 7 Vietnamese color names never overlap!
+  const zx = 556, zy = 68, zw = 112, zh = 294;
+  ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+  ctx.strokeStyle = "#475569";
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.roundRect(zx, zy, zw, zh, 9);
+  ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 11px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText("PHÓNG ĐẠI", zx + zw / 2, zy + 18);
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "10px Segoe UI";
+  ctx.fillText("Dải màu trên màn", zx + zw / 2, zy + 32);
+
+  if (curSource === "white") {
+    const bandTop = zy + 46;
+    const bandH = 32;
+    SPECTRUM.forEach((c, idx) => {
+      const tr = traces[idx].tr;
+      const by = bandTop + idx * bandH;
+      ctx.fillStyle = tr.tir ? "#334155" : c.color;
+      ctx.beginPath();
+      ctx.roundRect(zx + 10, by, 30, bandH - 4, 4);
+      ctx.fill();
+
+      ctx.fillStyle = tr.tir ? "#64748b" : "#f8fafc";
+      ctx.font = "bold 11.5px Segoe UI";
+      ctx.textAlign = "left";
+      ctx.fillText(c.name, zx + 46, by + 13);
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "10px Segoe UI";
+      ctx.fillText(tr.tir ? "PXTP" : `n=${fmt(c.n, 2)}`, zx + 46, by + 25);
+    });
+  } else {
+    const item = traces[0];
+    const cyB = zy + 145;
+    if (!item.tr.tir) {
+      ctx.fillStyle = item.color;
+      ctx.beginPath();
+      ctx.roundRect(zx + 14, cyB - 18, zw - 28, 36, 6);
+      ctx.fill();
+    }
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "bold 12px Segoe UI";
+    ctx.textAlign = "center";
+    ctx.fillText(item.tr.tir ? "Không ló ra!" : `1 vạch ${item.name}`, zx + zw / 2, cyB + 44);
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "10.5px Segoe UI";
+    ctx.fillText("Không bị tán sắc", zx + zw / 2, cyB + 62);
+  }
+
+  // Top left title pill
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 13px Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillText("Thí nghiệm tán sắc ánh sáng qua lăng kính", 16, 26);
+
+  if (anyTIR) {
+    ctx.fillStyle = "#b45309";
+    ctx.beginPath();
+    ctx.roundRect(16, 36, 360, 24, 6);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 11px Segoe UI";
+    ctx.fillText("⚠ Góc tới i₁ quá nhỏ → Tia chiết suất lớn bị phản xạ toàn phần ở mặt 2!", 24, 52);
+  }
+
+  // Update Metrics & Insight
+  document.getElementById("outI1").textContent = fmt(i1Deg, 1) + "°";
+  const box = document.getElementById("insightBox");
+
+  if (curSource === "white") {
+    const redTr = traces[0].tr;
+    const vioTr = traces[6].tr;
+    document.getElementById("lblM2").innerHTML = "Góc lệch tia Đỏ D<sub>đ</sub>";
+    document.getElementById("lblM3").innerHTML = "Góc lệch tia Tím D<sub>t</sub>";
+    document.getElementById("lblM4").innerHTML = "Góc tán sắc ΔD";
+    document.getElementById("outM2").textContent = redTr.tir ? "PXTP" : fmt(redTr.Ddeg, 1) + "°";
+    document.getElementById("outM3").textContent = vioTr.tir ? "PXTP" : fmt(vioTr.Ddeg, 1) + "°";
+    document.getElementById("outM4").textContent = (!redTr.tir && !vioTr.tir) ? fmt(vioTr.Ddeg - redTr.Ddeg, 1) + "°" : "—";
+
+    if (anyTIR) {
+      box.className = "insight-box amber";
+      box.innerHTML = `<strong>Chú ý:</strong> Khi giảm góc tới i₁ xuống dưới 33°, góc tới ở mặt bên thứ hai vượt góc tới hạn nên tia Tím bị phản xạ toàn phần ngược xuống đáy lăng kính. Tăng i₁ lên 40°–60° để thấy đủ dải 7 màu!`;
+    } else {
+      box.className = "insight-box";
+      box.innerHTML = `<strong>Tán sắc ánh sáng trắng:</strong> Tia Đỏ lệch ít nhất (<b>${fmt(redTr.Ddeg, 1)}°</b>), tia Tím lệch về phía đáy nhiều nhất (<b>${fmt(vioTr.Ddeg, 1)}°</b>), tạo dải 7 màu liên tục như cầu vồng!`;
+    }
+  } else {
+    const item = traces[0];
+    document.getElementById("lblM2").textContent = "Chiết suất thủy tinh n";
+    document.getElementById("lblM3").innerHTML = "Góc ló mặt 2 (i₂)";
+    document.getElementById("lblM4").textContent = "Góc lệch D";
+    document.getElementById("outM2").textContent = fmt(item.n, 3);
+    document.getElementById("outM3").textContent = item.tr.tir ? "PXTP" : fmt(item.tr.i2Deg, 1) + "°";
+    document.getElementById("outM4").textContent = item.tr.tir ? "—" : fmt(item.tr.Ddeg, 1) + "°";
+
+    box.className = "insight-box";
+    box.innerHTML = `<strong>Ánh sáng đơn sắc ${item.name} (n = ${fmt(item.n, 3)}):</strong> Khi đi qua lăng kính, tia sáng đơn sắc chỉ bị <b>lệch về phía đáy</b> một góc D = <b>${item.tr.tir ? "PXTP" : fmt(item.tr.Ddeg, 1) + "°"}</b> mà <b>không bị đổi màu hay tách thành màu khác</b>!`;
+  }
+}
+
+angSlider.oninput = drawScene;
+guideSel.onchange = () => { if (window.LabAudio) LabAudio.playClick(); drawScene(); };
+
+renderLabFooterNav("khtn9-03");
+drawScene();
+</script>
+</body>
+</html>

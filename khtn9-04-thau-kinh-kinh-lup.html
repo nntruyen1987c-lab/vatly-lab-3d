@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thấu kính Hội tụ – Phân kì & Kính lúp — KHTN 9</title>
+<link rel="stylesheet" href="lab-core.css">
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 9</span>
+    <div class="lab-title-block">
+      <h1>🔍 Thấu kính Hội tụ – Phân kì, Đo tiêu cự &amp; Kính lúp</h1>
+      <p>KHTN 9 · Bài 8–10 (KNTT) — Dựng ảnh bằng 2 tia sáng đặc biệt, khảo sát ảnh thật – ảnh ảo và kính lúp</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span>Quang trục chính &amp; Dựng ảnh bằng 2 tia đặc biệt</span>
+      <span class="sgk-tag">KHTN 9 · Bài 8–10</span>
+    </h2>
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tabConv" onclick="setLens('conv')">Thấu kính Hội tụ (TKHT)</button>
+      <button class="mode-tab" id="tabDiv" onclick="setLens('div')">Thấu kính Phân kì (TKPK)</button>
+    </div>
+    <div class="canvas-stage">
+      <canvas id="lensCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar">
+      Công thức thấu kính: 1/f = 1/d + 1/d' &nbsp;|&nbsp; Độ phóng đại: k = −d'/d &nbsp;|&nbsp; Kính lúp (d &lt; f): G = 25 / f (f tính bằng cm)
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span>Điều chỉnh tiêu cự &amp; vị trí vật</span><span class="sgk-tag">3 biến số</span></h2>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Tiêu cự thấu kính f</span><span class="ctrl-val" id="fVal">18 cm</span></div>
+      <input type="range" id="fSlider" min="10" max="30" step="1" value="18">
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Khoảng cách ngọn nến d (hoặc kéo trực tiếp)</span><span class="ctrl-val" id="dVal">45 cm</span></div>
+      <input type="range" id="dSlider" min="5" max="70" step="1" value="45">
+    </div>
+
+    <div class="btn-row" id="presetRow">
+      <button class="lab-btn ghost" style="font-size:12px; padding:6px 8px;" onclick="setPreset('gt2f')">d &gt; 2f</button>
+      <button class="lab-btn ghost" style="font-size:12px; padding:6px 8px;" onclick="setPreset('eq2f')">d = 2f (Đo f)</button>
+      <button class="lab-btn ghost" style="font-size:12px; padding:6px 8px;" onclick="setPreset('mid')">f &lt; d &lt; 2f</button>
+      <button class="lab-btn accent" style="font-size:12px; padding:6px 8px;" onclick="setPreset('loupe')">🔍 d &lt; f (Kính lúp)</button>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-box highlight"><div class="metric-lbl">Khoảng cách ảnh d'</div><div class="metric-num" id="outDp">30,0 cm</div></div>
+      <div class="metric-box good"><div class="metric-lbl">Độ phóng đại k (|k|)</div><div class="metric-num" id="outK">−0,67×</div></div>
+      <div class="metric-box"><div class="metric-lbl">Loại ảnh &amp; Chiều</div><div class="metric-num" id="outType" style="font-size:14px;">Ảnh thật · Ngược</div></div>
+      <div class="metric-box warn"><div class="metric-lbl" id="lblG">Số bội giác Kính lúp G</div><div class="metric-num" id="outG">1,39×</div></div>
+    </div>
+
+    <div class="insight-box" id="insightBox">
+      <strong>Nhận xét quang học:</strong> Kéo ngọn nến lại gần thấu kính (hoặc bấm nút <b>🔍 d &lt; f</b>) để quan sát sự chuyển đổi kỳ diệu từ ảnh thật ngược chiều sang ảnh ảo phóng đại của <b>Kính lúp</b>!
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const canvas = document.getElementById("lensCanvas");
+const ctx = canvas.getContext("2d");
+
+let lensType = "conv"; // "conv" | "div"
+let draggingObj = false;
+
+const fSlider = document.getElementById("fSlider");
+const dSlider = document.getElementById("dSlider");
+
+function fmt(n, d = 1) {
+  return n.toFixed(d).replace(".", ",");
+}
+
+function setLens(t) {
+  lensType = t;
+  document.getElementById("tabConv").classList.toggle("active", t === "conv");
+  document.getElementById("tabDiv").classList.toggle("active", t === "div");
+  document.getElementById("presetRow").style.opacity = t === "conv" ? "1" : "0.55";
+  if (window.LabAudio) LabAudio.playClick();
+  drawScene();
+}
+
+function setPreset(p) {
+  if (lensType !== "conv") setLens("conv");
+  const f = Number(fSlider.value);
+  if (p === "gt2f") dSlider.value = Math.min(70, Math.round(f * 2.5));
+  else if (p === "eq2f") dSlider.value = Math.min(70, f * 2);
+  else if (p === "mid") dSlider.value = Math.min(70, Math.round(f * 1.4));
+  else if (p === "loupe") dSlider.value = Math.max(5, Math.round(f * 0.6));
+  if (window.LabAudio) LabAudio.playSwitch();
+  drawScene();
+}
+
+function drawRayArrow(x1, y1, x2, y2, color, lw = 2.2, dashed = false) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = lw;
+  if (dashed) ctx.setLineDash([6, 4]);
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  if (!dashed) {
+    const dist = Math.hypot(x2 - x1, y2 - y1);
+    if (dist > 28) {
+      const mx = x1 + (x2 - x1) * 0.52;
+      const my = y1 + (y2 - y1) * 0.52;
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      ctx.beginPath();
+      ctx.moveTo(mx + 6 * Math.cos(ang), my + 6 * Math.sin(ang));
+      ctx.lineTo(mx - 6 * Math.cos(ang - 0.44), my - 6 * Math.sin(ang - 0.44));
+      ctx.lineTo(mx - 6 * Math.cos(ang + 0.44), my - 6 * Math.sin(ang + 0.44));
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+function drawCandle(x, axisY, hPx, isVirtual, labelTop, labelBot) {
+  // hPx > 0 means upright (above axis), hPx < 0 means inverted (below axis)
+  const dir = hPx >= 0 ? -1 : 1; // canvas y direction from axis
+  const absH = Math.abs(hPx);
+  const clampedH = Math.min(165, absH);
+  const tipY = axisY + dir * clampedH;
+
+  ctx.save();
+  if (isVirtual) {
+    ctx.globalAlpha = 0.72;
+    ctx.setLineDash([5, 3]);
+  }
+
+  // Stem arrow / candle body
+  const bodyW = Math.max(5, Math.min(12, clampedH * 0.16));
+  const flameH = Math.max(8, Math.min(20, clampedH * 0.28));
+  const bodyH = Math.max(4, clampedH - flameH);
+
+  // Wax body
+  ctx.fillStyle = isVirtual ? "#93c5fd" : "#f59e0b";
+  ctx.strokeStyle = isVirtual ? "#1d4ed8" : "#92400e";
+  ctx.lineWidth = 1.8;
+  const by0 = dir < 0 ? axisY - bodyH : axisY;
+  ctx.fillRect(x - bodyW / 2, by0, bodyW, bodyH);
+  ctx.strokeRect(x - bodyW / 2, by0, bodyW, bodyH);
+
+  // Flame tip right at tipY
+  const flameBaseY = axisY + dir * bodyH;
+  ctx.fillStyle = isVirtual ? "#60a5fa" : "#ef4444";
+  ctx.beginPath();
+  ctx.moveTo(x, tipY);
+  ctx.quadraticCurveTo(x + bodyW * 0.85, (tipY + flameBaseY) / 2, x, flameBaseY);
+  ctx.quadraticCurveTo(x - bodyW * 0.85, (tipY + flameBaseY) / 2, x, tipY);
+  ctx.fill();
+
+  // Sharp vector spine for optical precision
+  ctx.strokeStyle = isVirtual ? "#2563eb" : "#b91c1c";
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(x, axisY);
+  ctx.lineTo(x, tipY);
+  ctx.stroke();
+
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
+
+  // Clean labels A, B (or A', B')
+  ctx.fillStyle = isVirtual ? "#1d4ed8" : "#0f172a";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText(labelTop, x, tipY + (dir < 0 ? -7 : 15));
+  ctx.fillText(labelBot, x, axisY + (dir < 0 ? 16 : -7));
+  ctx.restore();
+}
+
+function drawScene() {
+  const W = canvas.width, H = canvas.height;
+  const fMag = Number(fSlider.value);
+  const d = Number(dSlider.value);
+  const fSigned = lensType === "conv" ? fMag : -fMag;
+
+  document.getElementById("fVal").textContent = (lensType === "conv" ? "+" : "−") + fMag + " cm";
+  document.getElementById("dVal").textContent = d + " cm";
+
+  // Optics calculation
+  const atFocus = lensType === "conv" && Math.abs(d - fMag) < 0.01;
+  const dp = atFocus ? Infinity : (d * fSigned) / (d - fSigned);
+  const k = atFocus ? Infinity : -dp / d;
+  const isVirtual = !atFocus && dp < 0;
+  const isLoupe = lensType === "conv" && d < fMag;
+
+  // Coordinate mapping: O at (340, 218), scale = 4.3 px/cm
+  const Ox = 340, Oy = 218;
+  const scale = 4.3;
+  const objH_cm = 12; // candle height in cm
+  const objH_px = objH_cm * scale; // 51.6 px
+
+  ctx.clearRect(0, 0, W, H);
+  // Subtle clean lab grid
+  ctx.fillStyle = "#f8fafc";
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "#e2e8f0";
+  ctx.lineWidth = 1;
+  for (let gx = Ox % (10 * scale); gx < W; gx += 10 * scale) {
+    ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+  }
+  for (let gy = Oy % (10 * scale); gy < H; gy += 10 * scale) {
+    ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+  }
+
+  // Optical axis Δ
+  ctx.strokeStyle = "#334155";
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(14, Oy);
+  ctx.lineTo(W - 14, Oy);
+  ctx.stroke();
+  ctx.fillStyle = "#475569";
+  ctx.font = "italic bold 12px Segoe UI";
+  ctx.textAlign = "right";
+  ctx.fillText("Trục chính Δ", W - 16, Oy - 7);
+
+  // Draw glass lens + KHTN 9 symbol at Ox
+  const lensTop = 64, lensBot = 372;
+  ctx.save();
+  ctx.fillStyle = "rgba(147, 197, 253, 0.32)";
+  ctx.strokeStyle = "#1d4ed8";
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  if (lensType === "conv") {
+    ctx.moveTo(Ox, lensTop);
+    ctx.quadraticCurveTo(Ox + 18, Oy, Ox, lensBot);
+    ctx.quadraticCurveTo(Ox - 18, Oy, Ox, lensTop);
+  } else {
+    ctx.moveTo(Ox - 12, lensTop);
+    ctx.lineTo(Ox + 12, lensTop);
+    ctx.quadraticCurveTo(Ox + 2, Oy, Ox + 12, lensBot);
+    ctx.lineTo(Ox - 12, lensBot);
+    ctx.quadraticCurveTo(Ox - 2, Oy, Ox - 12, lensTop);
+  }
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+
+  // Standard double-arrow axis line through lens
+  ctx.strokeStyle = "#1e3a8a";
+  ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.moveTo(Ox, lensTop); ctx.lineTo(Ox, lensBot); ctx.stroke();
+  const drawHead = (y, up) => {
+    const s = up ? 1 : -1;
+    ctx.beginPath();
+    ctx.moveTo(Ox - 7, y + s * 10);
+    ctx.lineTo(Ox, y);
+    ctx.lineTo(Ox + 7, y + s * 10);
+    ctx.stroke();
+  };
+  if (lensType === "conv") {
+    drawHead(lensTop, true);
+    drawHead(lensBot, false);
+  } else {
+    drawHead(lensTop + 10, false);
+    drawHead(lensBot - 10, true);
+  }
+  ctx.restore();
+
+  // Mark F, 2F, O, F', 2F'
+  // For TKHT: F is on left (-f), F' is on right (+f)
+  // For TKPK: F' (focus of parallel rays from left) is on left (-f), F is on right (+f)
+  const marks = [
+    { x: Ox - 2 * fMag * scale, lbl: lensType === "conv" ? "2F" : "2F'" },
+    { x: Ox - fMag * scale,     lbl: lensType === "conv" ? "F"  : "F'"  },
+    { x: Ox,                    lbl: "O" },
+    { x: Ox + fMag * scale,     lbl: lensType === "conv" ? "F'" : "F"   },
+    { x: Ox + 2 * fMag * scale, lbl: lensType === "conv" ? "2F'": "2F"  }
+  ];
+  marks.forEach((mk) => {
+    if (mk.x < 16 || mk.x > W - 16) return;
+    ctx.fillStyle = mk.lbl === "O" ? "#0f172a" : "#dc2626";
+    ctx.beginPath(); ctx.arc(mk.x, Oy, mk.lbl === "O" ? 4 : 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.font = "bold 11.5px Segoe UI";
+    ctx.textAlign = "center";
+    ctx.fillText(mk.lbl, mk.x + (mk.lbl === "O" ? 11 : 0), Oy + 30);
+  });
+
+  // Object coordinates
+  const objX = Ox - d * scale;
+  const objTipY = Oy - objH_px;
+
+  // Clip ray drawing cleanly to canvas interior
+  ctx.save();
+  ctx.beginPath(); ctx.rect(8, 42, W - 16, H - 50); ctx.clip();
+
+  // ===== RAY 1 (Orange): Through optical center O (undeviated) =====
+  const dx1 = Ox - objX;
+  const dy1 = Oy - objTipY; // > 0
+  const tRight1 = (W - Ox) / dx1;
+  const r1EndX = Ox + dx1 * tRight1;
+  const r1EndY = Oy + dy1 * tRight1;
+  drawRayArrow(objX, objTipY, Ox, Oy, "#ea580c", 2.2, false);
+  drawRayArrow(Ox, Oy, r1EndX, r1EndY, "#ea580c", 2.2, false);
+
+  // ===== RAY 2 (Blue): Parallel to axis -> hits lens at (Ox, objTipY) -> refracts via F' =====
+  drawRayArrow(objX, objTipY, Ox, objTipY, "#2563eb", 2.2, false);
+
+  let r2DirX, r2DirY;
+  if (lensType === "conv") {
+    // Goes through F' on right: (Ox + fMag*scale, Oy)
+    r2DirX = fMag * scale;
+    r2DirY = Oy - objTipY;
+  } else {
+    // Diverges as if coming from F' on left: (Ox - fMag*scale, Oy)
+    r2DirX = fMag * scale;
+    r2DirY = objTipY - Oy; // negative (upward-right)
+    // Dashed extension back to F' on left
+    drawRayArrow(Ox - fMag * scale, Oy, Ox, objTipY, "#2563eb", 1.7, true);
+  }
+  const tRight2 = (W - Ox) / r2DirX;
+  drawRayArrow(Ox, objTipY, Ox + r2DirX * tRight2, objTipY + r2DirY * tRight2, "#2563eb", 2.2, false);
+
+  // Virtual image dashed extensions backward when d' < 0
+  if (isVirtual) {
+    const imgX = Ox + dp * scale; // dp < 0 => left of lens!
+    const imgTipY = Oy - (k * objH_px);
+    if (lensType === "conv") {
+      // Extend both rays backward to virtual image B'
+      drawRayArrow(imgX, imgTipY, objX, objTipY, "#ea580c", 1.6, true);
+      drawRayArrow(imgX, imgTipY, Ox, objTipY, "#2563eb", 1.6, true);
+    }
+  }
+
+  ctx.restore();
+
+  // Draw real Candle AB
+  drawCandle(objX, Oy, objH_px, false, "B", "A");
+
+  // Draw Image A'B'
+  let offScreenMsg = "";
+  if (atFocus) {
+    offScreenMsg = "Hai tia ló song song → Ảnh ở rất xa (vô cực ∞)";
+  } else {
+    const imgX = Ox + dp * scale;
+    const imgH_px = k * objH_px;
+    if (imgX >= 18 && imgX <= W - 18) {
+      drawCandle(imgX, Oy, imgH_px, isVirtual, "B'", "A'");
+    } else {
+      offScreenMsg = imgX > W - 18
+        ? `Ảnh thật ở ngoài khung bên phải (d' = ${fmt(dp, 1)} cm →)`
+        : `← Ảnh ảo ở ngoài khung bên trái (|d'| = ${fmt(Math.abs(dp), 1)} cm)`;
+    }
+  }
+
+  // Top legend & status bar (y = 8..38, zero overlap with lens starting at y = 64)
+  ctx.fillStyle = "#ffffff";
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.roundRect(12, 8, 326, 28, 7);
+  ctx.fill(); ctx.stroke();
+  ctx.font = "bold 11px Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#ea580c"; ctx.fillText("━━ Tia 1 (qua O)", 22, 26);
+  ctx.fillStyle = "#2563eb"; ctx.fillText("━━ Tia 2 (// Δ qua F')", 132, 26);
+  ctx.fillStyle = "#64748b"; ctx.fillText("- - Tia kéo dài", 254, 26);
+
+  if (isLoupe) {
+    const G = 25 / fMag;
+    ctx.fillStyle = "#d97706";
+    ctx.beginPath();
+    ctx.roundRect(352, 8, 316, 28, 7);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 12px Segoe UI";
+    ctx.textAlign = "center";
+    ctx.fillText(`🔍 KÍNH LÚP (d < f) • Số bội giác G = 25/f = ${fmt(G, 2)}×`, 510, 26);
+  } else if (lensType === "conv" && Math.abs(d - 2 * fMag) < 0.5) {
+    ctx.fillStyle = "#0f766e";
+    ctx.beginPath();
+    ctx.roundRect(362, 8, 306, 28, 7);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 12px Segoe UI";
+    ctx.textAlign = "center";
+    ctx.fillText(`📏 d = d' = 2f → f = (d + d')/4 = ${fMag} cm`, 515, 26);
+  } else if (offScreenMsg) {
+    ctx.fillStyle = "#1e40af";
+    ctx.beginPath();
+    ctx.roundRect(352, 8, 316, 28, 7);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 11px Segoe UI";
+    ctx.textAlign = "center";
+    ctx.fillText(offScreenMsg, 510, 26);
+  }
+
+  // Bottom hint cleanly at y = 398
+  ctx.fillStyle = "#475569";
+  ctx.font = "11px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText("Mẹo: Kéo trực tiếp ngọn nến AB sang trái/phải trên hình hoặc dùng thanh trượt để khảo sát nhanh!", W / 2, H - 10);
+
+  // Update Readouts & Insight
+  const G = 25 / fMag;
+  document.getElementById("outDp").textContent = atFocus ? "∞ (vô cực)" : fmt(dp, 1) + " cm";
+  document.getElementById("outK").textContent = atFocus ? "∞" : `${fmt(k, 2)} (|k|=${fmt(Math.abs(k), 2)})`;
+  document.getElementById("lblG").textContent = lensType === "conv" ? "Số bội giác Kính lúp G = 25/f" : "Tính chất đặc trưng TKPK";
+  document.getElementById("outG").textContent = lensType === "conv" ? fmt(G, 2) + "×" : "Luôn tạo ảnh ảo";
+
+  const box = document.getElementById("insightBox");
+  if (lensType === "div") {
+    document.getElementById("outType").textContent = "Ảnh ảo · Cùng chiều · Nhỏ hơn";
+    box.className = "insight-box";
+    box.innerHTML = `<strong>Thấu kính Phân kì (f = −${fMag} cm):</strong> Dù đặt vật ở bất kì vị trí d nào, ảnh A'B' luôn là <b>ảnh ảo (nét đứt), cùng chiều, nhỏ hơn vật</b> và luôn nằm trong khoảng tiêu cự (|d'| = ${fmt(Math.abs(dp), 1)} cm &lt; f). Dùng chế tạo kính cận thị!`;
+  } else if (atFocus) {
+    document.getElementById("outType").textContent = "Ảnh ở vô cực ∞";
+    box.className = "insight-box amber";
+    box.innerHTML = `<strong>Trường hợp d = f = ${fMag} cm:</strong> Chùm tia ló ra khỏi thấu kính hội tụ là <b>chùm tia song song</b> (ứng dụng tạo đèn pin chiếu xa).`;
+  } else if (isLoupe) {
+    document.getElementById("outType").textContent = "Ảnh ảo · Cùng chiều · Lớn hơn";
+    box.className = "insight-box amber";
+    box.innerHTML = `<strong>🔍 Ứng dụng KÍNH LÚP (d = ${d} cm &lt; f = ${fMag} cm):</strong> Cho <b>ảnh ảo (nét đứt), cùng chiều và lớn gấp ${fmt(Math.abs(k), 2)} lần vật</b>! Số bội giác tiêu chuẩn của kính lúp là <b>G = 25 / ${fMag} = ${fmt(G, 2)}×</b>.`;
+  } else if (Math.abs(d - 2 * fMag) < 0.5) {
+    document.getElementById("outType").textContent = "Ảnh thật · Ngược chiều · Bằng vật";
+    box.className = "insight-box";
+    box.innerHTML = `<strong>📏 Trường hợp đặc biệt d = 2f (Bài 9 Thực hành đo f):</strong> Ảnh thật ngược chiều và <b>bằng đúng kích thước vật</b> (|k| = 1, d' = d = ${d} cm). Khoảng cách vật – ảnh là L = 4f = ${4 * fMag} cm → <b>f = L / 4</b>!`;
+  } else if (d > 2 * fMag) {
+    document.getElementById("outType").textContent = "Ảnh thật · Ngược chiều · Nhỏ hơn";
+    box.className = "insight-box";
+    box.innerHTML = `<strong>Trường hợp d &gt; 2f:</strong> Cho <b>ảnh thật (hứng được trên màn), ngược chiều, nhỏ hơn vật</b> (|k| = ${fmt(Math.abs(k), 2)}). Đây là nguyên lí tạo ảnh trong mắt người và máy ảnh!`;
+  } else {
+    document.getElementById("outType").textContent = "Ảnh thật · Ngược chiều · Lớn hơn";
+    box.className = "insight-box";
+    box.innerHTML = `<strong>Trường hợp f &lt; d &lt; 2f:</strong> Cho <b>ảnh thật, ngược chiều, lớn hơn vật</b> (|k| = ${fmt(Math.abs(k), 2)}×). Đây là nguyên lí của máy chiếu phim!`;
+  }
+}
+
+// Drag candle directly on canvas
+function updateDrag(ev) {
+  const rect = canvas.getBoundingClientRect();
+  const px = (ev.clientX - rect.left) * (canvas.width / rect.width);
+  const Ox = 340, scale = 4.3;
+  const newD = Math.round((Ox - px) / scale);
+  const clamped = Math.max(5, Math.min(70, newD));
+  if (Number(dSlider.value) !== clamped) {
+    dSlider.value = clamped;
+    drawScene();
+  }
+}
+canvas.addEventListener("pointerdown", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const px = (e.clientX - rect.left) * (canvas.width / rect.width);
+  if (px < 330) {
+    draggingObj = true;
+    canvas.setPointerCapture(e.pointerId);
+    updateDrag(e);
+  }
+});
+canvas.addEventListener("pointermove", (e) => { if (draggingObj) updateDrag(e); });
+canvas.addEventListener("pointerup", () => { draggingObj = false; });
+
+fSlider.oninput = drawScene;
+dSlider.oninput = drawScene;
+
+renderLabFooterNav("khtn9-04");
+drawScene();
+</script>
+</body>
+</html>

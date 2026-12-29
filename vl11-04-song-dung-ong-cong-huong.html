@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sóng dừng trên dây &amp; Ống cộng hưởng âm — Vật lí 11</title>
+<link rel="stylesheet" href="lab-core.css">
+<style>
+  .harmonic-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    margin: 6px 0 10px 0;
+  }
+  .harm-btn {
+    padding: 7px 4px;
+    border-radius: 7px;
+    border: 1.5px solid #93c5fd;
+    background: #eff6ff;
+    color: #1e3a8a;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.14s;
+  }
+  .harm-btn:hover { background: #dbeafe; }
+  .harm-btn.active { background: #1e40af; color: #fff; border-color: #1e40af; }
+</style>
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 11</span>
+    <div class="lab-title-block">
+      <h1>🎸 Sóng dừng trên dây (Nút – Bụng) &amp; Ống cộng hưởng âm</h1>
+      <p>Vật lí 11 · Bài 13 &amp; 15 (KNTT) — Dây đàn hồi L = 1,2 m, tự kiểm tra điều kiện sóng dừng và nghe họa âm thật</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span id="stageTitle">Sóng dừng trên dây dài L = 1,20 m (2 đầu cố định)</span>
+      <span class="sgk-tag" id="stageTag">L = k · λ/2</span>
+    </h2>
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tabFixed" onclick="setEndMode('fixed')">1. Hai đầu cố định (L = k·λ/2)</button>
+      <button class="mode-tab" id="tabFree" onclick="setEndMode('free')">2. 1 cố định – 1 tự do (L = (2k+1)·λ/4)</button>
+    </div>
+    <div class="canvas-stage">
+      <canvas id="labCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar" id="formulaBar">
+      2 đầu cố định: L = k · λ/2 (k = 1, 2, 3...) &nbsp;|&nbsp; Số bụng = k, Số nút = k + 1 &nbsp;|&nbsp; 2 nút liên tiếp cách nhau λ/2
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span>Bộ phát tần số &amp; Họa âm</span><span class="sgk-tag">L = 1,20 m</span></h2>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Tần số kích thích f</span><span class="ctrl-val" id="fVal">40,0 Hz</span></div>
+      <input type="range" id="fSlider" min="5" max="150" step="0.5" value="40">
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Tốc độ truyền sóng v trên dây</span><span class="ctrl-val" id="vVal">48 m/s</span></div>
+      <input type="range" id="vSlider" min="24" max="72" step="4" value="48">
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Biên độ bụng sóng A</span><span class="ctrl-val" id="aVal">3,0 cm</span></div>
+      <input type="range" id="aSlider" min="1.5" max="4.5" step="0.5" value="3.0">
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span id="quickLbl">Chọn nhanh số bó sóng (k = 1..5)</span><span class="ctrl-val" id="fAudVal">Hòa âm: 440 Hz</span></div>
+      <div class="harmonic-row" id="harmRow">
+        <button class="harm-btn" onclick="selectHarmonic(1)">k = 1</button>
+        <button class="harm-btn active" onclick="selectHarmonic(2)">k = 2</button>
+        <button class="harm-btn" onclick="selectHarmonic(3)">k = 3</button>
+        <button class="harm-btn" onclick="selectHarmonic(4)">k = 4</button>
+        <button class="harm-btn" onclick="selectHarmonic(5)">k = 5</button>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="lab-btn accent" onclick="playHarmonicSound()">🔊 Nghe họa âm</button>
+      <button class="lab-btn primary" id="btnPlay" onclick="togglePlay()">⏸ Tạm dừng</button>
+      <button class="lab-btn ghost" onclick="resetSim()">↺ Đặt lại</button>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-box highlight"><div class="metric-lbl">Bước sóng λ = v/f</div><div class="metric-num" id="mLam">1,20 m</div></div>
+      <div class="metric-box good"><div class="metric-lbl">Kiểm tra điều kiện</div><div class="metric-num" id="mCond">ĐẠT (k = 2)</div></div>
+      <div class="metric-box warn"><div class="metric-lbl">Số Nút (đỏ)</div><div class="metric-num" id="mNodes">3 nút</div></div>
+      <div class="metric-box"><div class="metric-lbl">Số Bụng (xanh)</div><div class="metric-num" id="mAnti">2 bụng</div></div>
+    </div>
+
+    <div class="insight-box" id="insightBox">
+      <strong>Sóng dừng ổn định:</strong> Hai nút liên tiếp cách nhau <b>λ/2</b>, bụng nằm chính giữa hai nút và cách nút liền kề <b>λ/4</b>. Bấm các nút <b>k = 1..5</b> để nghe cao độ âm họa âm tăng theo đúng tỉ lệ tần số!
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const canvas = document.getElementById("labCanvas");
+const ctx = canvas.getContext("2d");
+const L = 1.20; // m (exact match to SGK KNTT Bài 13)
+
+let endMode = "fixed"; // 'fixed' | 'free'
+let running = true;
+let simT = 0;
+let lastTs = 0;
+
+const fSlider = document.getElementById("fSlider");
+const vSlider = document.getElementById("vSlider");
+const aSlider = document.getElementById("aSlider");
+
+function fmt(n, d = 2) { return n.toFixed(d).replace(".", ","); }
+
+function getState() {
+  const f = Number(fSlider.value);
+  const v = Number(vSlider.value);
+  const A = Number(aSlider.value);
+  const lam = v / f;
+  // Audible pitch mapping (scale string mechanical f into musical range 180..1800 Hz preserving exact harmonic ratios)
+  const fAud = Math.round(Math.max(120, Math.min(2400, f * 11)));
+
+  let isStanding = false;
+  let kMatch = 0;
+  let nNodes = 0;
+  let nAnti = 0;
+  let ratioVal = 0;
+
+  if (endMode === "fixed") {
+    // Condition: L = k * lam / 2 => 2L/lam = k (integer >= 1)
+    ratioVal = (2 * L) / lam;
+    const kNear = Math.max(1, Math.round(ratioVal));
+    if (Math.abs(ratioVal - kNear) <= 0.065) {
+      isStanding = true;
+      kMatch = kNear;
+      nNodes = kNear + 1;
+      nAnti = kNear;
+    }
+  } else {
+    // Condition: L = (2k + 1) * lam / 4 => 4L/lam = odd integer m = 2k + 1 (1, 3, 5, 7, 9...)
+    ratioVal = (4 * L) / lam;
+    const kNear = Math.max(0, Math.round((ratioVal - 1) / 2));
+    const oddTarget = 2 * kNear + 1;
+    if (Math.abs(ratioVal - oddTarget) <= 0.09) {
+      isStanding = true;
+      kMatch = kNear; // k = 0, 1, 2, 3, 4 (harmIdx = kNear + 1)
+      nNodes = kNear + 1;
+      nAnti = kNear + 1;
+    }
+  }
+  return { f, v, A, lam, fAud, isStanding, kMatch, nNodes, nAnti, ratioVal };
+}
+
+function setEndMode(m) {
+  endMode = m;
+  document.getElementById("tabFixed").classList.toggle("active", m === "fixed");
+  document.getElementById("tabFree").classList.toggle("active", m === "free");
+  if (window.LabAudio) LabAudio.playClick();
+  const btns = document.querySelectorAll("#harmRow .harm-btn");
+  if (m === "fixed") {
+    document.getElementById("quickLbl").textContent = "Chọn nhanh số bó sóng (k = 1..5)";
+    btns.forEach((b, i) => b.textContent = "k = " + (i + 1));
+    selectHarmonic(2, false);
+  } else {
+    document.getElementById("quickLbl").textContent = "Chọn nhanh bậc sóng dừng (k = 0..4)";
+    btns.forEach((b, i) => b.textContent = `k=${i} (${2 * i + 1}λ/4)`);
+    selectHarmonic(2, false);
+  }
+}
+
+function selectHarmonic(idx, sound = true) {
+  // idx = 1..5
+  const v = Number(vSlider.value);
+  let targetF;
+  if (endMode === "fixed") {
+    targetF = (idx * v) / (2 * L);
+  } else {
+    const k = idx - 1;
+    targetF = ((2 * k + 1) * v) / (4 * L);
+  }
+  targetF = Math.min(150, Math.max(5, Math.round(targetF * 2) / 2));
+  fSlider.value = targetF;
+  updateUI();
+  draw();
+  if (sound) playHarmonicSound();
+}
+
+function playHarmonicSound() {
+  const st = getState();
+  if (window.LabAudio) LabAudio.playBeep(st.fAud, 0.35, st.isStanding ? 0.24 : 0.10);
+}
+
+function updateUI() {
+  const st = getState();
+  document.getElementById("fVal").textContent = fmt(st.f, 1) + " Hz";
+  document.getElementById("vVal").textContent = st.v + " m/s";
+  document.getElementById("aVal").textContent = fmt(st.A, 1) + " cm";
+  document.getElementById("fAudVal").textContent = "Âm phát: " + st.fAud + " Hz";
+
+  document.getElementById("stageTitle").textContent = endMode === "fixed"
+    ? "Sóng dừng trên dây L = 1,20 m (Hai đầu cố định)"
+    : "Sóng dừng trên dây / ống khí L = 1,20 m (1 cố định – 1 tự do)";
+  document.getElementById("stageTag").textContent = endMode === "fixed" ? "L = k · λ/2" : "L = (2k+1) · λ/4";
+  document.getElementById("formulaBar").innerHTML = endMode === "fixed"
+    ? "Hai đầu cố định: L = k·λ/2 ⇒ f_k = k·v/(2L) (k = 1, 2, 3...) &nbsp;|&nbsp; Số bụng = k, Số nút = k + 1"
+    : "1 đầu cố định – 1 đầu tự do (ống sáo kín 1 đầu): L = (2k+1)·λ/4 ⇒ f = (2k+1)·v/(4L) (k = 0, 1, 2...) &nbsp;|&nbsp; Số nút = Số bụng = k + 1";
+
+  document.getElementById("mLam").textContent = fmt(st.lam, 2) + " m";
+
+  const btns = document.querySelectorAll("#harmRow .harm-btn");
+  btns.forEach((b, i) => {
+    const active = st.isStanding && ((endMode === "fixed" && st.kMatch === i + 1) || (endMode === "free" && st.kMatch === i));
+    b.classList.toggle("active", active);
+  });
+
+  const box = document.getElementById("insightBox");
+  if (st.isStanding) {
+    if (endMode === "fixed") {
+      document.getElementById("mCond").textContent = `ĐẠT (k = ${st.kMatch})`;
+      box.className = "insight-box";
+      box.innerHTML = `<strong>✔ Đạt điều kiện sóng dừng!</strong> L = ${st.kMatch} · λ/2 = ${st.kMatch} × ${fmt(st.lam / 2, 2)} m = 1,20 m. Có <b>${st.nNodes} nút</b> (chấm đỏ đứng yên) và <b>${st.nAnti} bụng</b> (chấm xanh dao động mạnh nhất).`;
+    } else {
+      const odd = 2 * st.kMatch + 1;
+      document.getElementById("mCond").textContent = `ĐẠT (${odd}·λ/4)`;
+      box.className = "insight-box";
+      box.innerHTML = `<strong>✔ Đạt điều kiện sóng dừng (1 đầu tự do)!</strong> L = ${odd} · λ/4 = ${odd} × ${fmt(st.lam / 4, 2)} m = 1,20 m. Đầu phải là <b>bụng sóng tự do</b>, tổng cộng có <b>${st.nNodes} nút</b> và <b>${st.nAnti} bụng</b>!`;
+    }
+    document.getElementById("mNodes").textContent = st.nNodes + " nút";
+    document.getElementById("mAnti").textContent = st.nAnti + " bụng";
+  } else {
+    document.getElementById("mCond").textContent = "Chưa cộng hưởng";
+    document.getElementById("mNodes").textContent = "—";
+    document.getElementById("mAnti").textContent = "—";
+    box.className = "insight-box amber";
+    const needTxt = endMode === "fixed"
+      ? `2L/λ = ${fmt(st.ratioVal, 2)} (chưa là số nguyên k)`
+      : `4L/λ = ${fmt(st.ratioVal, 2)} (chưa là số lẻ 2k+1)`;
+    box.innerHTML = `<strong>⚠ Chưa tạo sóng dừng ổn định:</strong> Hiện tại ${needTxt}. Hãy điều chỉnh tần số <b>f</b> hoặc bấm nhanh các nút họa âm ở trên!`;
+  }
+}
+
+function togglePlay() {
+  running = !running;
+  document.getElementById("btnPlay").textContent = running ? "⏸ Tạm dừng" : "▶ Tiếp tục";
+  if (window.LabAudio) LabAudio.playClick();
+  if (running) lastTs = performance.now();
+}
+
+function resetSim() {
+  simT = 0;
+  vSlider.value = 48;
+  aSlider.value = 3.0;
+  selectHarmonic(2, false);
+  if (window.LabAudio) LabAudio.playSwitch();
+}
+
+function draw() {
+  const W = canvas.width, H = canvas.height;
+  const st = getState();
+
+  ctx.clearRect(0, 0, W, H);
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#0f172a");
+  bg.addColorStop(1, "#1e293b");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Status banner at top
+  ctx.fillStyle = st.isStanding ? "rgba(21, 128, 61, 0.28)" : "rgba(217, 119, 6, 0.24)";
+  ctx.strokeStyle = st.isStanding ? "#4ade80" : "#fbbf24";
+  ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.roundRect(16, 12, 648, 34, 7); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = st.isStanding ? "#86efac" : "#fde68a";
+  ctx.font = "bold 12.5px Segoe UI";
+  ctx.textAlign = "center";
+  if (st.isStanding) {
+    const condStr = endMode === "fixed"
+      ? `✔ ĐẠT SÓNG DỪNG: L = ${st.kMatch} · λ/2  |  ${st.nNodes} Nút (đỏ) · ${st.nAnti} Bụng (xanh)  |  λ = ${fmt(st.lam, 2)} m`
+      : `✔ ĐẠT SÓNG DỪNG: L = ${2 * st.kMatch + 1} · λ/4  |  ${st.nNodes} Nút (đỏ) · ${st.nAnti} Bụng (xanh)  |  λ = ${fmt(st.lam, 2)} m`;
+    ctx.fillText(condStr, W / 2, 33);
+  } else {
+    ctx.fillText(`⚠ CHƯA ĐẠT ĐIỀU KIỆN SÓNG DỪNG (f = ${fmt(st.f, 1)} Hz, λ = ${fmt(st.lam, 2)} m) — Sóng phản xạ triệt tiêu không đều`, W / 2, 33);
+  }
+
+  const xL = 78, xR = 602;
+  const spanPx = xR - xL;
+  const yMid = 202;
+  const ampPx = st.A * 22; // up to ~99 px
+  const kWave = (2 * Math.PI) / st.lam;
+  // Visual slow-motion frequency so students clearly see string oscillation
+  const omegaVis = 2 * Math.PI * (0.9 + st.f * 0.015);
+
+  // Subtle horizontal equilibrium line
+  ctx.save();
+  ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+  ctx.setLineDash([6, 4]); ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(xL, yMid); ctx.lineTo(xR, yMid); ctx.stroke();
+  ctx.restore();
+
+  // Left fixed oscillator clamp (Point P)
+  ctx.fillStyle = "#475569"; ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.roundRect(22, yMid - 42, 54, 84, 8); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#e2e8f0"; ctx.font = "bold 11px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("Bộ rung", 49, yMid - 6);
+  ctx.fillStyle = "#38bdf8";
+  ctx.fillText(fmt(st.f, 1) + " Hz", 49, yMid + 12);
+
+  // Right boundary (Point Q): Fixed clamp OR smooth vertical sliding rod
+  if (endMode === "fixed") {
+    ctx.fillStyle = "#475569"; ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.roundRect(xR + 2, yMid - 50, 44, 100, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#e2e8f0"; ctx.font = "bold 11px Segoe UI";
+    ctx.fillText("Cố định", xR + 24, yMid + 4);
+  } else {
+    // Frictionless vertical steel rod + sliding ring!
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillRect(xR - 2, yMid - 118, 5, 236);
+    ctx.fillStyle = "#475569";
+    ctx.fillRect(xR - 14, yMid - 124, 29, 8);
+    ctx.fillRect(xR - 14, yMid + 116, 29, 8);
+    ctx.fillStyle = "#cbd5e1"; ctx.font = "bold 11px Segoe UI";
+    ctx.fillText("Đầu tự do", xR + 34, yMid - 102);
+    ctx.fillText("(trượt ↕)", xR + 34, yMid - 87);
+  }
+
+  const samples = 240;
+
+  if (st.isStanding) {
+    // Exact standing wave mode spatial profile sin(k_exact * x)
+    const kExact = endMode === "fixed"
+      ? (st.kMatch * Math.PI) / L
+      : ((2 * st.kMatch + 1) * Math.PI) / (2 * L);
+    const cosT = Math.cos(omegaVis * simT);
+
+    // Shaded loop envelope
+    ctx.fillStyle = "rgba(56, 189, 248, 0.14)";
+    ctx.beginPath();
+    for (let i = 0; i <= samples; i++) {
+      const f = i / samples;
+      const x = xL + f * spanPx;
+      const env = ampPx * Math.abs(Math.sin(kExact * f * L));
+      if (i === 0) ctx.moveTo(x, yMid - env); else ctx.lineTo(x, yMid - env);
+    }
+    for (let i = samples; i >= 0; i--) {
+      const f = i / samples;
+      const x = xL + f * spanPx;
+      const env = ampPx * Math.abs(Math.sin(kExact * f * L));
+      ctx.lineTo(x, yMid + env);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    // Dashed envelope curves (+/-)
+    ctx.save();
+    ctx.strokeStyle = "rgba(125, 211, 252, 0.65)";
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([5, 4]);
+    [1, -1].forEach((sgn) => {
+      ctx.beginPath();
+      for (let i = 0; i <= samples; i++) {
+        const f = i / samples;
+        const x = xL + f * spanPx;
+        const y = yMid - sgn * ampPx * Math.sin(kExact * f * L);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    });
+    ctx.restore();
+
+    // Live vibrating string
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    for (let i = 0; i <= samples; i++) {
+      const f = i / samples;
+      const x = xL + f * spanPx;
+      const y = yMid - ampPx * Math.sin(kExact * f * L) * cosT;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // Sliding ring on free end
+    if (endMode === "free") {
+      const yFree = yMid - ampPx * Math.sin(kExact * L) * cosT;
+      ctx.strokeStyle = "#fde047"; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(xR, yFree, 8, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // Antinodes (Bụng sóng — GREEN)
+    for (let j = 0; j < st.nAnti; j++) {
+      const xPosM = ((j + 0.5) * Math.PI) / kExact;
+      if (xPosM > L + 1e-4) break;
+      const px = xL + (xPosM / L) * spanPx;
+      const pyLive = yMid - ampPx * Math.sin(kExact * xPosM) * cosT;
+
+      // Vertical double arrow for oscillation amplitude at antinode
+      ctx.strokeStyle = "rgba(74, 222, 128, 0.55)"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(px, yMid - ampPx); ctx.lineTo(px, yMid + ampPx); ctx.stroke();
+
+      ctx.fillStyle = "#22c55e"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(px, pyLive, 6.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      if (j === 0) {
+        ctx.fillStyle = "#4ade80"; ctx.font = "bold 11.5px Segoe UI"; ctx.textAlign = "center";
+        ctx.fillText("Bụng", px, yMid - ampPx - 10);
+      }
+    }
+
+    // Nodes (Nút sóng — RED)
+    for (let j = 0; j < st.nNodes; j++) {
+      const xPosM = (j * Math.PI) / kExact;
+      if (xPosM > L + 1e-4) break;
+      const px = xL + (xPosM / L) * spanPx;
+      ctx.fillStyle = "#ef4444"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(px, yMid, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      if (j === 1 || (st.nNodes === 1 && j === 0)) {
+        ctx.fillStyle = "#fca5a5"; ctx.font = "bold 11.5px Segoe UI"; ctx.textAlign = "center";
+        ctx.fillText("Nút", px, yMid + 22);
+      }
+    }
+
+    // Dimension bracket for λ/2 (or λ/4 when only 1 node-antinode)
+    const dY = yMid + ampPx + 24;
+    if (st.nNodes >= 2) {
+      const x0 = xL;
+      const x1 = xL + ((Math.PI / kExact) / L) * spanPx;
+      ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(x0, dY - 6); ctx.lineTo(x0, dY); ctx.lineTo(x1, dY); ctx.lineTo(x1, dY - 6);
+      ctx.stroke();
+      ctx.fillStyle = "#fde047"; ctx.font = "bold 11.5px Segoe UI"; ctx.textAlign = "center";
+      ctx.fillText(`λ/2 = ${fmt(st.lam / 2, 2)} m`, (x0 + x1) / 2, dY + 15);
+    } else {
+      const x0 = xL, x1 = xR;
+      ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(x0, dY - 6); ctx.lineTo(x0, dY); ctx.lineTo(x1, dY); ctx.lineTo(x1, dY - 6);
+      ctx.stroke();
+      ctx.fillStyle = "#fde047"; ctx.font = "bold 11.5px Segoe UI"; ctx.textAlign = "center";
+      ctx.fillText(`λ/4 = ${fmt(st.lam / 4, 2)} m`, (x0 + x1) / 2, dY + 15);
+    }
+  } else {
+    // Non-resonant weak messy interference
+    const weakA = ampPx * 0.28;
+    ctx.strokeStyle = "#fb923c";
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    for (let i = 0; i <= samples; i++) {
+      const f = i / samples;
+      const xM = f * L;
+      const x = xL + f * spanPx;
+      // Superposition of incident + reflected wave with phase mismatch
+      const yInc = Math.sin(omegaVis * simT - kWave * xM);
+      const reflSign = endMode === "fixed" ? -1 : 1;
+      const yRef = reflSign * Math.sin(omegaVis * simT - kWave * (2 * L - xM));
+      const y = yMid - weakA * (yInc + 0.8 * yRef) * (endMode === "fixed" ? Math.sin(Math.PI * f) * 0.4 + 0.6 : 1);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    if (endMode === "free") {
+      const yFree = yMid - weakA * 1.4 * Math.sin(omegaVis * simT - kWave * L);
+      ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(xR, yFree, 7.5, 0, Math.PI * 2); ctx.stroke();
+    }
+  }
+
+  // Bottom length ruler L = 1,20 m
+  const rY = 368;
+  ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(xL, rY); ctx.lineTo(xR, rY); ctx.stroke();
+  for (let i = 0; i <= 6; i++) {
+    const rx = xL + (i / 6) * spanPx;
+    ctx.beginPath(); ctx.moveTo(rx, rY - 5); ctx.lineTo(rx, rY + 5); ctx.stroke();
+    ctx.fillStyle = "#cbd5e1"; ctx.font = "11px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText(fmt((i * L) / 6, 1) + " m", rx, rY + 20);
+  }
+
+  // Legend top-left below banner
+  ctx.fillStyle = "#ef4444"; ctx.beginPath(); ctx.arc(32, 66, 5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#e2e8f0"; ctx.font = "bold 11px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText("Nút sóng (đứng yên)", 42, 70);
+  ctx.fillStyle = "#22c55e"; ctx.beginPath(); ctx.arc(178, 66, 5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#e2e8f0";
+  ctx.fillText("Bụng sóng (biên độ cực đại)", 188, 70);
+}
+
+function loop(ts) {
+  if (!lastTs) lastTs = ts;
+  const dt = Math.min(0.04, (ts - lastTs) / 1000);
+  lastTs = ts;
+  if (running) {
+    simT += dt;
+    draw();
+  }
+  requestAnimationFrame(loop);
+}
+
+[fSlider, vSlider, aSlider].forEach((s) => {
+  s.oninput = () => { updateUI(); draw(); };
+});
+
+renderLabFooterNav("vl11-04");
+updateUI();
+draw();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

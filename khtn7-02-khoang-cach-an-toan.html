@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tốc độ &amp; An toàn giao thông — KHTN 7</title>
+<link rel="stylesheet" href="lab-core.css">
+<style>
+.row-active td {
+  background: #fef3c7 !important;
+  font-weight: 800;
+  color: #92400e;
+}
+</style>
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 7</span>
+    <div class="lab-title-block">
+      <h1>🚦 Tốc độ &amp; An toàn giao thông (Quy tắc 3 giây &amp; Quãng đường phanh)</h1>
+      <p>KHTN 7 · Bài 11 (KNTT) — Quãng đường phản xạ (1 s), Quãng đường phanh và Khoảng cách an toàn</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span>Mô phỏng phanh khẩn cấp &amp; So sánh Quy tắc 3 giây</span>
+      <span class="sgk-tag">KHTN 7 · Bài 11</span>
+    </h2>
+    <div class="canvas-stage">
+      <canvas id="roadCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar">
+      s dừng = s phản xạ (v · 1 s) + s phanh &nbsp;&nbsp;|&nbsp;&nbsp; Quy tắc 3 giây: d an toàn ≈ v (m/s) × 3 s
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span>Bảng điều khiển xe</span><span class="sgk-tag">2 biến số</span></h2>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Tốc độ ô tô (v)</span><span class="ctrl-val" id="vVal">80 km/h (22,2 m/s)</span></div>
+      <input type="range" id="vSlider" min="40" max="100" step="10" value="80">
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Điều kiện mặt đường</span><span class="ctrl-val" id="roadVal">Khô ráo</span></div>
+      <select class="lab-select" id="roadSel">
+        <option value="dry">☀️ Mặt đường khô ráo (độ bám tốt)</option>
+        <option value="wet">🌧️ Mặt đường mưa trơn (ma sát giảm mạnh)</option>
+      </select>
+    </div>
+
+    <div class="btn-row">
+      <button class="lab-btn danger" id="btnBrake" onclick="triggerBrake()">🛑 PHANH KHẨN CẤP!</button>
+      <button class="lab-btn ghost" onclick="resetSim()">↺ Chạy lại</button>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-box warn"><div class="metric-lbl">Quãng đường phản xạ (1 s)</div><div class="metric-num" id="mReact">22,2 m</div></div>
+      <div class="metric-box"><div class="metric-lbl">Quãng đường phanh</div><div class="metric-num" id="mBrake">32,9 m</div></div>
+      <div class="metric-box highlight"><div class="metric-lbl">Tổng quãng đường dừng</div><div class="metric-num" id="mTotal">55,1 m</div></div>
+      <div class="metric-box good"><div class="metric-lbl">Quy tắc 3 giây (3 · v)</div><div class="metric-num" id="mRule3">66,7 m</div></div>
+    </div>
+
+    <table class="data-table" id="sgkTable">
+      <thead>
+        <tr><th colspan="2">Bảng 11.1 SGK KHTN 7 (Đường khô ráo)</th></tr>
+        <tr><th>Tốc độ lưu hành (km/h)</th><th>Khoảng cách an toàn tối thiểu</th></tr>
+      </thead>
+      <tbody>
+        <tr id="row60"><td>v = 60 km/h (≤ 60: giữ phù hợp)</td><td>35 m</td></tr>
+        <tr id="row80"><td>60 &lt; v ≤ 80 km/h</td><td>55 m</td></tr>
+        <tr id="row100"><td>80 &lt; v ≤ 100 km/h</td><td>70 m</td></tr>
+      </tbody>
+    </table>
+
+    <div class="insight-box" id="insightBox">
+      <strong>Sẵn sàng thử nghiệm:</strong> Nhấn <b>PHANH KHẨN CẤP!</b> khi vật cản xuất hiện ở khoảng cách Quy tắc 3 giây để so sánh đường khô và đường mưa trơn!
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const canvas = document.getElementById("roadCanvas");
+const ctx = canvas.getContext("2d");
+
+const vSlider = document.getElementById("vSlider");
+const roadSel = document.getElementById("roadSel");
+
+const T_REACT = 1.0; // 1.0 s human reaction time
+const A_DRY = 7.5;   // m/s^2 realistic dry asphalt emergency braking (matches SGK 35 m @ 60, 55 m @ 80)
+const A_WET = 3.8;   // m/s^2 slippery rainy road
+
+let phase = "cruise"; // cruise | react | brake | stopped
+let rafId = null;
+let lastTs = 0;
+
+let cruiseScroll = 0;
+let distTraveled = 0;
+let reactDistDone = 0;
+let brakeDistDone = 0;
+let curV = 0;
+let reactTimer = 0;
+let collided = false;
+let rainDrops = [];
+
+for (let i = 0; i < 65; i++) {
+  rainDrops.push({ x: Math.random() * 680, y: Math.random() * 240, l: 10 + Math.random() * 10 });
+}
+
+function fmt(n, d = 1) {
+  return n.toFixed(d).replace(".", ",");
+}
+
+function getParams() {
+  const vKmh = Number(vSlider.value);
+  const vMs = vKmh / 3.6;
+  const isWet = roadSel.value === "wet";
+  const decel = isWet ? A_WET : A_DRY;
+  const sReact = vMs * T_REACT;
+  const sBrake = (vMs * vMs) / (2 * decel);
+  const sTotal = sReact + sBrake;
+  const d3s = vMs * 3.0;
+  let dSgk = 35;
+  if (vKmh <= 50) dSgk = Math.round(vMs * 2.1);
+  else if (vKmh === 60) dSgk = 35;
+  else if (vKmh <= 80) dSgk = 55;
+  else dSgk = 70;
+  return { vKmh, vMs, isWet, decel, sReact, sBrake, sTotal, d3s, dSgk };
+}
+
+function updateUI() {
+  const p = getParams();
+  document.getElementById("vVal").textContent = p.vKmh + " km/h (" + fmt(p.vMs, 1) + " m/s)";
+  document.getElementById("roadVal").textContent = p.isWet ? "Mưa trơn" : "Khô ráo";
+  document.getElementById("mReact").textContent = fmt(p.sReact, 1) + " m";
+  document.getElementById("mBrake").textContent = fmt(p.sBrake, 1) + " m";
+  document.getElementById("mTotal").textContent = fmt(p.sTotal, 1) + " m";
+  document.getElementById("mRule3").textContent = fmt(p.d3s, 1) + " m";
+
+  ["row60", "row80", "row100"].forEach((id) => document.getElementById(id).classList.remove("row-active"));
+  if (p.vKmh <= 60) document.getElementById("row60").classList.add("row-active");
+  else if (p.vKmh <= 80) document.getElementById("row80").classList.add("row-active");
+  else document.getElementById("row100").classList.add("row-active");
+}
+
+function resetSim() {
+  phase = "cruise";
+  distTraveled = 0;
+  reactDistDone = 0;
+  brakeDistDone = 0;
+  reactTimer = 0;
+  collided = false;
+  curV = getParams().vMs;
+  const box = document.getElementById("insightBox");
+  box.className = "insight-box";
+  box.innerHTML = "<strong>Xe đang chạy đều:</strong> Nhấn <b>🛑 PHANH KHẨN CẤP!</b> để tạo vật cản phía trước và quan sát 2 đoạn <i>Phản xạ (1 s)</i> + <i>Phanh</i>!";
+  updateUI();
+}
+
+function triggerBrake() {
+  const p = getParams();
+  if (phase === "react" || phase === "brake") return;
+  distTraveled = 0;
+  reactDistDone = 0;
+  brakeDistDone = 0;
+  reactTimer = 0;
+  collided = false;
+  curV = p.vMs;
+  phase = "react";
+  if (window.LabAudio) LabAudio.playBeep(740, 0.12, 0.2);
+}
+
+function animate(ts) {
+  const dt = Math.min(0.04, (ts - lastTs) / 1000 || 0.016);
+  lastTs = ts;
+  const p = getParams();
+
+  // Animate rain
+  if (p.isWet) {
+    rainDrops.forEach((r) => {
+      r.x -= 110 * dt;
+      r.y += 320 * dt;
+      if (r.y > 235) { r.y = -10; r.x = Math.random() * 720; }
+      if (r.x < -10) r.x = 690;
+    });
+  }
+
+  if (phase === "cruise") {
+    cruiseScroll = (cruiseScroll + p.vMs * dt * 12) % 44;
+  } else if (phase === "react") {
+    const stepT = Math.min(dt, T_REACT - reactTimer);
+    reactTimer += stepT;
+    const ds = curV * stepT;
+    reactDistDone += ds;
+    distTraveled += ds;
+    if (reactTimer >= T_REACT - 1e-6) {
+      phase = "brake";
+      if (window.LabAudio) LabAudio.playSwitch();
+    }
+  } else if (phase === "brake") {
+    const nextV = Math.max(0, curV - p.decel * dt);
+    const avgV = (curV + nextV) / 2;
+    const ds = avgV * dt;
+    brakeDistDone += ds;
+    distTraveled += ds;
+    curV = nextV;
+
+    if (!collided && distTraveled >= p.d3s) {
+      collided = true;
+      if (window.LabAudio) LabAudio.playImpact(0.85);
+    }
+
+    if (curV <= 0.01) {
+      curV = 0;
+      phase = "stopped";
+      const box = document.getElementById("insightBox");
+      if (collided) {
+        box.className = "insight-box amber";
+        box.innerHTML = `<strong>⚠ VƯỢT QUÁ VẠCH AN TOÀN 3 GIÂY!</strong> Tổng quãng đường dừng <b>${fmt(p.sTotal, 1)} m</b> &gt; Quy tắc 3 giây (${fmt(p.d3s, 1)} m). ${p.isWet ? "Đường mưa trơn làm quãng đường phanh tăng gần gấp đôi — <b>bắt buộc giảm tốc độ khi trời mưa!</b>" : "Hãy giảm tốc độ và tăng khoảng cách với xe phía trước!"}`;
+      } else {
+        if (window.LabAudio) LabAudio.playSuccess();
+        box.className = "insight-box";
+        box.innerHTML = `<strong>✔ DỪNG AN TOÀN TRƯỚC VẬT CẢN!</strong> Tổng quãng đường dừng <b>${fmt(p.sTotal, 1)} m</b> (Phản xạ ${fmt(p.sReact, 1)} m + Phanh ${fmt(p.sBrake, 1)} m) nhỏ hơn khoảng cách Quy tắc 3 giây (${fmt(p.d3s, 1)} m).`;
+      }
+    }
+  }
+
+  draw(p);
+  rafId = requestAnimationFrame(animate);
+}
+
+function draw(p) {
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  // ===== SKY & WEATHER (y = 0..108) =====
+  const sky = ctx.createLinearGradient(0, 0, 0, 108);
+  if (p.isWet) {
+    sky.addColorStop(0, "#475569");
+    sky.addColorStop(1, "#94a3b8");
+  } else {
+    sky.addColorStop(0, "#bae6fd");
+    sky.addColorStop(1, "#f0f9ff");
+  }
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, 108);
+
+  if (!p.isWet) {
+    // Bright sun
+    ctx.fillStyle = "#facc15";
+    ctx.beginPath();
+    ctx.arc(626, 36, 18, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    // Rain clouds
+    ctx.fillStyle = "#334155";
+    [130, 310, 520].forEach((cx) => {
+      ctx.beginPath();
+      ctx.arc(cx, 26, 20, 0, Math.PI * 2);
+      ctx.arc(cx + 22, 22, 24, 0, Math.PI * 2);
+      ctx.arc(cx + 46, 28, 18, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  // ===== HIGHWAY ROAD (y = 108..236) =====
+  ctx.fillStyle = p.isWet ? "#1e293b" : "#334155";
+  ctx.fillRect(0, 108, W, 128);
+
+  // Wet puddle sheen
+  if (p.isWet) {
+    ctx.fillStyle = "rgba(148, 163, 184, 0.16)";
+    ctx.fillRect(0, 146, W, 50);
+  }
+
+  // Lane markings
+  ctx.strokeStyle = "#f8fafc";
+  ctx.lineWidth = 3;
+  ctx.setLineDash([22, 22]);
+  ctx.lineDashOffset = phase === "cruise" ? cruiseScroll : 0;
+  ctx.beginPath();
+  ctx.moveTo(0, 172);
+  ctx.lineTo(W, 172);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Road scale: 0 m -> 140 m across x = 68..642
+  const roadLeft = 68;
+  const roadRight = 642;
+  const maxM = 140;
+  const mToX = (m) => roadLeft + (Math.min(maxM, m) / maxM) * (roadRight - roadLeft);
+
+  // Distance ruler at bottom edge of road
+  ctx.fillStyle = "#e2e8f0";
+  ctx.fillRect(0, 236, W, 24);
+  ctx.strokeStyle = "#64748b";
+  ctx.lineWidth = 1.2;
+  ctx.fillStyle = "#1e293b";
+  ctx.font = "11px Segoe UI";
+  ctx.textAlign = "center";
+  for (let m = 0; m <= maxM; m += 20) {
+    const rx = mToX(m);
+    ctx.beginPath();
+    ctx.moveTo(rx, 236);
+    ctx.lineTo(rx, 242);
+    ctx.stroke();
+    ctx.fillText(m + " m", rx, 255);
+  }
+
+  // Colored braking zones on road once braking triggered
+  if (phase !== "cruise") {
+    // 1. Reaction segment (amber)
+    const x0 = mToX(0);
+    const xR = mToX(reactDistDone);
+    ctx.fillStyle = "rgba(245, 158, 11, 0.45)";
+    ctx.fillRect(x0, 140, Math.max(0, xR - x0), 62);
+
+    // 2. Braking segment (red + skid marks)
+    if (brakeDistDone > 0) {
+      const xB = mToX(reactDistDone + brakeDistDone);
+      ctx.fillStyle = "rgba(220, 38, 38, 0.42)";
+      ctx.fillRect(xR, 140, Math.max(0, xB - xR), 62);
+      ctx.strokeStyle = "rgba(15, 23, 42, 0.65)";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(xR, 157); ctx.lineTo(xB, 157);
+      ctx.moveTo(xR, 187); ctx.lineTo(xB, 187);
+      ctx.stroke();
+    }
+  }
+
+  // SGK reference dashed marker line (teal)
+  const xSgk = mToX(p.dSgk);
+  ctx.save();
+  ctx.strokeStyle = "#2dd4bf";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([5, 4]);
+  ctx.beginPath();
+  ctx.moveTo(xSgk, 110);
+  ctx.lineTo(xSgk, 236);
+  ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = "#0f766e";
+  ctx.beginPath();
+  ctx.roundRect(xSgk - 36, 86, 72, 20, 5);
+  ctx.fill();
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 10.5px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText("SGK: " + p.dSgk + " m", xSgk, 100);
+
+  // 3-Second rule marker & Traffic Cone obstacle
+  const x3s = mToX(p.d3s);
+  ctx.strokeStyle = "#fbbf24";
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(x3s, 110);
+  ctx.lineTo(x3s, 236);
+  ctx.stroke();
+
+  // Label for 3-second obstacle cleanly offset if close to SGK label
+  const lbl3X = Math.abs(x3s - xSgk) < 76 ? xSgk + 78 : x3s;
+  ctx.fillStyle = "#b45309";
+  ctx.beginPath();
+  ctx.roundRect(lbl3X - 42, 86, 84, 20, 5);
+  ctx.fill();
+  ctx.fillStyle = "#fff";
+  ctx.fillText("3 giây: " + fmt(p.d3s, 0) + " m", lbl3X, 100);
+
+  // Draw obstacle hazard cone/barrier at 3-second mark
+  drawCone(x3s + 6, 172, collided);
+
+  // Car position (front bumper aligns cleanly with distTraveled!)
+  const carFrontX = phase === "cruise" ? roadLeft : mToX(distTraveled);
+  drawCar(carFrontX, 172, phase === "brake", collided);
+
+  // Rain streaks overlay
+  if (p.isWet) {
+    ctx.strokeStyle = "rgba(224, 242, 254, 0.55)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    rainDrops.forEach((r) => {
+      ctx.moveTo(r.x, r.y);
+      ctx.lineTo(r.x - 4, r.y + r.l);
+    });
+    ctx.stroke();
+  }
+
+  // Top status banner (left side, clean open sky)
+  let badgeText = "Đang chạy đều " + p.vKmh + " km/h — Sẵn sàng thử phanh";
+  let bBg = "#eff6ff", bSt = "#1e40af", bTx = "#1e3a8a";
+  if (phase === "react") {
+    badgeText = "⚡ GIAI ĐOẠN 1: Phản xạ của tài xế (1,0 s) — Xe vẫn lao đi!";
+    bBg = "#fef3c7"; bSt = "#d97706"; bTx = "#92400e";
+  } else if (phase === "brake") {
+    badgeText = "🛑 GIAI ĐOẠN 2: Đạp phanh gấp! (" + fmt(curV * 3.6, 0) + " km/h)";
+    bBg = "#fee2e2"; bSt = "#dc2626"; bTx = "#991b1b";
+  } else if (phase === "stopped") {
+    badgeText = collided
+      ? "💥 KHÔNG KỊP DỪNG! Đã vượt quá mốc Quy tắc 3 giây!"
+      : "✔ DỪNG AN TOÀN! Còn cách vật cản " + fmt(p.d3s - p.sTotal, 1) + " m";
+    bBg = collided ? "#fee2e2" : "#dcfce7";
+    bSt = collided ? "#dc2626" : "#15803d";
+    bTx = collided ? "#991b1b" : "#166534";
+  }
+  ctx.fillStyle = bBg;
+  ctx.strokeStyle = bSt;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.roundRect(14, 12, 428, 30, 8);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = bTx;
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillText(badgeText, 24, 31);
+
+  // ===== BOTTOM REGION: 3-BAR COMPARISON CHART (y = 262..410) =====
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 260, W, H - 260);
+  ctx.fillStyle = "#1b365d";
+  ctx.font = "bold 12.5px Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillText("Đối chiếu độ dài quãng đường dừng với Quy tắc 3 giây & Bảng SGK:", 18, 281);
+
+  const barL = 176, barMaxW = 410;
+  const scaleW = (m) => Math.min(barMaxW, (m / maxM) * barMaxW);
+
+  // Bar 1: Total stopping distance (stacked Reaction + Braking)
+  const y1 = 294;
+  ctx.fillStyle = "#0f172a"; ctx.font = "bold 11.5px Segoe UI"; ctx.textAlign = "right";
+  ctx.fillText("Tổng quãng đường dừng", barL - 10, y1 + 15);
+  const wR = scaleW(p.sReact);
+  const wB = scaleW(p.sBrake);
+  ctx.fillStyle = "#f59e0b";
+  ctx.fillRect(barL, y1, wR, 22);
+  ctx.fillStyle = "#dc2626";
+  ctx.fillRect(barL + wR, y1, Math.min(barMaxW - wR, wB), 22);
+  ctx.fillStyle = "#0f172a"; ctx.font = "bold 11.5px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText(fmt(p.sTotal, 1) + " m", barL + Math.min(barMaxW, wR + wB) + 8, y1 + 15);
+
+  // Bar 2: Quy tac 3 giay
+  const y2 = 326;
+  ctx.fillStyle = "#0f172a"; ctx.textAlign = "right";
+  ctx.fillText("Quy tắc 3 giây (3 · v)", barL - 10, y2 + 15);
+  const w3 = scaleW(p.d3s);
+  ctx.fillStyle = "#2563eb";
+  ctx.fillRect(barL, y2, w3, 22);
+  ctx.fillStyle = "#1e40af"; ctx.textAlign = "left";
+  ctx.fillText(fmt(p.d3s, 1) + " m", barL + w3 + 8, y2 + 15);
+
+  // Bar 3: Bang SGK
+  const y3 = 358;
+  ctx.fillStyle = "#0f172a"; ctx.textAlign = "right";
+  ctx.fillText("Bảng SGK (đường khô)", barL - 10, y3 + 15);
+  const wS = scaleW(p.dSgk);
+  ctx.fillStyle = "#0f766e";
+  ctx.fillRect(barL, y3, wS, 22);
+  ctx.fillStyle = "#0f766e"; ctx.textAlign = "left";
+  ctx.fillText(p.dSgk + " m", barL + wS + 8, y3 + 15);
+
+  // Compact legend at bottom
+  ctx.font = "11px Segoe UI";
+  ctx.fillStyle = "#d97706"; ctx.fillRect(176, 391, 12, 10);
+  ctx.fillStyle = "#334155"; ctx.fillText("Phản xạ (1 s): " + fmt(p.sReact, 1) + " m", 193, 400);
+  ctx.fillStyle = "#dc2626"; ctx.fillRect(340, 391, 12, 10);
+  ctx.fillStyle = "#334155"; ctx.fillText("Phanh (" + (p.isWet ? "mưa trơn" : "khô ráo") + "): " + fmt(p.sBrake, 1) + " m", 357, 400);
+}
+
+function drawCar(frontX, centerY, braking, hit) {
+  ctx.save();
+  ctx.translate(frontX, centerY);
+  // Car body drawn backwards from frontX = 0 to -54
+  ctx.fillStyle = hit ? "#ef4444" : "#2563eb";
+  ctx.strokeStyle = "#0f172a";
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.roundRect(-54, -17, 54, 34, 8);
+  ctx.fill();
+  ctx.stroke();
+  // Windshield & rear glass
+  ctx.fillStyle = "#bae6fd";
+  ctx.beginPath();
+  ctx.roundRect(-38, -12, 24, 24, 4);
+  ctx.fill();
+  // Headlights
+  ctx.fillStyle = "#fde047";
+  ctx.fillRect(-3, -13, 3, 7);
+  ctx.fillRect(-3, 6, 3, 7);
+  // Red brake tail lights glowing when braking
+  if (braking) {
+    ctx.fillStyle = "#ff2e2e";
+    ctx.beginPath();
+    ctx.arc(-55, -10, 6, 0, Math.PI * 2);
+    ctx.arc(-55, 10, 6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawCone(x, y, knocked) {
+  ctx.save();
+  ctx.translate(x, y);
+  if (knocked) ctx.rotate(1.1);
+  // Orange hazard barrier
+  ctx.fillStyle = "#f97316";
+  ctx.strokeStyle = "#7c2d12";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(0, -16);
+  ctx.lineTo(12, 12);
+  ctx.lineTo(-12, 12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(-6, -3, 12, 5);
+  ctx.restore();
+}
+
+vSlider.oninput = () => { updateUI(); if (phase !== "cruise") resetSim(); };
+roadSel.onchange = () => { if (window.LabAudio) LabAudio.playClick(); updateUI(); resetSim(); };
+
+renderLabFooterNav("khtn7-02");
+updateUI();
+resetSim();
+rafId = requestAnimationFrame(animate);
+</script>
+</body>
+</html>

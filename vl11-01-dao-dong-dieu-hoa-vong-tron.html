@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dao động điều hòa &amp; Vòng tròn lượng giác — Vật lí 11</title>
+<link rel="stylesheet" href="lab-core.css">
+<style>
+  .toggle-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 9px;
+  }
+  .curve-pill {
+    flex: 1;
+    min-width: 96px;
+    padding: 6px 8px;
+    border-radius: 7px;
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    color: #334155;
+    transition: all 0.15s;
+  }
+  .curve-pill.on-x { background: #dbeafe; border-color: #1e40af; color: #1e40af; }
+  .curve-pill.on-v { background: #d1fae5; border-color: #059669; color: #065f46; }
+  .curve-pill.on-a { background: #fee2e2; border-color: #dc2626; color: #991b1b; }
+</style>
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 11</span>
+    <div class="lab-title-block">
+      <h1>🌀 Dao động điều hòa &amp; Liên hệ Chuyển động tròn đều (x, v, a)</h1>
+      <p>Vật lí 11 · Bài 1–4 (KNTT) — Vòng tròn lượng giác bán kính A chiếu sang đồ thị thời gian x(t), v(t), a(t)</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span>Vòng tròn pha (M → P) &amp; Đồ thị đồng bộ</span>
+      <span class="sgk-tag">x = A·cos(ωt + φ)</span>
+    </h2>
+    <div class="canvas-stage">
+      <canvas id="labCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar">
+      x = A·cos(ωt + φ) &nbsp;|&nbsp; v = −ωA·sin(ωt + φ) = ωA·cos(ωt + φ + π/2) &nbsp;|&nbsp; a = −ω²x &nbsp;|&nbsp; ω = 2πf = 2π/T
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span>Điều khiển thông số dao động</span><span class="sgk-tag">3 biến số</span></h2>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Biên độ dao động A</span><span class="ctrl-val" id="aVal">6,0 cm</span></div>
+      <input type="range" id="aSlider" min="2" max="10" step="0.5" value="6">
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Tần số f (ω = 2πf)</span><span class="ctrl-val" id="fVal">0,50 Hz</span></div>
+      <input type="range" id="fSlider" min="0.2" max="1.5" step="0.05" value="0.5">
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Pha ban đầu φ</span><span class="ctrl-val" id="phiVal">0 rad (0°)</span></div>
+      <input type="range" id="phiSlider" min="-1" max="1" step="0.125" value="0">
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Đồ thị hiển thị (bật/tắt thêm v, a)</span><span class="ctrl-val">So sánh pha</span></div>
+      <div class="toggle-pills">
+        <button class="curve-pill on-x" id="btnShowX" onclick="toggleCurve('x')">✓ x(t) Li độ</button>
+        <button class="curve-pill" id="btnShowV" onclick="toggleCurve('v')">+ v(t) Vận tốc</button>
+        <button class="curve-pill" id="btnShowA" onclick="toggleCurve('a')">+ a(t) Gia tốc</button>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="lab-btn primary" id="btnPlay" onclick="togglePlay()">⏸ Tạm dừng</button>
+      <button class="lab-btn ghost" onclick="resetSim()">↺ Đặt lại t = 0</button>
+    </div>
+
+    <div class="metrics-grid cols3">
+      <div class="metric-box highlight"><div class="metric-lbl">Li độ x(t)</div><div class="metric-num" id="mX">6,0 cm</div></div>
+      <div class="metric-box good"><div class="metric-lbl">Vận tốc v(t)</div><div class="metric-num" id="mV">0,0 cm/s</div></div>
+      <div class="metric-box warn"><div class="metric-lbl">Gia tốc a(t)</div><div class="metric-num" id="mA">−59 cm/s²</div></div>
+      <div class="metric-box"><div class="metric-lbl">Chu kì T = 1/f</div><div class="metric-num" id="mT">2,00 s</div></div>
+      <div class="metric-box"><div class="metric-lbl">Tần số góc ω</div><div class="metric-num" id="mW">3,14 rad/s</div></div>
+      <div class="metric-box"><div class="metric-lbl">v_max = ωA</div><div class="metric-num" id="mVmax">18,8 cm/s</div></div>
+    </div>
+
+    <div class="insight-box" id="insightBox">
+      <strong>Liên hệ hình học:</strong> Khi điểm <b>M</b> quay đều ngược chiều kim đồng hồ trên đường tròn bán kính <b>A</b>, hình chiếu <b>P</b> của nó trên trục <b>Ox</b> dao động điều hòa và gióng ngang trực tiếp sang đồ thị <b>x(t)</b>. Hãy bật thêm <b>v(t)</b> và <b>a(t)</b> để quan sát vận tốc sớm pha π/2 và gia tốc ngược pha π so với li độ!
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const canvas = document.getElementById("labCanvas");
+const ctx = canvas.getContext("2d");
+
+const aSlider = document.getElementById("aSlider");
+const fSlider = document.getElementById("fSlider");
+const phiSlider = document.getElementById("phiSlider");
+
+let running = true;
+let simT = 0;
+let lastTs = 0;
+let showX = true, showV = false, showA = false;
+let history = [];
+const TIME_WINDOW = 4.0; // seconds displayed on graph
+
+function fmt(n, d = 1) {
+  return n.toFixed(d).replace(".", ",");
+}
+
+function formatPhi(mult) {
+  const map = {
+    "-1": "−π (−180°)", "-0.875": "−7π/8 (−157,5°)", "-0.75": "−3π/4 (−135°)",
+    "-0.625": "−5π/8 (−112,5°)", "-0.5": "−π/2 (−90°)", "-0.375": "−3π/8 (−67,5°)",
+    "-0.25": "−π/4 (−45°)", "-0.125": "−π/8 (−22,5°)", "0": "0 rad (0°)",
+    "0.125": "+π/8 (+22,5°)", "0.25": "+π/4 (+45°)", "0.375": "+3π/8 (+67,5°)",
+    "0.5": "+π/2 (+90°)", "0.625": "+5π/8 (+112,5°)", "0.75": "+3π/4 (+135°)",
+    "0.875": "+7π/8 (+157,5°)", "1": "+π (+180°)"
+  };
+  return map[String(mult)] || (fmt(mult * Math.PI, 2) + " rad");
+}
+
+function getParams() {
+  const A = Number(aSlider.value);
+  const f = Number(fSlider.value);
+  const phiMult = Number(phiSlider.value);
+  const phi = phiMult * Math.PI;
+  const omega = 2 * Math.PI * f;
+  const T = 1 / f;
+  return { A, f, phiMult, phi, omega, T };
+}
+
+function updateLabels() {
+  const p = getParams();
+  document.getElementById("aVal").textContent = fmt(p.A, 1) + " cm";
+  document.getElementById("fVal").textContent = fmt(p.f, 2) + " Hz";
+  document.getElementById("phiVal").textContent = formatPhi(p.phiMult);
+  document.getElementById("mT").textContent = fmt(p.T, 2) + " s";
+  document.getElementById("mW").textContent = fmt(p.omega, 2) + " rad/s";
+  document.getElementById("mVmax").textContent = fmt(p.omega * p.A, 1) + " cm/s";
+}
+
+function toggleCurve(which) {
+  if (window.LabAudio) LabAudio.playClick();
+  if (which === "x") {
+    showX = !showX;
+    if (!showX && !showV && !showA) showX = true;
+  } else if (which === "v") {
+    showV = !showV;
+  } else if (which === "a") {
+    showA = !showA;
+  }
+  const bx = document.getElementById("btnShowX");
+  const bv = document.getElementById("btnShowV");
+  const ba = document.getElementById("btnShowA");
+  bx.className = "curve-pill" + (showX ? " on-x" : "");
+  bx.textContent = (showX ? "✓ " : "+ ") + "x(t) Li độ";
+  bv.className = "curve-pill" + (showV ? " on-v" : "");
+  bv.textContent = (showV ? "✓ " : "+ ") + "v(t) Vận tốc";
+  ba.className = "curve-pill" + (showA ? " on-a" : "");
+  ba.textContent = (showA ? "✓ " : "+ ") + "a(t) Gia tốc";
+  updateInsight();
+  draw();
+}
+
+function updateInsight() {
+  const box = document.getElementById("insightBox");
+  if (showV && showA) {
+    box.innerHTML = "<strong>Quan hệ pha chuẩn KNTT:</strong> Vận tốc <b>v(t)</b> (xanh lá) sớm pha <b>π/2</b> so với li độ <b>x(t)</b> (xanh dương); gia tốc <b>a(t)</b> (đỏ) luôn <b>ngược pha π</b> với x(t) (khi x cực đại dương thì a cực đại âm).";
+  } else if (showV) {
+    box.innerHTML = "<strong>Đồ thị x(t) và v(t):</strong> Khi vật đi qua vị trí cân bằng (x = 0), tốc độ đạt cực đại |v| = ωA. Tại hai biên (x = ±A), vật đổi chiều chuyển động nên v = 0!";
+  } else if (showA) {
+    box.innerHTML = "<strong>Đồ thị x(t) và a(t):</strong> Vì <b>a = −ω²x</b>, vectơ gia tốc luôn hướng về vị trí cân bằng O và đạt độ lớn cực đại a_max = ω²A ở hai biên.";
+  } else {
+    box.innerHTML = "<strong>Liên hệ hình học:</strong> Điểm <b>M</b> quay đều góc (ωt + φ) trên vòng tròn bán kính <b>A</b>; hình chiếu <b>P</b> trên trục <b>Ox</b> dao động điều hòa và gióng ngang thẳng sang đồ thị <b>x(t)</b>.";
+  }
+}
+
+function togglePlay() {
+  running = !running;
+  document.getElementById("btnPlay").textContent = running ? "⏸ Tạm dừng" : "▶ Tiếp tục";
+  if (window.LabAudio) LabAudio.playClick();
+  if (running) lastTs = performance.now();
+}
+
+function resetSim() {
+  simT = 0;
+  history = [];
+  samplePoint(0);
+  if (window.LabAudio) LabAudio.playSwitch();
+  updateLiveMetrics();
+  draw();
+}
+
+function samplePoint(t) {
+  const { A, omega, phi } = getParams();
+  const th = omega * t + phi;
+  const x = A * Math.cos(th);
+  const v = -omega * A * Math.sin(th);
+  const a = -omega * omega * x;
+  history.push({ t, x, v, a });
+  const minT = t - TIME_WINDOW - 0.1;
+  while (history.length > 2 && history[0].t < minT) history.shift();
+}
+
+function updateLiveMetrics() {
+  const { A, omega, phi } = getParams();
+  const th = omega * simT + phi;
+  const x = A * Math.cos(th);
+  const v = -omega * A * Math.sin(th);
+  const a = -omega * omega * x;
+  document.getElementById("mX").textContent = (x >= 0 ? "+" : "−") + fmt(Math.abs(x), 1) + " cm";
+  document.getElementById("mV").textContent = (v >= 0 ? "+" : "−") + fmt(Math.abs(v), 1) + " cm/s";
+  document.getElementById("mA").textContent = (a >= 0 ? "+" : "−") + fmt(Math.abs(a), 0) + " cm/s²";
+}
+
+function drawArrow(x1, y1, x2, y2, color, lw = 2, head = 7) {
+  const ang = Math.atan2(y2 - y1, x2 - x1);
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = lw;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - head * Math.cos(ang - 0.42), y2 - head * Math.sin(ang - 0.42));
+  ctx.lineTo(x2 - head * Math.cos(ang + 0.42), y2 - head * Math.sin(ang + 0.42));
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function draw() {
+  const W = canvas.width, H = canvas.height;
+  const { A, omega, phi } = getParams();
+  const th = omega * simT + phi;
+  const xVal = A * Math.cos(th);
+  const vVal = -omega * A * Math.sin(th);
+  const aVal = -omega * omega * xVal;
+  const vMax = omega * A;
+  const aMax = omega * omega * A;
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#f8fafc";
+  ctx.fillRect(0, 0, W, H);
+
+  // Panel frames
+  ctx.fillStyle = "#ffffff";
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.roundRect(10, 10, 248, 390, 8); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.roundRect(268, 10, 402, 390, 8); ctx.fill(); ctx.stroke();
+
+  // Panel headers
+  ctx.fillStyle = "#1b365d";
+  ctx.font = "bold 12.5px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText("VÒNG TRÒN LƯỢNG GIÁC (bán kính A)", 134, 30);
+  ctx.textAlign = "left";
+  ctx.fillText("ĐỒ THỊ DAO ĐỘNG THEO THỜI GIAN", 282, 30);
+
+  // --- LEFT: PHASOR CIRCLE ---
+  // Vertical Ox axis (+x pointing UP so M projects horizontally directly to x(t)!)
+  const cx = 134, cy = 198;
+  const pxPerCm = 9.6; // A=10 => R=96 px
+  const R = A * pxPerCm;
+  const maxR = 10 * pxPerCm;
+
+  // Faint outer max-scale circle (10 cm reference)
+  ctx.save();
+  ctx.strokeStyle = "#e2e8f0";
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.arc(cx, cy, maxR, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  // Horizontal auxiliary axis & Vertical Ox axis
+  ctx.strokeStyle = "#94a3b8";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(cx - maxR - 14, cy); ctx.lineTo(cx + maxR + 14, cy); ctx.stroke();
+
+  // Vertical Ox axis (thick navy with upward arrow)
+  drawArrow(cx, cy + maxR + 16, cx, cy - maxR - 26, "#1b365d", 2, 8);
+  ctx.fillStyle = "#1b365d";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillText("+x (cm)", cx + 7, cy - maxR - 18);
+
+  // Active circle of radius A
+  ctx.strokeStyle = "#2563eb";
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // +A and -A ticks on Ox
+  ctx.fillStyle = "#1e40af";
+  ctx.font = "bold 11px Segoe UI";
+  ctx.textAlign = "right";
+  ctx.fillText("+A", cx - 6, cy - R + 4);
+  ctx.fillText("−A", cx - 6, cy + R + 4);
+  ctx.fillStyle = "#475569";
+  ctx.fillText("O", cx - 6, cy + 13);
+
+  // Angle convention: θ = 0 at top (+x), counter-clockwise positive
+  // Mx = cx - R * sin(th), My = cy - R * cos(th)
+  const Mx = cx - R * Math.sin(th);
+  const My = cy - R * Math.cos(th);
+  const Py = My; // Exact projection on Ox!
+
+  // Angle arc from +x (-PI/2 in canvas coords) counter-clockwise by θ_mod
+  const thNorm = ((th % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  ctx.save();
+  ctx.strokeStyle = "#d97706";
+  ctx.fillStyle = "rgba(217, 119, 6, 0.14)";
+  ctx.lineWidth = 1.8;
+  const arcR = Math.min(28, R * 0.45);
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.arc(cx, cy, arcR, -Math.PI / 2, -Math.PI / 2 - thNorm, true);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(cx, cy, arcR, -Math.PI / 2, -Math.PI / 2 - thNorm, true);
+  ctx.stroke();
+  ctx.restore();
+
+  // Optional phasor arrows for v (+90 deg) and a (+180 deg)
+  if (showV) {
+    const vx = cx - R * Math.sin(th + Math.PI / 2);
+    const vy = cy - R * Math.cos(th + Math.PI / 2);
+    drawArrow(cx, cy, vx, vy, "rgba(5, 150, 105, 0.55)", 1.8, 6);
+  }
+  if (showA) {
+    const ax = cx - R * Math.sin(th + Math.PI);
+    const ay = cy - R * Math.cos(th + Math.PI);
+    drawArrow(cx, cy, ax, ay, "rgba(220, 38, 38, 0.55)", 1.8, 6);
+  }
+
+  // Radius vector OM
+  drawArrow(cx, cy, Mx, My, "#1e40af", 2.5, 8);
+
+  // Projection line M -> P on Ox
+  ctx.save();
+  ctx.strokeStyle = "#0f766e";
+  ctx.lineWidth = 1.8;
+  ctx.setLineDash([4, 3]);
+  ctx.beginPath(); ctx.moveTo(Mx, My); ctx.lineTo(cx, Py); ctx.stroke();
+  ctx.restore();
+
+  // Highlighted displacement segment O -> P on Ox
+  ctx.strokeStyle = "#dc2626";
+  ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, Py); ctx.stroke();
+
+  // Point M on circle
+  ctx.fillStyle = "#1e40af";
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(Mx, My, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  // Label M outside radius
+  const lblMx = cx - (R + 15) * Math.sin(th);
+  const lblMy = cy - (R + 15) * Math.cos(th);
+  ctx.fillStyle = "#1e40af";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText("M", lblMx, lblMy + 4);
+
+  // Point P oscillating on Ox
+  ctx.fillStyle = "#dc2626";
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(cx, Py, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#b91c1c";
+  ctx.font = "bold 11.5px Segoe UI";
+  ctx.textAlign = Mx >= cx ? "right" : "left";
+  ctx.fillText("P", cx + (Mx >= cx ? -10 : 10), Py + 4);
+
+  // Direction indicator for ω (CCW arrow at top-left of circle)
+  ctx.save();
+  ctx.strokeStyle = "#64748b";
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.arc(cx, cy, maxR + 8, -Math.PI * 0.65, -Math.PI * 0.85, true);
+  ctx.stroke();
+  ctx.fillStyle = "#475569";
+  ctx.font = "bold 11px Segoe UI";
+  ctx.textAlign = "right";
+  ctx.fillText("ω ↺", cx - maxR * 0.72, cy - maxR * 0.78);
+  ctx.restore();
+
+  // Phase status box at bottom of left panel
+  ctx.fillStyle = "#eff6ff";
+  ctx.strokeStyle = "#bfdbfe";
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.roundRect(22, 338, 224, 50, 6); ctx.fill(); ctx.stroke();
+  const degNow = ((th * 180 / Math.PI) % 360 + 360) % 360;
+  ctx.fillStyle = "#1e3a8a";
+  ctx.font = "bold 11.5px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText(`Pha (ωt + φ) = ${fmt(th, 2)} rad (${Math.round(degNow)}°)`, 134, 358);
+  ctx.fillStyle = "#334155";
+  ctx.font = "11.5px Segoe UI";
+  ctx.fillText(`t = ${fmt(simT, 2)} s   |   x = ${fmt(xVal, 1)} cm`, 134, 377);
+
+  // --- RIGHT: REAL-TIME GRAPH x(t), v(t), a(t) ---
+  const gLeft = 306, gRight = 652;
+  const gW = gRight - gLeft;
+  const gTop = cy - maxR - 14;
+  const gBot = cy + maxR + 14;
+
+  // Grid lines
+  ctx.strokeStyle = "#e2e8f0";
+  ctx.lineWidth = 1;
+  [-10, -5, 5, 10].forEach((cm) => {
+    const gy = cy - cm * pxPerCm;
+    ctx.beginPath(); ctx.moveTo(gLeft, gy); ctx.lineTo(gRight, gy); ctx.stroke();
+  });
+
+  // +A and -A faint envelope lines
+  ctx.save();
+  ctx.strokeStyle = "#bfdbfe";
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(gLeft, cy - R); ctx.lineTo(gRight, cy - R);
+  ctx.moveTo(gLeft, cy + R); ctx.lineTo(gRight, cy + R);
+  ctx.stroke();
+  ctx.restore();
+
+  // Graph axes
+  drawArrow(gLeft, gBot + 8, gLeft, gTop - 12, "#334155", 1.8, 7);
+  drawArrow(gLeft - 4, cy, gRight + 10, cy, "#334155", 1.8, 7);
+
+  ctx.fillStyle = "#334155";
+  ctx.font = "bold 11px Segoe UI";
+  ctx.textAlign = "right";
+  ctx.fillText("+10", gLeft - 5, cy - 10 * pxPerCm + 4);
+  ctx.fillText("+5", gLeft - 5, cy - 5 * pxPerCm + 4);
+  ctx.fillText("0", gLeft - 5, cy + 4);
+  ctx.fillText("−5", gLeft - 5, cy + 5 * pxPerCm + 4);
+  ctx.fillText("−10", gLeft - 5, cy + 10 * pxPerCm + 4);
+  ctx.textAlign = "left";
+  ctx.fillText("x (cm)", gLeft + 5, gTop - 8);
+  ctx.textAlign = "right";
+  ctx.fillText("t (s)", gRight + 10, cy + 15);
+
+  // Time mapping: tStart .. tStart + TIME_WINDOW
+  const tStart = Math.max(0, simT - TIME_WINDOW);
+  const tToX = (t) => gLeft + ((t - tStart) / TIME_WINDOW) * gW;
+
+  // Vertical time ticks every 1 s
+  const firstTick = Math.ceil(tStart);
+  ctx.fillStyle = "#64748b";
+  ctx.font = "10.5px Segoe UI";
+  ctx.textAlign = "center";
+  for (let tk = firstTick; tk <= tStart + TIME_WINDOW; tk += 1) {
+    const tx = tToX(tk);
+    ctx.strokeStyle = "#f1f5f9";
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(tx, gTop); ctx.lineTo(tx, gBot); ctx.stroke();
+    ctx.strokeStyle = "#64748b";
+    ctx.beginPath(); ctx.moveTo(tx, cy - 3); ctx.lineTo(tx, cy + 3); ctx.stroke();
+    if (tk > tStart + 0.08) ctx.fillText(tk + "s", tx, gBot + 14);
+  }
+
+  // Plot curves (v and a normalized to radius R so phase relationship is immediately clear!)
+  const plotCurve = (extractor, color, lw) => {
+    if (history.length < 2) return;
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lw;
+    ctx.beginPath();
+    let started = false;
+    for (let i = 0; i < history.length; i++) {
+      const pt = history[i];
+      if (pt.t < tStart) continue;
+      const px = tToX(pt.t);
+      const py = extractor(pt);
+      if (!started) { ctx.moveTo(px, py); started = true; }
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  if (showA) plotCurve((pt) => cy - (pt.a / aMax) * R, "#dc2626", 2.0);
+  if (showV) plotCurve((pt) => cy - (pt.v / vMax) * R, "#059669", 2.1);
+  if (showX) plotCurve((pt) => cy - pt.x * pxPerCm, "#1e40af", 2.8);
+
+  const penX = tToX(simT);
+
+  // Horizontal dashed gióng line from M / P directly to live x(t) point!
+  if (showX) {
+    ctx.save();
+    ctx.strokeStyle = "#f59e0b";
+    ctx.lineWidth = 1.7;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    ctx.moveTo(Math.max(Mx, cx), Py);
+    ctx.lineTo(penX, Py);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = "#1e40af";
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(penX, Py, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+  if (showV) {
+    const pyV = cy - (vVal / vMax) * R;
+    ctx.fillStyle = "#059669";
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.arc(penX, pyV, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+  if (showA) {
+    const pyA = cy - (aVal / aMax) * R;
+    ctx.fillStyle = "#dc2626";
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.arc(penX, pyA, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+
+  // Clean legend bar at bottom of right panel (zero overlap!)
+  ctx.fillStyle = "#f8fafc";
+  ctx.strokeStyle = "#e2e8f0";
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.roundRect(282, 344, 376, 44, 6); ctx.fill(); ctx.stroke();
+
+  const legendItems = [
+    { on: showX, col: "#1e40af", txt: "x(t) Li độ (cm)" },
+    { on: showV, col: "#059669", txt: "v(t) tỉ lệ (sớm π/2)" },
+    { on: showA, col: "#dc2626", txt: "a(t) tỉ lệ (ngược pha)" }
+  ];
+  let lx = 294;
+  ctx.font = "bold 11px Segoe UI";
+  ctx.textAlign = "left";
+  legendItems.forEach((it) => {
+    ctx.globalAlpha = it.on ? 1 : 0.35;
+    ctx.fillStyle = it.col;
+    ctx.fillRect(lx, 362, 14, 4);
+    ctx.fillStyle = "#0f172a";
+    ctx.fillText(it.txt, lx + 18, 368);
+    lx += 124;
+  });
+  ctx.globalAlpha = 1;
+}
+
+function loop(ts) {
+  if (!lastTs) lastTs = ts;
+  const dt = Math.min(0.04, (ts - lastTs) / 1000);
+  lastTs = ts;
+  if (running) {
+    const steps = 4;
+    for (let i = 0; i < steps; i++) {
+      simT += dt / steps;
+      samplePoint(simT);
+    }
+    updateLiveMetrics();
+    draw();
+  }
+  requestAnimationFrame(loop);
+}
+
+[aSlider, fSlider, phiSlider].forEach((sl) => {
+  sl.oninput = () => {
+    updateLabels();
+    resetSim();
+  };
+});
+
+renderLabFooterNav("vl11-01");
+updateLabels();
+resetSim();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

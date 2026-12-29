@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Áp suất chất rắn (p = F/S) & Máy nén thủy lực Pascal — KHTN 8</title>
+<link rel="stylesheet" href="lab-core.css">
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 8</span>
+    <div class="lab-title-block">
+      <h1>🧱 Áp suất chất rắn (p = F/S) &amp; Máy nén thủy lực Pascal</h1>
+      <p>KHTN 8 · Bài 15–16 (KNTT) — Khám phá áp suất trên bề mặt cát và nguyên lí truyền áp suất chất lỏng</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span id="stageTitle">Thí nghiệm gạch lún trên khay cát mịn</span>
+      <span class="sgk-tag" id="stageTag">1 viên gạch = 2 kg (20 N)</span>
+    </h2>
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tabSolid" onclick="setMode('solid')">1. Áp suất chất rắn (Khay cát)</button>
+      <button class="mode-tab" id="tabPascal" onclick="setMode('pascal')">2. Máy nén thủy lực Pascal</button>
+    </div>
+    <div class="canvas-stage">
+      <canvas id="labCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar" id="formulaBar">
+      Áp suất chất rắn: p = F / S &nbsp;&nbsp;|&nbsp;&nbsp; Đơn vị: 1 Pa = 1 N/m² &nbsp;&nbsp;|&nbsp;&nbsp; Tăng F hoặc giảm S → Áp suất p tăng!
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span>Bảng điều khiển &amp; Số đo</span><span class="sgk-tag">2 chế độ</span></h2>
+
+    <!-- Controls for Mode 1: Solid Pressure -->
+    <div id="solidControls">
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Mặt tiếp xúc của viên gạch (20×10×5 cm)</span><span class="ctrl-val" id="faceVal">200 cm²</span></div>
+        <select class="lab-select" id="faceSel">
+          <option value="flat">Nằm ngang — S = 20 × 10 = 200 cm² (0,020 m²)</option>
+          <option value="side">Nghiêng cạnh — S = 20 × 5 = 100 cm² (0,010 m²)</option>
+          <option value="stand">Dựng đứng — S = 10 × 5 = 50 cm² (0,005 m²)</option>
+        </select>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Số viên gạch chồng lên nhau (mỗi viên 2 kg)</span><span class="ctrl-val" id="countVal">1 viên (20 N)</span></div>
+        <input type="range" id="countSlider" min="1" max="3" step="1" value="1">
+      </div>
+
+      <div class="btn-row">
+        <button class="lab-btn primary" onclick="dropBricks()">⬇ Đặt gạch lên cát</button>
+        <button class="lab-btn ghost" onclick="resetSand()">↺ Làm phẳng cát</button>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-box highlight"><div class="metric-lbl">Áp lực F = P</div><div class="metric-num" id="sForce">20 N</div></div>
+        <div class="metric-box"><div class="metric-lbl">Diện tích S</div><div class="metric-num" id="sArea">0,020 m²</div></div>
+        <div class="metric-box warn"><div class="metric-lbl">Áp suất p = F/S</div><div class="metric-num" id="sPress">1 000 Pa</div></div>
+        <div class="metric-box good"><div class="metric-lbl">Độ lún cát h</div><div class="metric-num" id="sDepth">0,0 mm</div></div>
+      </div>
+    </div>
+
+    <!-- Controls for Mode 2: Pascal Hydraulic Press -->
+    <div id="pascalControls" style="display:none;">
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Lực nhấn pít-tông nhỏ (F₁)</span><span class="ctrl-val" id="f1Val">250 N</span></div>
+        <input type="range" id="f1Slider" min="100" max="500" step="25" value="250">
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Diện tích pít-tông lớn S₂ (S₁ = 20 cm²)</span><span class="ctrl-val" id="s2Val">800 cm² (40×)</span></div>
+        <input type="range" id="s2Slider" min="200" max="1000" step="100" value="800">
+      </div>
+
+      <div class="btn-row">
+        <button class="lab-btn accent" id="btnPress" onclick="togglePress()">⬇ Nhấn pít-tông nhỏ</button>
+        <button class="lab-btn ghost" onclick="resetPascal()">↺ Thả về ban đầu</button>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-box highlight"><div class="metric-lbl">Áp suất dầu p = F₁/S₁</div><div class="metric-num" id="pOil">125 kPa</div></div>
+        <div class="metric-box"><div class="metric-lbl">Hệ số lợi lực S₂/S₁</div><div class="metric-num" id="pRatio">40 lần</div></div>
+        <div class="metric-box good"><div class="metric-lbl">Lực nâng ô tô F₂</div><div class="metric-num" id="pF2">10 000 N</div></div>
+        <div class="metric-box warn"><div class="metric-lbl">Trạng thái ô tô (10 000 N)</div><div class="metric-num" id="pCarSt">Sẵn sàng</div></div>
+      </div>
+    </div>
+
+    <div class="insight-box" id="insightBox">
+      <strong>Nhận xét:</strong> Bấm <b>Đặt gạch lên cát</b>, sau đó đổi sang mặt <b>Dựng đứng</b> hoặc chồng thêm gạch để so sánh độ lún cát tỉ lệ thuận với áp suất p = F/S!
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const canvas = document.getElementById("labCanvas");
+const ctx = canvas.getContext("2d");
+
+const FACES = {
+  flat:  { name: "Nằm ngang",   S_cm2: 200, S_m2: 0.020, bw: 150, bh: 38, dim: "20 × 10 cm" },
+  side:  { name: "Nghiêng cạnh", S_cm2: 100, S_m2: 0.010, bw: 150, bh: 68, dim: "20 × 5 cm" },
+  stand: { name: "Dựng đứng",   S_cm2: 50,  S_m2: 0.005, bw: 75,  bh: 112, dim: "10 × 5 cm" }
+};
+
+const S1_CM2 = 20; // 0.002 m2
+const CAR_WEIGHT = 10000; // N (1 ton)
+
+let curMode = "solid";
+let lastTs = performance.now();
+
+// Solid state
+let solid = {
+  dropped: false,
+  anim: 0,      // 0 (hover) -> 1 (settled)
+  sinkMM: 0,
+  targetMM: 0
+};
+
+// Pascal state
+let pascal = {
+  pressed: false,
+  stroke: 0 // 0..1
+};
+
+const faceSel = document.getElementById("faceSel");
+const countSlider = document.getElementById("countSlider");
+const f1Slider = document.getElementById("f1Slider");
+const s2Slider = document.getElementById("s2Slider");
+
+function fmtInt(n) {
+  return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+}
+function fmt(n, d = 1) {
+  return n.toFixed(d).replace(".", ",");
+}
+
+function setMode(m) {
+  curMode = m;
+  document.getElementById("tabSolid").classList.toggle("active", m === "solid");
+  document.getElementById("tabPascal").classList.toggle("active", m === "pascal");
+  document.getElementById("solidControls").style.display = m === "solid" ? "block" : "none";
+  document.getElementById("pascalControls").style.display = m === "pascal" ? "block" : "none";
+  if (m === "solid") {
+    document.getElementById("stageTitle").textContent = "Thí nghiệm gạch lún trên khay cát mịn";
+    document.getElementById("stageTag").textContent = "1 viên gạch = 2 kg (20 N)";
+    document.getElementById("formulaBar").innerHTML = "Áp suất chất rắn: p = F / S &nbsp;&nbsp;|&nbsp;&nbsp; Đơn vị: 1 Pa = 1 N/m² &nbsp;&nbsp;|&nbsp;&nbsp; Tăng F hoặc giảm S → Áp suất p tăng!";
+  } else {
+    document.getElementById("stageTitle").textContent = "Máy nén thủy lực Pascal nâng ô tô";
+    document.getElementById("stageTag").textContent = "p = F₁/S₁ = F₂/S₂";
+    document.getElementById("formulaBar").innerHTML = "Nguyên lí Pascal: F₁ / S₁ = F₂ / S₂ &nbsp;&nbsp;⇒&nbsp;&nbsp; F₂ = F₁ · (S₂ / S₁) &nbsp;&nbsp;|&nbsp;&nbsp; Lợi bao nhiêu lần về lực, thiệt bấy nhiêu lần về đường đi!";
+  }
+  if (window.LabAudio) LabAudio.playClick();
+  updateUI();
+}
+
+function updateUI() {
+  if (curMode === "solid") {
+    const face = FACES[faceSel.value];
+    const n = Number(countSlider.value);
+    const F = n * 20;
+    const p = F / face.S_m2;
+    const targetMM = p / 250; // 1000 Pa -> 4 mm, 12000 Pa -> 48 mm
+    solid.targetMM = solid.dropped ? targetMM : 0;
+
+    document.getElementById("faceVal").textContent = face.S_cm2 + " cm²";
+    document.getElementById("countVal").textContent = `${n} viên (${F} N)`;
+    document.getElementById("sForce").textContent = F + " N";
+    document.getElementById("sArea").textContent = face.S_m2.toFixed(3).replace(".", ",") + " m²";
+    document.getElementById("sPress").textContent = fmtInt(p) + " Pa";
+    document.getElementById("sDepth").textContent = solid.dropped ? fmt(solid.sinkMM, 1) + " mm" : "0,0 mm";
+
+    const box = document.getElementById("insightBox");
+    if (solid.dropped) {
+      box.className = p >= 4000 ? "insight-box amber" : "insight-box";
+      box.innerHTML = `<strong>Kết quả:</strong> Với ${n} viên gạch (${F} N) đặt <b>${face.name}</b> (S = ${face.S_cm2} cm²), áp suất là <b>${fmtInt(p)} Pa</b> → gạch lún sâu <b>${fmt(targetMM, 1)} mm</b>. Diện tích tiếp xúc càng nhỏ, độ lún càng sâu!`;
+    } else {
+      box.className = "insight-box";
+      box.innerHTML = `<strong>Sẵn sàng:</strong> Bấm <b>⬇ Đặt gạch lên cát</b> để quan sát độ lún tỉ lệ thuận với áp suất p = F/S = ${fmtInt(p)} Pa!`;
+    }
+  } else {
+    const F1 = Number(f1Slider.value);
+    const S2 = Number(s2Slider.value);
+    const ratio = S2 / S1_CM2;
+    const pPa = F1 / (S1_CM2 * 1e-4);
+    const F2 = F1 * ratio;
+    const canLift = F2 >= CAR_WEIGHT;
+
+    document.getElementById("f1Val").textContent = F1 + " N";
+    document.getElementById("s2Val").textContent = `${S2} cm² (${ratio}×)`;
+    document.getElementById("pOil").textContent = fmt(pPa / 1000, 1) + " kPa";
+    document.getElementById("pRatio").textContent = ratio + " lần";
+    document.getElementById("pF2").textContent = fmtInt(F2) + " N";
+    document.getElementById("btnPress").textContent = pascal.pressed ? "⬆ Nhả pít-tông nhỏ" : "⬇ Nhấn pít-tông nhỏ";
+
+    const stEl = document.getElementById("pCarSt");
+    const box = document.getElementById("insightBox");
+    if (!pascal.pressed) {
+      stEl.textContent = "Đang chờ";
+      box.className = "insight-box";
+      box.innerHTML = `<strong>Dự đoán Pascal:</strong> Lực nâng tạo ra là F₂ = ${F1} × ${ratio} = <b>${fmtInt(F2)} N</b> (${canLift ? "đủ" : "chưa đủ"} nâng ô tô 10 000 N). Bấm <b>Nhấn pít-tông nhỏ</b> để kiểm chứng!`;
+    } else if (canLift) {
+      stEl.textContent = "✔ ĐÃ NÂNG LÊN!";
+      box.className = "insight-box";
+      box.innerHTML = `<strong>✔ Nâng bổng ô tô 1 tấn!</strong> Áp suất ${fmt(pPa / 1000, 1)} kPa truyền nguyên vẹn qua dầu thủy lực sang pít-tông lớn (rộng gấp ${ratio} lần) tạo lực nâng <b>${fmtInt(F2)} N ≥ 10 000 N</b>!`;
+    } else {
+      stEl.textContent = "✖ Chưa đủ lực";
+      box.className = "insight-box amber";
+      box.innerHTML = `<strong>⚠ Lực F₂ = ${fmtInt(F2)} N < 10 000 N!</strong> Ô tô chưa nhấc lên nổi. Hãy tăng lực nhấn F₁ hoặc tăng diện tích pít-tông lớn S₂ để F₂ ≥ 10 000 N!`;
+    }
+  }
+}
+
+function dropBricks() {
+  const face = FACES[faceSel.value];
+  const n = Number(countSlider.value);
+  const p = (n * 20) / face.S_m2;
+  solid.dropped = true;
+  solid.anim = 0;
+  solid.targetMM = p / 250;
+  if (window.LabAudio) LabAudio.playImpact(Math.min(1, 0.35 + n * 0.2));
+  updateUI();
+}
+
+function resetSand() {
+  solid.dropped = false;
+  solid.anim = 0;
+  solid.sinkMM = 0;
+  solid.targetMM = 0;
+  if (window.LabAudio) LabAudio.playClick();
+  updateUI();
+}
+
+function togglePress() {
+  pascal.pressed = !pascal.pressed;
+  const F2 = Number(f1Slider.value) * (Number(s2Slider.value) / S1_CM2);
+  if (window.LabAudio) {
+    if (pascal.pressed && F2 >= CAR_WEIGHT) LabAudio.playSuccess();
+    else LabAudio.playSwitch();
+  }
+  updateUI();
+}
+
+function resetPascal() {
+  pascal.pressed = false;
+  if (window.LabAudio) LabAudio.playClick();
+  updateUI();
+}
+
+function step(ts) {
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+
+  if (curMode === "solid") {
+    if (solid.dropped) {
+      solid.anim = Math.min(1, solid.anim + dt * 3.0);
+      const ease = 1 - Math.pow(1 - solid.anim, 3);
+      solid.sinkMM = solid.targetMM * ease;
+      document.getElementById("sDepth").textContent = fmt(solid.sinkMM, 1) + " mm";
+    } else {
+      solid.sinkMM += (0 - solid.sinkMM) * Math.min(1, dt * 10);
+    }
+    drawSolid();
+  } else {
+    const F2 = Number(f1Slider.value) * (Number(s2Slider.value) / S1_CM2);
+    const maxStroke = F2 >= CAR_WEIGHT ? 1.0 : 0.14;
+    const goal = pascal.pressed ? maxStroke : 0;
+    pascal.stroke += (goal - pascal.stroke) * Math.min(1, dt * 4.5);
+    drawPascal(ts);
+  }
+  requestAnimationFrame(step);
+}
+
+function drawSolid() {
+  const W = canvas.width, H = canvas.height;
+  const face = FACES[faceSel.value];
+  const n = Number(countSlider.value);
+  const F = n * 20;
+  const p = F / face.S_m2;
+
+  ctx.clearRect(0, 0, W, H);
+  // Backdrop
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#f0f9ff");
+  bg.addColorStop(1, "#e2e8f0");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Sand tray geometry
+  const trayX = 48, trayW = 390, sandTopY = 264, trayBotY = 370;
+  const pxPerMM = 1.8; // 48 mm -> ~86 px deep inside 106 px sand bed
+  const sinkPx = solid.sinkMM * pxPerMM;
+
+  // Bricks center X (cap stack height so downward force arrow always has clean headroom)
+  const cx = trayX + trayW / 2;
+  const bw = face.bw;
+  const bh = Math.min(face.bh, Math.floor(156 / n));
+  const hoverGap = solid.dropped ? (1 - Math.min(1, solid.anim * 2.2)) * 22 : 22;
+  const brickBotY = sandTopY - hoverGap + sinkPx;
+
+  // Sand bed with displaced mounds
+  ctx.fillStyle = "#fde68a";
+  ctx.beginPath();
+  ctx.moveTo(trayX, trayBotY);
+  ctx.lineTo(trayX, sandTopY);
+  if (sinkPx > 0.5) {
+    const moundH = Math.min(18, sinkPx * 0.24);
+    ctx.lineTo(cx - bw / 2 - 42, sandTopY);
+    ctx.quadraticCurveTo(cx - bw / 2 - 14, sandTopY - moundH, cx - bw / 2 - 2, sandTopY);
+    ctx.lineTo(cx - bw / 2 - 2, sandTopY + sinkPx);
+    ctx.lineTo(cx + bw / 2 + 2, sandTopY + sinkPx);
+    ctx.lineTo(cx + bw / 2 + 2, sandTopY);
+    ctx.quadraticCurveTo(cx + bw / 2 + 14, sandTopY - moundH, cx + bw / 2 + 42, sandTopY);
+  }
+  ctx.lineTo(trayX + trayW, sandTopY);
+  ctx.lineTo(trayX + trayW, trayBotY);
+  ctx.closePath();
+  ctx.fill();
+
+  // Sand speckles (deterministic pattern so zero flicker)
+  ctx.fillStyle = "rgba(180, 83, 9, 0.28)";
+  for (let i = 0; i < 110; i++) {
+    const sx = trayX + 8 + ((i * 53) % (trayW - 16));
+    const sy = sandTopY + 8 + ((i * 37) % (trayBotY - sandTopY - 14));
+    if (sx > cx - bw / 2 && sx < cx + bw / 2 && sy < sandTopY + sinkPx) continue;
+    ctx.fillRect(sx, sy, 2.5, 2.5);
+  }
+
+  // Original surface dashed line (0 mm)
+  ctx.save();
+  ctx.strokeStyle = "#92400e";
+  ctx.lineWidth = 1.4;
+  ctx.setLineDash([5, 4]);
+  ctx.beginPath();
+  ctx.moveTo(trayX, sandTopY);
+  ctx.lineTo(trayX + trayW + 58, sandTopY);
+  ctx.stroke();
+  ctx.restore();
+
+  // Draw stacked bricks
+  const stackH = bh * n;
+  for (let i = 0; i < n; i++) {
+    const by = brickBotY - (i + 1) * bh;
+    const g = ctx.createLinearGradient(cx - bw / 2, by, cx + bw / 2, by + bh);
+    g.addColorStop(0, "#dc2626");
+    g.addColorStop(1, "#991b1b");
+    ctx.fillStyle = g;
+    ctx.strokeStyle = "#7f1d1d";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(cx - bw / 2, by, bw, bh - 1, 3);
+    ctx.fill();
+    ctx.stroke();
+
+    // Brick detail
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    ctx.font = "bold 11.5px Segoe UI";
+    ctx.textAlign = "center";
+    ctx.fillText(`Gạch ${i + 1} (2 kg)`, cx, by + bh / 2 + 4);
+  }
+
+  // Highlight bottom contact surface S
+  ctx.strokeStyle = "#2563eb";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(cx - bw / 2, brickBotY);
+  ctx.lineTo(cx + bw / 2, brickBotY);
+  ctx.stroke();
+
+  // Downward force vector F above stack
+  const topY = brickBotY - stackH;
+  const arrTop = Math.max(22, topY - 46);
+  ctx.strokeStyle = "#dc2626";
+  ctx.fillStyle = "#dc2626";
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.moveTo(cx, arrTop);
+  ctx.lineTo(cx, topY - 5);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(cx - 7, topY - 14);
+  ctx.lineTo(cx + 7, topY - 14);
+  ctx.lineTo(cx, topY - 2);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#991b1b";
+  ctx.font = "bold 12.5px Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillText(`Áp lực F = ${F} N`, cx + 14, (arrTop + topY) / 2 + 4);
+
+  // Glass walls of sand tray
+  ctx.strokeStyle = "#334155";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(trayX, sandTopY - 26);
+  ctx.lineTo(trayX, trayBotY);
+  ctx.lineTo(trayX + trayW, trayBotY);
+  ctx.lineTo(trayX + trayW, sandTopY - 26);
+  ctx.stroke();
+
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "bold 12.5px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText(`Khay cát mịn — Mặt tiếp xúc: ${face.name} (${face.dim})`, trayX + trayW / 2, 392);
+
+  // Depth Ruler on Right (x = 496)
+  const rX = 496;
+  ctx.strokeStyle = "#1e293b";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(rX, sandTopY);
+  ctx.lineTo(rX, sandTopY + 50 * pxPerMM);
+  ctx.stroke();
+  ctx.font = "11px Segoe UI";
+  ctx.fillStyle = "#334155";
+  ctx.textAlign = "left";
+  for (let mm = 0; mm <= 50; mm += 10) {
+    const ry = sandTopY + mm * pxPerMM;
+    ctx.beginPath();
+    ctx.moveTo(rX - 6, ry);
+    ctx.lineTo(rX + 6, ry);
+    ctx.stroke();
+    ctx.fillText(mm + " mm", rX + 10, ry + 4);
+  }
+  ctx.fillStyle = "#1b365d";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText("Thước đo lún", rX + 18, sandTopY - 14);
+
+  // Live depth pointer line
+  if (sinkPx > 0.5) {
+    const ly = sandTopY + sinkPx;
+    ctx.save();
+    ctx.strokeStyle = "#dc2626";
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(cx + bw / 2, ly);
+    ctx.lineTo(rX, ly);
+    ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = "#dc2626";
+    ctx.beginPath();
+    ctx.arc(rX, ly, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Pressure meter bar on far right
+  const barX = 594, barY = 74, barW = 34, barH = 160;
+  ctx.fillStyle = "#fff";
+  ctx.strokeStyle = "#475569";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(barX, barY, barW, barH, 6);
+  ctx.fill();
+  ctx.stroke();
+
+  const ratio = Math.min(1, p / 12000);
+  const fillH = ratio * (barH - 8);
+  const pGrad = ctx.createLinearGradient(0, barY + barH, 0, barY);
+  pGrad.addColorStop(0, "#10b981");
+  pGrad.addColorStop(0.5, "#f59e0b");
+  pGrad.addColorStop(1, "#dc2626");
+  ctx.fillStyle = pGrad;
+  ctx.beginPath();
+  ctx.roundRect(barX + 4, barY + barH - 4 - fillH, barW - 8, fillH, 4);
+  ctx.fill();
+
+  ctx.fillStyle = "#1b365d";
+  ctx.font = "bold 11.5px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText("Áp suất p", barX + barW / 2, barY - 24);
+  ctx.fillStyle = "#dc2626";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.fillText(fmtInt(p) + " Pa", barX + barW / 2, barY - 8);
+}
+
+function drawPascal(ts) {
+  const W = canvas.width, H = canvas.height;
+  const F1 = Number(f1Slider.value);
+  const S2 = Number(s2Slider.value);
+  const ratio = S2 / S1_CM2;
+  const F2 = F1 * ratio;
+  const pKPa = (F1 / (S1_CM2 * 1e-4)) / 1000;
+  const canLift = F2 >= CAR_WEIGHT;
+
+  ctx.clearRect(0, 0, W, H);
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#eff6ff");
+  bg.addColorStop(1, "#e2e8f0");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // U-tube cylinders geometry
+  const c1X = 112, c1W = 54;
+  const c2W = 104 + ((S2 - 200) / 800) * 90; // 104..194 px visually scales with S2
+  const c2X = 486 - c2W / 2;
+  const baseBot = 356, tubeTop = 294;
+  const cylTop = 166;
+
+  // Piston displacements
+  const h1 = pascal.stroke * 72; // small piston drops up to 72 px
+  const h2 = canLift ? pascal.stroke * 42 : pascal.stroke * 6; // big piston rises visually clearly
+  const p1Y = 204 + h1;
+  const p2Y = 248 - h2;
+
+  // Hydraulic oil fill (amber-gold)
+  ctx.fillStyle = "#f59e0b";
+  ctx.beginPath();
+  ctx.moveTo(c1X, p1Y);
+  ctx.lineTo(c1X, baseBot);
+  ctx.lineTo(c2X + c2W, baseBot);
+  ctx.lineTo(c2X + c2W, p2Y);
+  ctx.lineTo(c2X, p2Y);
+  ctx.lineTo(c2X, tubeTop);
+  ctx.lineTo(c1X + c1W, tubeTop);
+  ctx.lineTo(c1X + c1W, p1Y);
+  ctx.closePath();
+  ctx.fill();
+
+  // Oil shimmer & Pascal equal-pressure arrows inside oil
+  ctx.fillStyle = "rgba(255,255,255,0.22)";
+  ctx.fillRect(c1X + 4, tubeTop + 12, (c2X + c2W) - c1X - 8, 12);
+
+  if (pascal.stroke > 0.05) {
+    const pulse = (ts * 0.06) % 42;
+    ctx.strokeStyle = "#7c2d12";
+    ctx.fillStyle = "#7c2d12";
+    ctx.lineWidth = 2;
+    for (let ax = c1X + 24 + pulse; ax < c2X + c2W - 30; ax += 46) {
+      const ay = tubeTop + 18;
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(ax + 16, ay);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(ax + 16, ay);
+      ctx.lineTo(ax + 10, ay - 4);
+      ctx.lineTo(ax + 10, ay + 4);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // Upward arrows under big piston showing pressure acting everywhere
+    for (let i = 0; i < 3; i++) {
+      const ux = c2X + (c2W * (i + 1)) / 4;
+      ctx.beginPath();
+      ctx.moveTo(ux, p2Y + 34);
+      ctx.lineTo(ux, p2Y + 12);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(ux, p2Y + 8);
+      ctx.lineTo(ux - 5, p2Y + 16);
+      ctx.lineTo(ux + 5, p2Y + 16);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  // Steel walls of hydraulic U-press
+  ctx.strokeStyle = "#1e293b";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(c1X, cylTop);
+  ctx.lineTo(c1X, baseBot);
+  ctx.lineTo(c2X + c2W, baseBot);
+  ctx.lineTo(c2X + c2W, cylTop);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(c1X + c1W, cylTop);
+  ctx.lineTo(c1X + c1W, tubeTop);
+  ctx.lineTo(c2X, tubeTop);
+  ctx.lineTo(c2X, cylTop);
+  ctx.stroke();
+
+  // Small Piston S1
+  ctx.fillStyle = "#475569";
+  ctx.strokeStyle = "#0f172a";
+  ctx.lineWidth = 2;
+  ctx.fillRect(c1X + 2, p1Y - 14, c1W - 4, 14);
+  ctx.strokeRect(c1X + 2, p1Y - 14, c1W - 4, 14);
+  ctx.fillStyle = "#94a3b8";
+  ctx.fillRect(c1X + c1W / 2 - 6, p1Y - 66, 12, 52);
+  ctx.fillStyle = "#1e40af";
+  ctx.beginPath();
+  ctx.roundRect(c1X - 4, p1Y - 76, c1W + 8, 12, 4);
+  ctx.fill();
+
+  // Downward force F1 arrow
+  const f1X = c1X + c1W / 2;
+  ctx.strokeStyle = "#dc2626";
+  ctx.fillStyle = "#dc2626";
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.moveTo(f1X, p1Y - 122);
+  ctx.lineTo(f1X, p1Y - 82);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(f1X - 7, p1Y - 90);
+  ctx.lineTo(f1X + 7, p1Y - 90);
+  ctx.lineTo(f1X, p1Y - 78);
+  ctx.closePath();
+  ctx.fill();
+  ctx.font = "bold 12.5px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText(`F₁ = ${F1} N`, f1X, p1Y - 130);
+
+  // Big Piston S2 & Car Lift Platform
+  ctx.fillStyle = "#475569";
+  ctx.fillRect(c2X + 2, p2Y - 14, c2W - 4, 14);
+  ctx.strokeRect(c2X + 2, p2Y - 14, c2W - 4, 14);
+  const p2Mid = c2X + c2W / 2;
+  ctx.fillStyle = "#94a3b8";
+  ctx.fillRect(p2Mid - 12, p2Y - 68, 24, 54);
+  ctx.fillStyle = "#1e293b";
+  ctx.fillRect(p2Mid - 96, p2Y - 76, 192, 10);
+
+  // Draw Car on platform
+  const carY = p2Y - 76;
+  ctx.save();
+  // Car body
+  ctx.fillStyle = canLift && pascal.pressed ? "#15803d" : "#2563eb";
+  ctx.strokeStyle = "#0f172a";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(p2Mid - 82, carY - 38, 164, 28, 8);
+  ctx.fill();
+  ctx.stroke();
+  // Cabin
+  ctx.beginPath();
+  ctx.moveTo(p2Mid - 48, carY - 38);
+  ctx.lineTo(p2Mid - 28, carY - 64);
+  ctx.lineTo(p2Mid + 30, carY - 64);
+  ctx.lineTo(p2Mid + 54, carY - 38);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  // Windows
+  ctx.fillStyle = "#bae6fd";
+  ctx.beginPath();
+  ctx.moveTo(p2Mid - 40, carY - 40);
+  ctx.lineTo(p2Mid - 24, carY - 59);
+  ctx.lineTo(p2Mid + 26, carY - 59);
+  ctx.lineTo(p2Mid + 44, carY - 40);
+  ctx.closePath();
+  ctx.fill();
+  // Wheels
+  [-50, 50].forEach((wx) => {
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath();
+    ctx.arc(p2Mid + wx, carY - 10, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#cbd5e1";
+    ctx.beginPath();
+    ctx.arc(p2Mid + wx, carY - 10, 6, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  // Car weight badge cleanly above car
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText("Ô tô 1 tấn (P = 10 000 N)", p2Mid, carY - 74);
+  ctx.restore();
+
+  // Pressure Gauge connected to bottom oil conduit
+  const gx = 278, gy = 216, gr = 38;
+  ctx.strokeStyle = "#334155";
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(gx, tubeTop);
+  ctx.lineTo(gx, gy + gr);
+  ctx.stroke();
+  ctx.fillStyle = "#ffffff";
+  ctx.strokeStyle = "#1b365d";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(gx, gy, gr, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Gauge dial needle
+  const pFrac = Math.min(1, (pascal.stroke > 0.05 ? pKPa : 0) / 250);
+  const ang = Math.PI * 0.8 + pFrac * Math.PI * 1.4;
+  ctx.strokeStyle = "#dc2626";
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(gx, gy);
+  ctx.lineTo(gx + Math.cos(ang) * (gr - 9), gy + Math.sin(ang) * (gr - 9));
+  ctx.stroke();
+  ctx.fillStyle = "#1b365d";
+  ctx.beginPath();
+  ctx.arc(gx, gy, 4, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "bold 11px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText("Áp kế dầu", gx, gy - gr - 8);
+  ctx.fillStyle = "#b45309";
+  ctx.font = "bold 11px Segoe UI";
+  ctx.fillText(pascal.stroke > 0.05 ? fmt(pKPa, 0) + " kPa" : "0 kPa", gx, gy + 20);
+
+  // Clean bottom labels
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText(`S₁ = ${S1_CM2} cm²`, f1X, 382);
+  ctx.fillText(`S₂ = ${S2} cm² → F₂ = ${fmtInt(F2)} N`, p2Mid, 382);
+  ctx.fillStyle = "#78350f";
+  ctx.font = "bold 11.5px Segoe UI";
+  ctx.fillText("Dầu thủy lực truyền áp suất p nguyên vẹn", 320, 345);
+}
+
+faceSel.onchange = () => { if (window.LabAudio) LabAudio.playClick(); updateUI(); };
+countSlider.oninput = () => updateUI();
+f1Slider.oninput = () => updateUI();
+s2Slider.oninput = () => updateUI();
+
+renderLabFooterNav("khtn8-02");
+updateUI();
+requestAnimationFrame(step);
+</script>
+</body>
+</html>

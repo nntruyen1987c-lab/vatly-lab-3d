@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Đo tốc độ cổng quang điện &amp; Đồ thị (s–t) — KHTN 7</title>
+<link rel="stylesheet" href="lab-core.css">
+<style>
+.toggle-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+.toggle-pill input {
+  width: 18px;
+  height: 18px;
+  accent-color: #d97706;
+  cursor: pointer;
+}
+</style>
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 7</span>
+    <div class="lab-title-block">
+      <h1>🚗 Đo tốc độ cổng quang điện &amp; Đồ thị quãng đường – thời gian</h1>
+      <p>KHTN 7 · Bài 8–10 (KNTT) — Tự bấm giờ qua 2 cổng quang, tính v = s/t và vẽ đồ thị (s–t)</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span>Đường chạy cổng quang điện &amp; Đồ thị (s–t) trực tiếp</span>
+      <span class="sgk-tag">KHTN 7 · Bài 8–10</span>
+    </h2>
+    <div class="canvas-stage">
+      <canvas id="simCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar">
+      Tốc độ: v = s / t &nbsp;&nbsp;|&nbsp;&nbsp; Đổi đơn vị: 1 m/s = 3,6 km/h &nbsp;&nbsp;|&nbsp;&nbsp; Đồ thị (s–t) càng dốc → chạy càng nhanh; đoạn nằm ngang → xe đứng yên!
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span>Bảng điều khiển thí nghiệm</span><span class="sgk-tag">3 tùy chọn</span></h2>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Khoảng cách 2 cổng quang (d)</span><span class="ctrl-val" id="dVal">30 m</span></div>
+      <input type="range" id="dSlider" min="10" max="50" step="5" value="30">
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Tốc độ xe chạy (v)</span><span class="ctrl-val" id="vVal">6 m/s (21,6 km/h)</span></div>
+      <input type="range" id="vSlider" min="2" max="12" step="1" value="6">
+    </div>
+
+    <div class="ctrl-group">
+      <label class="toggle-pill">
+        <span style="font-size:13px;font-weight:700;color:#1e293b;">⏸ Dừng nghỉ 2 s ở giữa đường</span>
+        <span style="display:flex;align-items:center;gap:6px;">
+          <span class="ctrl-val" id="stopVal">Tắt</span>
+          <input type="checkbox" id="stopCheck">
+        </span>
+      </label>
+    </div>
+
+    <div class="btn-row">
+      <button class="lab-btn primary" id="btnStart" onclick="startRun()">▶ CHO XE CHẠY</button>
+      <button class="lab-btn ghost" onclick="resetAll(true)">↺ Xóa &amp; Đặt lại</button>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-box highlight"><div class="metric-lbl">Đồng hồ cổng quang (t)</div><div class="metric-num" id="mTime">0,00 s</div></div>
+      <div class="metric-box good"><div class="metric-lbl">Quãng đường đã đi (s)</div><div class="metric-num" id="mDist">0,0 m</div></div>
+      <div class="metric-box warn"><div class="metric-lbl">Tốc độ v = s / t (m/s)</div><div class="metric-num" id="mVms">—</div></div>
+      <div class="metric-box"><div class="metric-lbl">Đổi ra đơn vị km/h</div><div class="metric-num" id="mVkmh">—</div></div>
+    </div>
+
+    <div class="insight-box" id="insightBox">
+      <strong>Hướng dẫn:</strong> Chỉnh khoảng cách <b>d</b>, tốc độ <b>v</b> rồi bấm <b>CHO XE CHẠY</b>. Thử chạy nhiều tốc độ khác nhau (hoặc bật <i>Dừng nghỉ 2 s</i>) để so sánh độ dốc các đường đồ thị (s–t)!
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const canvas = document.getElementById("simCanvas");
+const ctx = canvas.getContext("2d");
+
+const dSlider = document.getElementById("dSlider");
+const vSlider = document.getElementById("vSlider");
+const stopCheck = document.getElementById("stopCheck");
+
+let running = false;
+let finished = false;
+let rafId = null;
+let lastTs = 0;
+
+let carS = -4;       // starts 4 m before Gate A (s = 0)
+let simT = 0;        // time since passing Gate A
+let gateATrig = false;
+let gateBTrig = false;
+let gateAFlash = 0;
+let gateBFlash = 0;
+let pauseElapsed = 0;
+let isPausedMid = false;
+let wheelAngle = 0;
+
+let currentTrace = [];   // [{t, s, paused}]
+let savedTraces = [];    // up to 3 previous traces for slope comparison
+
+const TRACE_COLORS = ["#94a3b8", "#f59e0b", "#10b981"];
+
+function fmt(n, dec = 2) {
+  return n.toFixed(dec).replace(".", ",");
+}
+
+function updateLabels() {
+  const d = Number(dSlider.value);
+  const v = Number(vSlider.value);
+  const stopOn = stopCheck.checked;
+  document.getElementById("dVal").textContent = d + " m";
+  document.getElementById("vVal").textContent = v + " m/s (" + fmt(v * 3.6, 1) + " km/h)";
+  document.getElementById("stopVal").textContent = stopOn ? "Bật (2 s)" : "Tắt";
+  if (!running) draw();
+}
+
+function resetRunOnly() {
+  running = false;
+  finished = false;
+  if (rafId) cancelAnimationFrame(rafId);
+  carS = -4;
+  simT = 0;
+  gateATrig = false;
+  gateBTrig = false;
+  gateAFlash = 0;
+  gateBFlash = 0;
+  pauseElapsed = 0;
+  isPausedMid = false;
+  currentTrace = [];
+  document.getElementById("mTime").textContent = "0,00 s";
+  document.getElementById("mDist").textContent = "0,0 m";
+  document.getElementById("mVms").textContent = "—";
+  document.getElementById("mVkmh").textContent = "—";
+  draw();
+}
+
+function resetAll(clearHistory) {
+  if (clearHistory) {
+    savedTraces = [];
+    if (window.LabAudio) LabAudio.playClick();
+    const box = document.getElementById("insightBox");
+    box.className = "insight-box";
+    box.innerHTML = "<strong>Đã đặt lại:</strong> Chọn khoảng cách <b>d</b> và tốc độ <b>v</b>, sau đó nhấn <b>CHO XE CHẠY</b> để đo thời gian qua hai cổng quang điện.";
+  }
+  resetRunOnly();
+}
+
+function startRun() {
+  if (currentTrace.length > 2 && finished) {
+    const prevD = currentTrace[currentTrace.length - 1].s;
+    const prevT = currentTrace[currentTrace.length - 1].t;
+    savedTraces.push({
+      pts: currentTrace.slice(),
+      label: "v=" + fmt(prevD / prevT, 1) + " m/s"
+    });
+    if (savedTraces.length > 2) savedTraces.shift();
+  }
+  resetRunOnly();
+  running = true;
+  lastTs = performance.now();
+  if (window.LabAudio) LabAudio.playSwitch();
+  rafId = requestAnimationFrame(step);
+}
+
+function step(ts) {
+  if (!running) return;
+  const dt = Math.min(0.04, (ts - lastTs) / 1000);
+  lastTs = ts;
+
+  const d = Number(dSlider.value);
+  const v = Number(vSlider.value);
+  const stopOn = stopCheck.checked;
+  const midS = d / 2;
+
+  if (gateAFlash > 0) gateAFlash = Math.max(0, gateAFlash - dt * 2.2);
+  if (gateBFlash > 0) gateBFlash = Math.max(0, gateBFlash - dt * 2.2);
+
+  if (!gateATrig) {
+    carS += v * dt;
+    wheelAngle += v * dt * 1.4;
+    if (carS >= 0) {
+      const overshoot = carS;
+      gateATrig = true;
+      gateAFlash = 1;
+      simT = overshoot / v;
+      currentTrace.push({ t: 0, s: 0, paused: false });
+      currentTrace.push({ t: simT, s: carS, paused: false });
+      if (window.LabAudio) LabAudio.playBeep(880, 0.09, 0.16);
+    }
+  } else if (!gateBTrig) {
+    if (stopOn && pauseElapsed < 2.0 && carS >= midS - 0.001) {
+      isPausedMid = true;
+      const remPause = 2.0 - pauseElapsed;
+      const used = Math.min(dt, remPause);
+      pauseElapsed += used;
+      simT += used;
+      carS = midS;
+      currentTrace.push({ t: simT, s: carS, paused: true });
+      if (pauseElapsed >= 2.0 - 1e-6) {
+        isPausedMid = false;
+        const leftDt = dt - used;
+        if (leftDt > 0) {
+          simT += leftDt;
+          carS += v * leftDt;
+          wheelAngle += v * leftDt * 1.4;
+          currentTrace.push({ t: simT, s: Math.min(d, carS), paused: false });
+        }
+      }
+    } else {
+      isPausedMid = false;
+      const nextS = carS + v * dt;
+      if (stopOn && pauseElapsed < 2.0 && carS < midS && nextS >= midS) {
+        const dtToMid = (midS - carS) / v;
+        simT += dtToMid;
+        carS = midS;
+        wheelAngle += v * dtToMid * 1.4;
+        currentTrace.push({ t: simT, s: midS, paused: false });
+        const rem = dt - dtToMid;
+        pauseElapsed += rem;
+        simT += rem;
+        isPausedMid = true;
+        currentTrace.push({ t: simT, s: midS, paused: true });
+        if (window.LabAudio) LabAudio.playClick();
+      } else {
+        simT += dt;
+        carS = nextS;
+        wheelAngle += v * dt * 1.4;
+        if (carS >= d) {
+          const exactDt = (d - (nextS - v * dt)) / v;
+          simT = simT - dt + exactDt;
+          carS = d;
+          gateBTrig = true;
+          gateBFlash = 1;
+          finished = true;
+          running = false;
+          currentTrace.push({ t: simT, s: d, paused: false });
+          if (window.LabAudio) LabAudio.playSuccess();
+          showCompletionInsight(d, simT, v, stopOn);
+        } else {
+          currentTrace.push({ t: simT, s: carS, paused: false });
+        }
+      }
+    }
+  }
+
+  document.getElementById("mTime").textContent = fmt(simT, 2) + " s";
+  document.getElementById("mDist").textContent = fmt(Math.max(0, Math.min(d, carS)), 1) + " m";
+  if (gateATrig && simT > 0.02) {
+    const vCalc = Math.max(0, Math.min(d, carS)) / simT;
+    document.getElementById("mVms").textContent = fmt(vCalc, 2) + " m/s";
+    document.getElementById("mVkmh").textContent = fmt(vCalc * 3.6, 1) + " km/h";
+  }
+
+  draw();
+  if (running) rafId = requestAnimationFrame(step);
+}
+
+function showCompletionInsight(d, tTotal, vRun, stopOn) {
+  const vAvg = d / tTotal;
+  const box = document.getElementById("insightBox");
+  if (stopOn) {
+    box.className = "insight-box amber";
+    box.innerHTML = `<strong>✔ Đã đo xong (có dừng nghỉ 2 s):</strong> Đoạn màu cam nằm ngang trên đồ thị (s–t) chứng tỏ xe đứng yên từ s = ${fmt(d / 2, 1)} m. Tổng thời gian t = ${fmt(tTotal, 2)} s → tốc độ trung bình v = ${d} / ${fmt(tTotal, 2)} = <b>${fmt(vAvg, 2)} m/s (${fmt(vAvg * 3.6, 1)} km/h)</b>.`;
+  } else {
+    box.className = "insight-box";
+    box.innerHTML = `<strong>✔ Kết quả đo chuẩn xác:</strong> Xe chạy thẳng đều qua ${d} m hết t = ${fmt(tTotal, 2)} s → v = s/t = <b>${fmt(vAvg, 2)} m/s = ${fmt(vAvg * 3.6, 1)} km/h</b>. Đồ thị (s–t) là đường thẳng xiên gốc O — hãy tăng tốc độ v và chạy thêm lần nữa để thấy đường mới <b>dốc hơn</b>!`;
+  }
+}
+
+function getGraphMaxT() {
+  const d = Number(dSlider.value);
+  const v = Number(vSlider.value);
+  const est = d / v + (stopCheck.checked ? 2 : 0);
+  let mx = Math.max(8, est);
+  savedTraces.forEach((tr) => {
+    if (tr.pts.length) mx = Math.max(mx, tr.pts[tr.pts.length - 1].t);
+  });
+  if (currentTrace.length) mx = Math.max(mx, currentTrace[currentTrace.length - 1].t);
+  return Math.ceil(mx / 2) * 2 + 2;
+}
+
+function draw() {
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  // ===== TOP REGION: TRACK & PHOTOGATES (y = 0..170) =====
+  const sky = ctx.createLinearGradient(0, 0, 0, 134);
+  sky.addColorStop(0, "#e0f2fe");
+  sky.addColorStop(1, "#f8fafc");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, 170);
+
+  const d = Number(dSlider.value);
+  const trackLeft = 92;
+  const trackRight = 632;
+  const trackSpan = trackRight - trackLeft; // represents 0..50 m
+  const roadY = 128;
+
+  const sToX = (s) => trackLeft + (s / 50) * trackSpan;
+
+  // Road surface
+  ctx.fillStyle = "#475569";
+  ctx.fillRect(24, roadY, W - 48, 22);
+  ctx.strokeStyle = "#f8fafc";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([12, 10]);
+  ctx.beginPath();
+  ctx.moveTo(30, roadY + 11);
+  ctx.lineTo(W - 30, roadY + 11);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Ruler ticks under road (0..50 m)
+  ctx.fillStyle = "#334155";
+  ctx.strokeStyle = "#64748b";
+  ctx.lineWidth = 1.2;
+  ctx.font = "11px Segoe UI";
+  ctx.textAlign = "center";
+  for (let m = 0; m <= 50; m += 10) {
+    const rx = sToX(m);
+    ctx.beginPath();
+    ctx.moveTo(rx, roadY + 22);
+    ctx.lineTo(rx, roadY + 28);
+    ctx.stroke();
+    ctx.fillText(m + " m", rx, roadY + 40);
+  }
+
+  // Highlight active distance d between Gate A and Gate B
+  const xA = sToX(0);
+  const xB = sToX(d);
+  ctx.fillStyle = "rgba(30, 64, 175, 0.10)";
+  ctx.fillRect(xA, 62, xB - xA, roadY - 62);
+
+  // Distance bracket above active span
+  ctx.strokeStyle = "#1e40af";
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(xA, 50);
+  ctx.lineTo(xB, 50);
+  ctx.moveTo(xA, 45);
+  ctx.lineTo(xA, 55);
+  ctx.moveTo(xB, 45);
+  ctx.lineTo(xB, 55);
+  ctx.stroke();
+  ctx.fillStyle = "#1e40af";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText("d = " + d + " m", (xA + xB) / 2, 43);
+
+  // Midpoint marker if stopCheck enabled
+  if (stopCheck.checked) {
+    const xMid = sToX(d / 2);
+    ctx.save();
+    ctx.strokeStyle = "#d97706";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(xMid, 62);
+    ctx.lineTo(xMid, roadY);
+    ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = "#b45309";
+    ctx.font = "bold 10.5px Segoe UI";
+    ctx.fillText("Điểm nghỉ 2 s", xMid, 75);
+  }
+
+  // Photogates A & B
+  drawPhotogate(xA, roadY, "Cổng A", gateATrig, gateAFlash);
+  drawPhotogate(xB, roadY, "Cổng B", gateBTrig, gateBFlash);
+
+  // Toy car
+  const carX = sToX(carS);
+  drawToyCar(carX, roadY, wheelAngle, isPausedMid);
+
+  // Digital stopwatch badge (top-left clear area)
+  ctx.fillStyle = "#0f172a";
+  ctx.beginPath();
+  ctx.roundRect(14, 10, 152, 28, 7);
+  ctx.fill();
+  ctx.fillStyle = "#38bdf8";
+  ctx.font = "bold 12.5px Consolas, Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillText("⏱ t = " + fmt(simT, 2) + " s", 24, 29);
+
+  // Status badge (top-right clear area)
+  const stText = isPausedMid
+    ? "⏸ Đang dừng nghỉ (" + fmt(pauseElapsed, 1) + "/2,0 s)"
+    : finished
+    ? "✔ Đã qua Cổng B!"
+    : running
+    ? "🚗 Xe đang chạy..."
+    : "Sẵn sàng bấm giờ";
+  ctx.fillStyle = isPausedMid ? "#fef3c7" : finished ? "#dcfce7" : "#eff6ff";
+  ctx.strokeStyle = isPausedMid ? "#f59e0b" : finished ? "#16a34a" : "#93c5fd";
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.roundRect(W - 214, 10, 200, 28, 7);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = isPausedMid ? "#92400e" : finished ? "#166534" : "#1e3a8a";
+  ctx.font = "bold 11.5px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText(stText, W - 114, 28);
+
+  // Divider between track and graph
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, 174);
+  ctx.lineTo(W, 174);
+  ctx.stroke();
+
+  // ===== BOTTOM REGION: LIVE (s-t) GRAPH (y = 176..410) =====
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 175, W, H - 175);
+
+  const gL = 74, gR = 646, gT = 204, gB = 376;
+  const gW = gR - gL, gH = gB - gT;
+  const maxS = 50;
+  const maxT = getGraphMaxT();
+
+  // Graph title
+  ctx.fillStyle = "#1b365d";
+  ctx.font = "bold 13px Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillText("Đồ thị quãng đường – thời gian (s – t)", gL, 194);
+
+  // Legend (right aligned, single clean row)
+  ctx.font = "11px Segoe UI";
+  ctx.textAlign = "right";
+  ctx.fillStyle = "#1e40af";
+  ctx.fillText("━ Lần chạy hiện tại", gR, 194);
+  if (stopCheck.checked) {
+    ctx.fillStyle = "#d97706";
+    ctx.fillText("━ Đoạn dừng nghỉ", gR - 122, 194);
+  }
+  if (savedTraces.length > 0) {
+    ctx.fillStyle = "#64748b";
+    ctx.fillText("┄ Lần trước (so sánh độ dốc)", gR - (stopCheck.checked ? 236 : 122), 194);
+  }
+
+  // Grid lines
+  ctx.strokeStyle = "#e2e8f0";
+  ctx.lineWidth = 1;
+  ctx.font = "11px Segoe UI";
+  ctx.fillStyle = "#475569";
+
+  // Horizontal grid (s = 0..50 m)
+  ctx.textAlign = "right";
+  for (let s = 0; s <= maxS; s += 10) {
+    const py = gB - (s / maxS) * gH;
+    ctx.beginPath();
+    ctx.moveTo(gL, py);
+    ctx.lineTo(gR, py);
+    ctx.stroke();
+    ctx.fillText(s + "", gL - 8, py + 4);
+  }
+
+  // Vertical grid (t = 0..maxT)
+  const tStep = maxT <= 12 ? 2 : maxT <= 24 ? 4 : 5;
+  ctx.textAlign = "center";
+  for (let t = 0; t <= maxT; t += tStep) {
+    const px = gL + (t / maxT) * gW;
+    ctx.beginPath();
+    ctx.moveTo(px, gT);
+    ctx.lineTo(px, gB);
+    ctx.stroke();
+    ctx.fillText(t + "", px, gB + 15);
+  }
+
+  // Axes
+  ctx.strokeStyle = "#1e293b";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(gL, gT - 6);
+  ctx.lineTo(gL, gB);
+  ctx.lineTo(gR + 8, gB);
+  ctx.stroke();
+
+  // Axis labels
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText("s (m)", 34, gT + gH / 2);
+  ctx.fillText("Thời gian t (s)", (gL + gR) / 2, H - 6);
+
+  // Saved previous traces (dashed for comparison)
+  savedTraces.forEach((tr, idx) => {
+    ctx.save();
+    ctx.strokeStyle = TRACE_COLORS[idx % TRACE_COLORS.length];
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    tr.pts.forEach((p, i) => {
+      const px = gL + (p.t / maxT) * gW;
+      const py = gB - (p.s / maxS) * gH;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+    ctx.restore();
+    const last = tr.pts[tr.pts.length - 1];
+    if (last) {
+      const lx = Math.min(gR - 42, gL + (last.t / maxT) * gW + 6);
+      const ly = Math.max(gT + 14, gB - (last.s / maxS) * gH - 5);
+      ctx.fillStyle = "#64748b";
+      ctx.font = "bold 10.5px Segoe UI";
+      ctx.textAlign = "left";
+      ctx.fillText(tr.label, lx, ly);
+    }
+  });
+
+  // Current live trace (blue moving, orange flat pause segment)
+  if (currentTrace.length > 1) {
+    for (let i = 1; i < currentTrace.length; i++) {
+      const p0 = currentTrace[i - 1];
+      const p1 = currentTrace[i];
+      ctx.strokeStyle = p1.paused ? "#d97706" : "#1e40af";
+      ctx.lineWidth = p1.paused ? 3.5 : 3;
+      ctx.beginPath();
+      ctx.moveTo(gL + (p0.t / maxT) * gW, gB - (p0.s / maxS) * gH);
+      ctx.lineTo(gL + (p1.t / maxT) * gW, gB - (p1.s / maxS) * gH);
+      ctx.stroke();
+    }
+    const last = currentTrace[currentTrace.length - 1];
+    const dotX = gL + (last.t / maxT) * gW;
+    const dotY = gB - (last.s / maxS) * gH;
+    ctx.fillStyle = isPausedMid ? "#d97706" : "#dc2626";
+    ctx.beginPath();
+    ctx.arc(dotX, dotY, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+}
+
+function drawPhotogate(x, roadY, label, triggered, flash) {
+  // Pillar behind road
+  ctx.fillStyle = "#1e293b";
+  ctx.fillRect(x - 4, 62, 8, roadY - 62);
+  // Sensor head
+  ctx.fillStyle = triggered ? "#15803d" : "#dc2626";
+  ctx.beginPath();
+  ctx.roundRect(x - 10, 56, 20, 12, 4);
+  ctx.fill();
+  // Infrared laser beam
+  ctx.strokeStyle = flash > 0 ? "#22c55e" : triggered ? "rgba(34,197,94,0.35)" : "rgba(239,68,68,0.65)";
+  ctx.lineWidth = flash > 0 ? 3.5 : 1.6;
+  ctx.beginPath();
+  ctx.moveTo(x, 68);
+  ctx.lineTo(x, roadY);
+  ctx.stroke();
+  // Gate label cleanly below pillar top? Better: pill at y = 166 would collide with ruler; put neatly at y = 104? No, car passes there! Put above head at y = 52 only if not colliding with d bracket; put label neatly at y = 85? Wait: d bracket is at y = 50, gate top is at y = 56. Let's place label neatly at y = 92 on left/right? Even cleaner: draw small badge at y = 56? Let's place "Cổng A" to left of gate A and "Cổng B" to right of gate B at y = 66! Zero collision!
+  ctx.font = "bold 11px Segoe UI";
+  ctx.fillStyle = triggered ? "#15803d" : "#991b1b";
+  if (label === "Cổng A") {
+    ctx.textAlign = "right";
+    ctx.fillText(label, x - 13, 66);
+  } else {
+    ctx.textAlign = "left";
+    ctx.fillText(label, x + 13, 66);
+  }
+}
+
+function drawToyCar(cx, roadY, wAng, paused) {
+  ctx.save();
+  ctx.translate(cx, roadY);
+  // Car body
+  ctx.fillStyle = paused ? "#f59e0b" : "#2563eb";
+  ctx.strokeStyle = "#0f172a";
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.roundRect(-24, -22, 48, 15, 5);
+  ctx.fill();
+  ctx.stroke();
+  // Cabin
+  ctx.fillStyle = "#93c5fd";
+  ctx.beginPath();
+  ctx.moveTo(-13, -22);
+  ctx.lineTo(-7, -33);
+  ctx.lineTo(10, -33);
+  ctx.lineTo(16, -22);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  // Headlight
+  ctx.fillStyle = "#fde047";
+  ctx.fillRect(21, -19, 4, 6);
+  // Wheels
+  [-14, 14].forEach((wx) => {
+    ctx.save();
+    ctx.translate(wx, -6);
+    ctx.rotate(wAng);
+    ctx.fillStyle = "#1e293b";
+    ctx.beginPath();
+    ctx.arc(0, 0, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-4, 0);
+    ctx.lineTo(4, 0);
+    ctx.stroke();
+    ctx.restore();
+  });
+  ctx.restore();
+}
+
+dSlider.oninput = () => { updateLabels(); resetRunOnly(); };
+vSlider.oninput = () => { updateLabels(); if (!running) draw(); };
+stopCheck.onchange = () => { if (window.LabAudio) LabAudio.playClick(); updateLabels(); resetRunOnly(); };
+
+renderLabFooterNav("khtn7-01");
+updateLabels();
+resetRunOnly();
+</script>
+</body>
+</html>

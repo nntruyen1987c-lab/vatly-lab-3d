@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phân tích lực Mặt phẳng nghiêng &amp; Điều kiện trượt — Vật lí 10</title>
+<link rel="stylesheet" href="lab-core.css">
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 10</span>
+    <div class="lab-title-block">
+      <h1>📐 Phân tích lực Mặt phẳng nghiêng (P, N, F_ms) &amp; Điều kiện trượt</h1>
+      <p>Vật lí 10 · Bài 17–21 (KNTT) — Phân tích trọng lực P thành P_x, P_y tỉ lệ thực &amp; kiểm chứng tanα ≤ μ</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span>Mặt phẳng nghiêng &amp; 5 Vectơ lực tỉ lệ thực</span>
+      <span class="sgk-tag">m = 2,0 kg · P = 19,6 N</span>
+    </h2>
+    <div class="canvas-stage">
+      <canvas id="inclineCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar">
+      P_x = P·sinα &nbsp;|&nbsp; N = P_y = P·cosα &nbsp;|&nbsp; Đứng yên: tanα ≤ μ &nbsp;|&nbsp; Trượt: tanα &gt; μ ⇒ a = g·(sinα − μ·cosα)
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span>Bảng điều khiển &amp; Phân tích điều kiện trượt</span><span class="sgk-tag">g = 9,8 m/s²</span></h2>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Góc nghiêng mặt phẳng α</span><span class="ctrl-val" id="angVal">30°</span></div>
+      <input type="range" id="angSlider" min="5" max="55" step="1" value="30">
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Hệ số ma sát μ</span><span class="ctrl-val" id="muVal">0,40</span></div>
+      <input type="range" id="muSlider" min="0" max="0.80" step="0.02" value="0.40">
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Tốc độ phát (quay chậm)</span><span class="ctrl-val" id="spdVal">1,00×</span></div>
+      <input type="range" id="spdSlider" min="0.25" max="1" step="0.25" value="1">
+    </div>
+
+    <div class="btn-row">
+      <button class="lab-btn primary" id="btnRelease" onclick="releaseBlock()">▶ Thả vật</button>
+      <button class="lab-btn accent" id="btnPause" onclick="togglePause()">⏸ Tạm dừng</button>
+      <button class="lab-btn ghost" onclick="resetSim()">↺ Đặt lại</button>
+    </div>
+
+    <div class="metrics-grid cols3">
+      <div class="metric-box highlight"><div class="metric-lbl">tanα (so với μ)</div><div class="metric-num" id="mTan">0,577</div></div>
+      <div class="metric-box warn"><div class="metric-lbl">Góc giới hạn α_gh</div><div class="metric-num" id="mCrit">21,8°</div></div>
+      <div class="metric-box good"><div class="metric-lbl">Gia tốc trượt a</div><div class="metric-num" id="mA">1,50 m/s²</div></div>
+      <div class="metric-box"><div class="metric-lbl">P_x = P·sinα</div><div class="metric-num" id="mPx">9,80 N</div></div>
+      <div class="metric-box"><div class="metric-lbl">N = P_y = P·cosα</div><div class="metric-num" id="mN">16,97 N</div></div>
+      <div class="metric-box"><div class="metric-lbl" id="lblFms">F_ms (trượt)</div><div class="metric-num" id="mFms">6,79 N</div></div>
+    </div>
+
+    <div class="canvas-stage" style="margin-top:10px;">
+      <canvas id="chartCanvas" width="420" height="148"></canvas>
+    </div>
+
+    <div class="insight-box" id="insightBox">
+      <strong>Kiểm chứng điều kiện trượt:</strong> Kéo góc α hoặc μ để so sánh <b>tanα</b> với <b>μ</b>, rồi bấm <b>Thả vật</b>!
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const MASS = 2.0;
+const g = 9.8;
+const P_VAL = MASS * g; // 19.6 N
+const SLIDE_MAX_M = 4.0; // real track sliding distance in meters
+
+const canvas = document.getElementById("inclineCanvas");
+const ctx = canvas.getContext("2d");
+const chartCanvas = document.getElementById("chartCanvas");
+const cCtx = chartCanvas.getContext("2d");
+
+const angSlider = document.getElementById("angSlider");
+const muSlider = document.getElementById("muSlider");
+const spdSlider = document.getElementById("spdSlider");
+const btnPause = document.getElementById("btnPause");
+
+let running = false;
+let paused = false;
+let simT = 0;
+let sMeters = 0;
+let vMeters = 0;
+let shakeTime = 0;
+let rafId = null;
+let lastTs = 0;
+
+function fmt(n, d = 2) {
+  return (Math.abs(n) < 1e-9 ? 0 : n).toFixed(d).replace(".", ",");
+}
+
+function getPhysics() {
+  const angDeg = Number(angSlider.value);
+  const mu = Number(muSlider.value);
+  const rad = (angDeg * Math.PI) / 180;
+  const sinA = Math.sin(rad);
+  const cosA = Math.cos(rad);
+  const tanA = Math.tan(rad);
+  const Px = P_VAL * sinA;
+  const Py = P_VAL * cosA;
+  const N = Py;
+  const fmsMax = mu * N;
+  const slides = tanA > mu + 1e-9;
+  const fms = slides ? fmsMax : Px;
+  const a = slides ? g * (sinA - mu * cosA) : 0;
+  const alphaCritDeg = (Math.atan(mu) * 180) / Math.PI;
+  return { angDeg, rad, mu, sinA, cosA, tanA, Px, Py, N, fmsMax, fms, slides, a, alphaCritDeg };
+}
+
+function drawArrow(c, x1, y1, x2, y2, color, lw = 3) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  if (len < 3) return;
+  const ang = Math.atan2(dy, dx);
+  const head = Math.min(11, Math.max(6.5, len * 0.30));
+  c.save();
+  c.strokeStyle = color;
+  c.fillStyle = color;
+  c.lineWidth = lw;
+  c.lineCap = "round";
+  c.beginPath();
+  c.moveTo(x1, y1);
+  c.lineTo(x2 - Math.cos(ang) * head * 0.6, y2 - Math.sin(ang) * head * 0.6);
+  c.stroke();
+  c.beginPath();
+  c.moveTo(x2, y2);
+  c.lineTo(x2 - head * Math.cos(ang - 0.42), y2 - head * Math.sin(ang - 0.42));
+  c.lineTo(x2 - head * Math.cos(ang + 0.42), y2 - head * Math.sin(ang + 0.42));
+  c.closePath();
+  c.fill();
+  c.restore();
+}
+
+function drawVecLabel(text, x, y, color) {
+  ctx.save();
+  ctx.font = "bold 11.5px Segoe UI";
+  const w = ctx.measureText(text).width + 10;
+  const h = 18;
+  const rx = Math.max(6, Math.min(canvas.width - w - 6, x - w / 2));
+  const ry = Math.max(6, Math.min(canvas.height - h - 6, y - h / 2));
+  ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.roundRect(rx, ry, w, h, 4);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, rx + w / 2, ry + h / 2 + 0.5);
+  ctx.restore();
+}
+
+function updateReadouts() {
+  const p = getPhysics();
+  document.getElementById("angVal").textContent = p.angDeg + "°";
+  document.getElementById("muVal").textContent = fmt(p.mu, 2);
+  document.getElementById("spdVal").textContent = fmt(Number(spdSlider.value), 2) + "×";
+
+  document.getElementById("mTan").textContent = fmt(p.tanA, 3);
+  document.getElementById("mCrit").textContent = fmt(p.alphaCritDeg, 1) + "°";
+  document.getElementById("mA").textContent = fmt(p.a, 2) + " m/s²";
+  document.getElementById("mPx").textContent = fmt(p.Px, 2) + " N";
+  document.getElementById("mN").textContent = fmt(p.N, 2) + " N";
+  document.getElementById("mFms").textContent = fmt(p.fms, 2) + " N";
+  document.getElementById("lblFms").textContent = p.slides ? "F_ms (trượt = μN)" : "F_ms (nghỉ = P_x)";
+
+  const box = document.getElementById("insightBox");
+  if (!p.slides) {
+    box.className = "insight-box";
+    box.innerHTML = `<strong>✔ Vật đứng yên cân bằng (tanα = ${fmt(p.tanA, 3)} ≤ μ = ${fmt(p.mu, 2)}):</strong> Thành phần kéo xuống P_x = ${fmt(p.Px, 2)} N chưa vượt lực ma sát nghỉ cực đại μN = ${fmt(p.fmsMax, 2)} N nên ma sát nghỉ cân bằng F_ms = P_x, gia tốc a = 0!`;
+  } else {
+    box.className = "insight-box amber";
+    box.innerHTML = `<strong>⚡ Vật trượt nhanh dần đều (tanα = ${fmt(p.tanA, 3)} &gt; μ = ${fmt(p.mu, 2)}):</strong> Vì P_x (${fmt(p.Px, 2)} N) &gt; F_ms (${fmt(p.fms, 2)} N), vật trượt xuống dốc với gia tốc <b>a = g(sinα − μcosα) = ${fmt(p.a, 2)} m/s²</b>!`;
+  }
+}
+
+function drawIncline() {
+  const W = canvas.width, H = canvas.height;
+  const p = getPhysics();
+
+  ctx.clearRect(0, 0, W, H);
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#eff6ff");
+  bg.addColorStop(1, "#f8fafc");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Adaptive base elevation so P and N vectors never clip at any alpha (5..55 deg)
+  const yBase = 278 + ((p.angDeg - 5) / 50) * 86;
+  const bx = 590, by = yBase;
+  const rampLen = 350;
+  const ax = bx - rampLen * p.cosA;
+  const ay = by - rampLen * p.sinA;
+
+  // Floor line
+  ctx.fillStyle = "#64748b";
+  ctx.fillRect(0, by, W, H - by);
+  ctx.strokeStyle = "#334155";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, by);
+  ctx.lineTo(W, by);
+  ctx.stroke();
+
+  // Ramp wedge triangle
+  ctx.fillStyle = "#cbd5e1";
+  ctx.strokeStyle = "#334155";
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(ax, ay);
+  ctx.lineTo(bx, by);
+  ctx.lineTo(ax, by);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Friction surface strip on top of ramp (visual roughness cue by mu)
+  ctx.save();
+  ctx.strokeStyle = p.mu < 0.05 ? "#38bdf8" : p.mu < 0.35 ? "#64748b" : "#92400e";
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(ax, ay);
+  ctx.lineTo(bx, by);
+  ctx.stroke();
+  ctx.restore();
+
+  // Stop bumper near bottom of ramp (at s = 290 px from A)
+  const ux = p.cosA, uy = p.sinA; // unit vector DOWN-RIGHT along slope
+  const nx = p.sinA, ny = -p.cosA; // unit vector OUTWARD perpendicular to slope
+
+  const bumpDist = 294;
+  const bpx = ax + bumpDist * ux, bpy = ay + bumpDist * uy;
+  ctx.strokeStyle = "#1b365d";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(bpx, bpy);
+  ctx.lineTo(bpx + nx * 18, bpy + ny * 18);
+  ctx.stroke();
+
+  // Angle arc alpha at vertex B
+  ctx.strokeStyle = "#d97706";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(bx, by, 48, Math.PI, Math.PI + p.rad, false);
+  ctx.stroke();
+  ctx.fillStyle = "#b45309";
+  ctx.font = "bold 12.5px Segoe UI";
+  ctx.textAlign = "right";
+  ctx.fillText("α = " + p.angDeg + "°", bx - 54, by - 8);
+
+  // Block position along slope (sMeters in 0..4 m maps to 82..266 px)
+  const sStartPx = 82;
+  const sSlidePx = 184;
+  const shakeOff = shakeTime > 0 ? Math.sin(shakeTime * 48) * 2.5 : 0;
+  const sPx = sStartPx + (sMeters / SLIDE_MAX_M) * sSlidePx + shakeOff;
+  const boxW = 48, boxH = 34;
+
+  // Contact midpoint & block center C
+  const contactX = ax + sPx * ux;
+  const contactY = ay + sPx * uy;
+  const cx = contactX + nx * (boxH / 2);
+  const cy = contactY + ny * (boxH / 2);
+
+  // Draw block rotated to match slope
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(p.rad);
+  ctx.fillStyle = "#f59e0b";
+  ctx.strokeStyle = "#78350f";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(-boxW / 2, -boxH / 2, boxW, boxH, 4);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 11.5px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("2 kg", 0, 1);
+  ctx.restore();
+
+  // ================= 5 PROPORTIONAL FORCE VECTORS =================
+  // Scale: 4.35 px per N => |P| = 19.6 * 4.35 = 85.3 px
+  const kScale = 4.35;
+
+  // Endpoints from center C:
+  const pEnd = [cx, cy + P_VAL * kScale];
+  const pxEnd = [cx + p.Px * kScale * ux, cy + p.Px * kScale * uy];
+  const pyEnd = [cx - p.Py * kScale * nx, cy - p.Py * kScale * ny];
+  const nEnd = [cx + p.N * kScale * nx, cy + p.N * kScale * ny];
+  const fmsEnd = [cx - p.fms * kScale * ux, cy - p.fms * kScale * uy];
+
+  // Dashed decomposition rectangle lines (P_x and P_y projecting to P)
+  ctx.save();
+  ctx.strokeStyle = "#94a3b8";
+  ctx.lineWidth = 1.4;
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(pxEnd[0], pxEnd[1]);
+  ctx.lineTo(pEnd[0], pEnd[1]);
+  ctx.lineTo(pyEnd[0], pyEnd[1]);
+  ctx.stroke();
+  ctx.restore();
+
+  // 1. P_y (purple, perpendicular into slope)
+  drawArrow(ctx, cx, cy, pyEnd[0], pyEnd[1], "#7c3aed", 2.8);
+  // 2. P_x (orange, down along slope)
+  drawArrow(ctx, cx, cy, pxEnd[0], pxEnd[1], "#ea580c", 3.0);
+  // 3. P (dark red, straight down)
+  drawArrow(ctx, cx, cy, pEnd[0], pEnd[1], "#b91c1c", 3.5);
+  // 4. N (blue, perpendicular out of slope)
+  drawArrow(ctx, cx, cy, nEnd[0], nEnd[1], "#1e40af", 3.3);
+  // 5. F_ms (teal, up along slope)
+  if (p.fms > 0.08) {
+    drawArrow(ctx, cx, cy, fmsEnd[0], fmsEnd[1], "#0f766e", 3.2);
+  }
+
+  // Center mass dot
+  ctx.fillStyle = "#0f172a";
+  ctx.beginPath();
+  ctx.arc(cx, cy, 3.8, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Smart non-overlapping vector labels pushed radially outward
+  drawVecLabel("N⃗", nEnd[0] + nx * 16, nEnd[1] + ny * 14, "#1e40af");
+  drawVecLabel("P⃗", pEnd[0] + 18, pEnd[1] + 10, "#b91c1c");
+  drawVecLabel("P⃗_y", pyEnd[0] - nx * 16 - 16, pyEnd[1] - ny * 12 + 4, "#7c3aed");
+  if (p.Px > 1.2) {
+    drawVecLabel("P⃗_x", pxEnd[0] + ux * 18 + 4, pxEnd[1] + uy * 14 - 4, "#ea580c");
+  }
+  if (p.fms > 0.4) {
+    drawVecLabel("F⃗_ms", fmsEnd[0] - ux * 22, fmsEnd[1] - uy * 16 - 6, "#0f766e");
+  }
+
+  // Top-left crisp Force Legend box (exact live values of all 5 vectors!)
+  const lx = 10, ly = 10, lw = 216, lh = 122;
+  ctx.fillStyle = "rgba(255, 255, 255, 0.93)";
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.roundRect(lx, ly, lw, lh, 8);
+  ctx.fill();
+  ctx.stroke();
+
+  const legendItems = [
+    ["#b91c1c", `P = m·g = ${fmt(P_VAL, 1)} N`],
+    ["#ea580c", `P_x = P·sinα = ${fmt(p.Px, 2)} N`],
+    ["#7c3aed", `P_y = P·cosα = ${fmt(p.Py, 2)} N`],
+    ["#1e40af", `N = P_y = ${fmt(p.N, 2)} N`],
+    ["#0f766e", `F_ms = ${fmt(p.fms, 2)} N (${p.slides ? "trượt" : "nghỉ"})`]
+  ];
+  ctx.fillStyle = "#1b365d";
+  ctx.font = "bold 11.5px Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillText("5 Vectơ lực (tỉ lệ 4,35 px = 1 N)", lx + 10, ly + 17);
+  legendItems.forEach(([col, txt], i) => {
+    const ry = ly + 36 + i * 18;
+    ctx.fillStyle = col;
+    ctx.fillRect(lx + 10, ry - 6, 12, 4);
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "bold 11px Segoe UI";
+    ctx.fillText(txt, lx + 28, ry);
+  });
+
+  // Top-right status banner
+  const statusCol = p.slides ? "#b45309" : "#15803d";
+  const statusBg = p.slides ? "#fffbeb" : "#f0fdf4";
+  const statusTxt = p.slides
+    ? `TRƯỢT XUỐNG (tanα > μ) · a = ${fmt(p.a, 2)} m/s²`
+    : `ĐỨNG YÊN CÂN BẰNG (tanα ≤ μ) · a = 0`;
+  ctx.font = "bold 11.5px Segoe UI";
+  const bw = ctx.measureText(statusTxt).width + 20;
+  ctx.fillStyle = statusBg;
+  ctx.strokeStyle = statusCol;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(W - bw - 10, 10, bw, 28, 7);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = statusCol;
+  ctx.textAlign = "center";
+  ctx.fillText(statusTxt, W - bw / 2 - 10, 28);
+
+  // Live motion telemetry pill bottom-left (on floor strip)
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 11.5px Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillText(`Quãng trượt s = ${fmt(sMeters, 2)} / ${fmt(SLIDE_MAX_M, 1)} m   |   v = ${fmt(vMeters, 2)} m/s   |   t = ${fmt(simT, 2)} s`, 14, by + 22);
+}
+
+function drawChart() {
+  const W = chartCanvas.width, H = chartCanvas.height;
+  const p = getPhysics();
+  cCtx.clearRect(0, 0, W, H);
+  cCtx.fillStyle = "#ffffff";
+  cCtx.fillRect(0, 0, W, H);
+
+  const padL = 44, padR = 16, padT = 22, padB = 26;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  const minDeg = 5, maxDeg = 55, maxA = 8.5;
+  const mapX = (deg) => padL + ((deg - minDeg) / (maxDeg - minDeg)) * pw;
+  const mapY = (a) => padT + ph - (Math.max(0, a) / maxA) * ph;
+
+  // Axes
+  cCtx.strokeStyle = "#334155";
+  cCtx.lineWidth = 1.4;
+  cCtx.beginPath();
+  cCtx.moveTo(padL, padT);
+  cCtx.lineTo(padL, padT + ph);
+  cCtx.lineTo(padL + pw, padT + ph);
+  cCtx.stroke();
+
+  cCtx.fillStyle = "#1b365d";
+  cCtx.font = "bold 11px Segoe UI";
+  cCtx.textAlign = "left";
+  cCtx.fillText("Đồ thị gia tốc trượt a theo góc α (với μ = " + fmt(p.mu, 2) + ")", padL + 4, 14);
+  cCtx.fillStyle = "#475569";
+  cCtx.font = "10px Segoe UI";
+  cCtx.textAlign = "right";
+  cCtx.fillText("α (°)", W - 8, H - 6);
+  cCtx.fillText("8 m/s²", padL - 5, padT + 8);
+  cCtx.fillText("0", padL - 5, padT + ph + 3);
+
+  // X ticks
+  cCtx.textAlign = "center";
+  [5, 15, 25, 35, 45, 55].forEach((dg) => {
+    const px = mapX(dg);
+    cCtx.fillStyle = "#475569";
+    cCtx.fillText(dg + "°", px, padT + ph + 14);
+  });
+
+  // Critical angle vertical dashed line
+  if (p.alphaCritDeg >= minDeg && p.alphaCritDeg <= maxDeg) {
+    const cx = mapX(p.alphaCritDeg);
+    cCtx.save();
+    cCtx.strokeStyle = "#dc2626";
+    cCtx.lineWidth = 1.4;
+    cCtx.setLineDash([4, 3]);
+    cCtx.beginPath();
+    cCtx.moveTo(cx, padT);
+    cCtx.lineTo(cx, padT + ph);
+    cCtx.stroke();
+    cCtx.restore();
+    cCtx.fillStyle = "#dc2626";
+    cCtx.font = "bold 10px Segoe UI";
+    cCtx.textAlign = cx > W - 75 ? "right" : "left";
+    cCtx.fillText(`α_gh=${fmt(p.alphaCritDeg, 1)}°`, cx + (cx > W - 75 ? -4 : 4), padT + 14);
+  }
+
+  // Curve a(alpha)
+  cCtx.strokeStyle = "#1e40af";
+  cCtx.lineWidth = 2.4;
+  cCtx.beginPath();
+  for (let dg = minDeg; dg <= maxDeg; dg += 0.5) {
+    const rad = (dg * Math.PI) / 180;
+    const av = Math.max(0, g * (Math.sin(rad) - p.mu * Math.cos(rad)));
+    const px = mapX(dg), py = mapY(av);
+    if (dg === minDeg) cCtx.moveTo(px, py); else cCtx.lineTo(px, py);
+  }
+  cCtx.stroke();
+
+  // Live current point
+  const curX = mapX(p.angDeg), curY = mapY(p.a);
+  cCtx.fillStyle = p.slides ? "#d97706" : "#15803d";
+  cCtx.strokeStyle = "#fff";
+  cCtx.lineWidth = 2;
+  cCtx.beginPath();
+  cCtx.arc(curX, curY, 5.5, 0, Math.PI * 2);
+  cCtx.fill();
+  cCtx.stroke();
+}
+
+function step(ts) {
+  if (!running || paused) return;
+  const dtReal = Math.min(0.04, (ts - lastTs) / 1000);
+  lastTs = ts;
+  const p = getPhysics();
+
+  if (shakeTime > 0) {
+    shakeTime = Math.max(0, shakeTime - dtReal);
+    drawIncline();
+    if (shakeTime > 0) {
+      rafId = requestAnimationFrame(step);
+    } else {
+      running = false;
+    }
+    return;
+  }
+
+  const dt = dtReal * Number(spdSlider.value);
+  simT += dt;
+  vMeters += p.a * dt;
+  sMeters += vMeters * dt;
+
+  if (sMeters >= SLIDE_MAX_M) {
+    sMeters = SLIDE_MAX_M;
+    running = false;
+    if (window.LabAudio) LabAudio.playImpact(0.75);
+    drawIncline();
+    return;
+  }
+  drawIncline();
+  rafId = requestAnimationFrame(step);
+}
+
+function releaseBlock() {
+  if (rafId) cancelAnimationFrame(rafId);
+  paused = false;
+  btnPause.textContent = "⏸ Tạm dừng";
+  simT = 0;
+  sMeters = 0;
+  vMeters = 0;
+  const p = getPhysics();
+
+  if (!p.slides) {
+    // Visual micro-shake confirming friction holds block still!
+    shakeTime = 0.28;
+    running = true;
+    lastTs = performance.now();
+    if (window.LabAudio) LabAudio.playClick();
+    rafId = requestAnimationFrame(step);
+    return;
+  }
+
+  shakeTime = 0;
+  running = true;
+  lastTs = performance.now();
+  if (window.LabAudio) LabAudio.playSwitch();
+  rafId = requestAnimationFrame(step);
+}
+
+function togglePause() {
+  if (!running || shakeTime > 0) return;
+  paused = !paused;
+  btnPause.textContent = paused ? "▶ Tiếp tục" : "⏸ Tạm dừng";
+  if (window.LabAudio) LabAudio.playClick();
+  if (!paused) {
+    lastTs = performance.now();
+    rafId = requestAnimationFrame(step);
+  }
+}
+
+function resetSim() {
+  running = false;
+  paused = false;
+  shakeTime = 0;
+  if (rafId) cancelAnimationFrame(rafId);
+  simT = 0;
+  sMeters = 0;
+  vMeters = 0;
+  btnPause.textContent = "⏸ Tạm dừng";
+  updateReadouts();
+  drawIncline();
+  drawChart();
+}
+
+angSlider.oninput = resetSim;
+muSlider.oninput = resetSim;
+spdSlider.oninput = updateReadouts;
+
+renderLabFooterNav("vl10-05");
+resetSim();
+</script>
+</body>
+</html>

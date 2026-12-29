@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Định luật Coulomb, Đường sức Điện trường &amp; Tụ điện — Vật lí 11</title>
+<link rel="stylesheet" href="lab-core.css">
+<style>.hidden { display: none !important; }</style>
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 11</span>
+    <div class="lab-title-block">
+      <h1>⚡ Định luật Coulomb, Đường sức Điện trường &amp; Điện tích trong E đều</h1>
+      <p>Vật lí 11 · Bài 16–21 (KNTT) — Tương tác hai điện tích, lưới vectơ E và quỹ đạo parabol của electron trong tụ điện</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span id="stageTitle">Lực Coulomb &amp; Bản đồ Đường sức Điện trường (q₁, q₂)</span>
+      <span class="sgk-tag" id="stageTag">k = 9·10⁹ N·m²/C²</span>
+    </h2>
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tabCoulomb" onclick="setMode('coulomb')">1. Lực Coulomb &amp; Đường sức E</button>
+      <button class="mode-tab" id="tabCap" onclick="setMode('cap')">2. Bắn electron vào Tụ điện phẳng</button>
+    </div>
+    <div class="canvas-stage">
+      <canvas id="labCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar" id="formulaBar">
+      Định luật Coulomb: F = k·|q₁q₂| / r² &nbsp;|&nbsp; Cường độ điện trường: E⃗ = E⃗₁ + E⃗₂ &nbsp;|&nbsp; Đường sức: RA từ điện tích (+), VÀO điện tích (−)
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span id="ctrlTitle">Thông số hai điện tích điểm</span><span class="sgk-tag">3 biến số</span></h2>
+
+    <div id="panelCoulomb">
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Điện tích q₁ (bên trái)</span><span class="ctrl-val" id="q1Val">+3,0 μC</span></div>
+        <input type="range" id="q1Slider" min="-5" max="5" step="0.5" value="3">
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Điện tích q₂ (bên phải)</span><span class="ctrl-val" id="q2Val">−3,0 μC</span></div>
+        <input type="range" id="q2Slider" min="-5" max="5" step="0.5" value="-3">
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Khoảng cách r giữa q₁ và q₂</span><span class="ctrl-val" id="rVal">10,0 cm</span></div>
+        <input type="range" id="rSlider" min="4" max="20" step="1" value="10">
+      </div>
+    </div>
+
+    <div id="panelCap" class="hidden">
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Hiệu điện thế hai bản tụ U</span><span class="ctrl-val" id="uVal">80 V</span></div>
+        <input type="range" id="uSlider" min="20" max="200" step="10" value="80">
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Vận tốc bắn ban đầu v₀</span><span class="ctrl-val" id="v0Val">8,0·10⁶ m/s</span></div>
+        <input type="range" id="v0Slider" min="4" max="12" step="0.5" value="8">
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Khoảng cách hai bản tụ d</span><span class="ctrl-val" id="dCapVal">4,0 cm</span></div>
+        <input type="range" id="dCapSlider" min="2.0" max="6.0" step="0.5" value="4.0">
+      </div>
+      <div class="btn-row" style="margin-top:4px; margin-bottom:4px;">
+        <button class="lab-btn accent" onclick="fireElectron()">⚡ Bắn electron mới</button>
+        <button class="lab-btn navy" onclick="flipPolarity()">⇄ Đổi cực (+/−)</button>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="lab-btn primary" id="btnPlay" onclick="togglePlay()">⏸ Tạm dừng</button>
+      <button class="lab-btn ghost" onclick="resetSim()">↺ Đặt lại</button>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-box highlight"><div class="metric-lbl" id="lbl1">Lực tương tác Coulomb F</div><div class="metric-num" id="val1">8,10 N</div></div>
+      <div class="metric-box good"><div class="metric-lbl" id="lbl2">Tính chất tương tác</div><div class="metric-num" id="val2">Hút nhau</div></div>
+      <div class="metric-box warn"><div class="metric-lbl" id="lbl3">Cường độ E tại trung điểm</div><div class="metric-num" id="val3">21,6 MV/m</div></div>
+      <div class="metric-box"><div class="metric-lbl" id="lbl4">Trạng thái / Đầu dò E</div><div class="metric-num" id="val4">Di chuột xem E</div></div>
+    </div>
+
+    <div class="insight-box" id="insightBox">
+      <strong>Đường sức điện trường:</strong> Các mũi tên đi <b>RA</b> khỏi điện tích dương (+) màu đỏ và đi <b>VÀO</b> điện tích âm (−) màu xanh. Hãy đổi q₂ thành dương (+3 μC) để thấy hai điện tích cùng dấu đẩy nhau và xuất hiện điểm triệt tiêu E = 0 ở giữa!
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const canvas = document.getElementById("labCanvas");
+const ctx = canvas.getContext("2d");
+
+const K_COUL = 9e9;
+const QE = 1.602e-19;
+const ME = 9.109e-31;
+const L_PLATE = 0.10; // 10 cm capacitor plate length
+
+let mode = "coulomb"; // 'coulomb' | 'cap'
+let running = true;
+let lastTs = 0;
+let pulseT = 0;
+let probePos = null; // cursor probe in coulomb mode
+
+// Capacitor electron animation state
+let topPositive = true; // true: top is +, bottom is - => electron bends UP!
+let eState = { active: false, x: 0, y: 0, vx: 0, vy: 0, hit: false, done: false, trail: [] };
+let ghostTrails = [];
+
+const q1Slider = document.getElementById("q1Slider");
+const q2Slider = document.getElementById("q2Slider");
+const rSlider = document.getElementById("rSlider");
+
+const uSlider = document.getElementById("uSlider");
+const v0Slider = document.getElementById("v0Slider");
+const dCapSlider = document.getElementById("dCapSlider");
+
+function fmt(n, d = 2) { return n.toFixed(d).replace(".", ","); }
+
+function fmtCharge(q) {
+  if (Math.abs(q) < 1e-6) return "0,0 μC";
+  return (q > 0 ? "+" : "−") + fmt(Math.abs(q), 1) + " μC";
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById("tabCoulomb").classList.toggle("active", m === "coulomb");
+  document.getElementById("tabCap").classList.toggle("active", m === "cap");
+  document.getElementById("panelCoulomb").classList.toggle("hidden", m !== "coulomb");
+  document.getElementById("panelCap").classList.toggle("hidden", m !== "cap");
+  if (window.LabAudio) LabAudio.playClick();
+  updateUI();
+  if (m === "cap") fireElectron(false);
+  draw();
+}
+
+function flipPolarity() {
+  topPositive = !topPositive;
+  if (window.LabAudio) LabAudio.playSwitch();
+  fireElectron(false);
+}
+
+function fireElectron(sound = true) {
+  if (eState.trail.length > 6) {
+    ghostTrails.push(eState.trail.slice());
+    if (ghostTrails.length > 3) ghostTrails.shift();
+  }
+  const v0 = Number(v0Slider.value) * 1e6;
+  eState = {
+    active: true,
+    x: -0.025, // start 2.5 cm before plates inside electron gun
+    y: 0,
+    vx: v0,
+    vy: 0,
+    hit: false,
+    done: false,
+    trail: [{ x: -0.025, y: 0 }]
+  };
+  if (sound && window.LabAudio) LabAudio.playClick();
+  updateUI();
+  draw();
+}
+
+function updateUI() {
+  const q1 = Number(q1Slider.value);
+  const q2 = Number(q2Slider.value);
+  const rCm = Number(rSlider.value);
+  document.getElementById("q1Val").textContent = fmtCharge(q1);
+  document.getElementById("q2Val").textContent = fmtCharge(q2);
+  document.getElementById("rVal").textContent = fmt(rCm, 1) + " cm";
+
+  const U = Number(uSlider.value);
+  const v0M = Number(v0Slider.value);
+  const dCm = Number(dCapSlider.value);
+  document.getElementById("uVal").textContent = U + " V";
+  document.getElementById("v0Val").textContent = fmt(v0M, 1) + "·10⁶ m/s";
+  document.getElementById("dCapVal").textContent = fmt(dCm, 1) + " cm";
+
+  if (mode === "coulomb") {
+    document.getElementById("stageTitle").textContent = "Lực Coulomb & Bản đồ Đường sức Điện trường (q₁, q₂)";
+    document.getElementById("stageTag").textContent = "k = 9·10⁹ N·m²/C²";
+    document.getElementById("ctrlTitle").textContent = "Thông số hai điện tích điểm";
+    document.getElementById("formulaBar").innerHTML =
+      "Lực Coulomb: F = k·|q₁q₂| / r² &nbsp;|&nbsp; Điện trường tổng hợp: E⃗ = E⃗₁ + E⃗₂ &nbsp;|&nbsp; Đường sức: RA từ (+), VÀO (−)";
+    document.getElementById("lbl1").textContent = "Lực tương tác Coulomb F";
+    document.getElementById("lbl2").textContent = "Chiều tương tác";
+    document.getElementById("lbl3").textContent = "E tại trung điểm M";
+    document.getElementById("lbl4").textContent = "Đầu dò con trỏ E";
+
+    const rM = rCm / 100;
+    const F = K_COUL * Math.abs(q1 * 1e-6 * q2 * 1e-6) / (rM * rM);
+    const Emid = K_COUL * Math.abs((q1 - q2) * 1e-6) / ((rM / 2) * (rM / 2)); // MV/m
+    document.getElementById("val1").textContent = fmt(F, 2) + " N";
+    const prod = q1 * q2;
+    document.getElementById("val2").textContent = prod < 0 ? "Hút nhau" : prod > 0 ? "Đẩy nhau" : "Không tương tác";
+    document.getElementById("val3").textContent = fmt(Emid / 1e6, 2) + " MV/m";
+    if (!probePos) document.getElementById("val4").textContent = "Di chuột lên hình";
+
+    const box = document.getElementById("insightBox");
+    box.className = "insight-box";
+    if (prod < 0) {
+      box.innerHTML = "<strong>Hai điện tích trái dấu → HÚT NHAU:</strong> Các đường sức xuất phát từ điện tích <b>dương (+)</b> uốn cong đi thẳng vào điện tích <b>âm (−)</b>, tạo điện trường mạnh ở vùng giữa.";
+    } else if (prod > 0) {
+      box.innerHTML = "<strong>Hai điện tích cùng dấu → ĐẨY NHAU:</strong> Đường sức từ hai điện tích đẩy dạt nhau ra xa! Nếu |q₁| = |q₂|, tại đúng trung điểm có <b>E = 0</b>.";
+    } else {
+      box.innerHTML = "<strong>Một điện tích bằng 0:</strong> Chỉ còn điện trường xuyên tâm của điện tích kia và lực tương tác Coulomb F = 0 N.";
+    }
+  } else {
+    document.getElementById("stageTitle").textContent = "Bắn electron vào Tụ điện phẳng (Điện trường đều E = U/d)";
+    document.getElementById("stageTag").textContent = "e⁻ bị hút về bản (+)";
+    document.getElementById("ctrlTitle").textContent = "Thông số tụ điện & chùm electron";
+    document.getElementById("formulaBar").innerHTML =
+      "E = U / d &nbsp;|&nbsp; F_đ = −e·E⃗ (hướng về bản +) &nbsp;|&nbsp; Quỹ đạo parabol trong tụ: y = [|e|·U / (2·m_e·d·v₀²)] · x²";
+    document.getElementById("lbl1").textContent = "Điện trường đều E = U/d";
+    document.getElementById("lbl2").textContent = "Gia tốc dọc a_y = |e|E/m";
+    document.getElementById("lbl3").textContent = "Độ lệch y tại cuối tụ";
+    document.getElementById("lbl4").textContent = "Kết quả bay qua tụ";
+
+    const dM = dCm / 100;
+    const E = U / dM;
+    const ay = (QE * E) / ME;
+    const v0 = v0M * 1e6;
+    const yEnd = 0.5 * ay * Math.pow(L_PLATE / v0, 2); // meters
+    const hit = yEnd >= dM / 2;
+    document.getElementById("val1").textContent = fmt(E / 1000, 2) + " kV/m";
+    document.getElementById("val2").textContent = fmt(ay / 1e14, 2) + "·10¹⁴ m/s²";
+    document.getElementById("val3").textContent = hit ? "Chạm bản (+)" : fmt(yEnd * 100, 2) + " cm";
+    document.getElementById("val4").textContent = hit ? "Đập vào bản (+)" : "Bay thoát thẳng";
+
+    const box = document.getElementById("insightBox");
+    box.className = hit ? "insight-box amber" : "insight-box";
+    box.innerHTML = hit
+      ? `<strong>⚡ Electron đã bị hút đập vào bản dương (+)!</strong> Vì hiệu điện thế U lớn hoặc v₀ nhỏ nên độ lệch vượt quá d/2 = ${fmt(dCm / 2, 1)} cm. Hãy tăng <b>v₀</b> hoặc giảm <b>U</b> để electron bay thoát ra ngoài!`
+      : `<strong>✔ Quỹ đạo parabol chuẩn!</strong> Trong vùng tụ điện (L = 10 cm), electron mang điện âm chịu lực điện không đổi hướng về bản <b>(+)</b> nên bay cong theo cung <b>parabol</b>, sau khi ra khỏi tụ (E = 0) thì bay <b>thẳng đều</b>!`;
+  }
+}
+
+function togglePlay() {
+  running = !running;
+  document.getElementById("btnPlay").textContent = running ? "⏸ Tạm dừng" : "▶ Tiếp tục";
+  if (window.LabAudio) LabAudio.playClick();
+  if (running) lastTs = performance.now();
+}
+
+function resetSim() {
+  ghostTrails = [];
+  if (mode === "coulomb") {
+    q1Slider.value = 3; q2Slider.value = -3; rSlider.value = 10;
+  } else {
+    uSlider.value = 80; v0Slider.value = 8; dCapSlider.value = 4;
+    topPositive = true;
+    fireElectron(false);
+  }
+  if (window.LabAudio) LabAudio.playSwitch();
+  updateUI();
+  draw();
+}
+
+// Field evaluation in pixels for Coulomb mode
+function getChargePositionsPx() {
+  const rCm = Number(rSlider.value);
+  const pxPerCm = 20; // 20 cm => 400 px
+  const cx = 340, cy = 212;
+  const half = (rCm * pxPerCm) / 2;
+  return {
+    x1: cx - half, y1: cy, q1: Number(q1Slider.value),
+    x2: cx + half, y2: cy, q2: Number(q2Slider.value),
+    pxPerCm
+  };
+}
+
+function evalFieldPx(x, y, ch) {
+  // Returns E vector in arbitrary scaled SI units (V/m)
+  let ex = 0, ey = 0;
+  const charges = [{ x: ch.x1, y: ch.y1, q: ch.q1 }, { x: ch.x2, y: ch.y2, q: ch.q2 }];
+  for (const c of charges) {
+    if (Math.abs(c.q) < 1e-6) continue;
+    const dxPx = x - c.x, dyPx = y - c.y;
+    const rPx2 = dxPx * dxPx + dyPx * dyPx;
+    if (rPx2 < 25) return { ex: 0, ey: 0, mag: 0, near: true };
+    const rM = Math.sqrt(rPx2) / (ch.pxPerCm * 100);
+    const eMag = K_COUL * (c.q * 1e-6) / (rM * rM);
+    const invR = 1 / Math.sqrt(rPx2);
+    ex += eMag * dxPx * invR;
+    ey += eMag * dyPx * invR;
+  }
+  return { ex, ey, mag: Math.hypot(ex, ey), near: false };
+}
+
+canvas.addEventListener("pointermove", (evt) => {
+  if (mode !== "coulomb") return;
+  const rect = canvas.getBoundingClientRect();
+  const x = (evt.clientX - rect.left) * (canvas.width / rect.width);
+  const y = (evt.clientY - rect.top) * (canvas.height / rect.height);
+  probePos = { x, y };
+  const ch = getChargePositionsPx();
+  const ef = evalFieldPx(x, y, ch);
+  if (!ef.near) {
+    document.getElementById("val4").textContent = ef.mag >= 1e6
+      ? fmt(ef.mag / 1e6, 2) + " MV/m"
+      : fmt(ef.mag / 1e3, 0) + " kV/m";
+  }
+});
+canvas.addEventListener("pointerleave", () => { probePos = null; });
+
+function drawArrowHead(x, y, ang, size, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x - size * Math.cos(ang - 0.45), y - size * Math.sin(ang - 0.45));
+  ctx.lineTo(x - size * Math.cos(ang + 0.45), y - size * Math.sin(ang + 0.45));
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawCoulombMode() {
+  const W = canvas.width, H = canvas.height;
+  const ch = getChargePositionsPx();
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#0b1220";
+  ctx.fillRect(0, 0, W, H);
+
+  // 1. Vector field grid E(x, y)
+  const stepX = 34, stepY = 34;
+  for (let gx = 24; gx <= W - 20; gx += stepX) {
+    for (let gy = 56; gy <= H - 24; gy += stepY) {
+      if (Math.hypot(gx - ch.x1, gy - ch.y1) < 26 || Math.hypot(gx - ch.x2, gy - ch.y2) < 26) continue;
+      const ef = evalFieldPx(gx, gy, ch);
+      if (ef.mag < 1e2) continue;
+      const ang = Math.atan2(ef.ey, ef.ex);
+      const strength = Math.min(1, Math.log10(1 + ef.mag / 4e5) / 2.2);
+      const len = 10 + strength * 9;
+      const col = `hsla(${Math.round(195 - strength * 155)}, 90%, ${Math.round(52 + strength * 18)}%, ${0.25 + strength * 0.52})`;
+      const x1 = gx - Math.cos(ang) * len * 0.5;
+      const y1 = gy - Math.sin(ang) * len * 0.5;
+      const x2 = gx + Math.cos(ang) * len * 0.5;
+      const y2 = gy + Math.sin(ang) * len * 0.5;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      drawArrowHead(x2, y2, ang, 4.5, col);
+    }
+  }
+
+  // 2. Smooth Streamlines (Đường sức: ra dương, vào âm!)
+  function traceLine(startX, startY, dirSign) {
+    let x = startX, y = startY;
+    const pts = [{ x, y }];
+    const step = 5.5;
+    for (let s = 0; s < 160; s++) {
+      const e1 = evalFieldPx(x, y, ch);
+      if (e1.mag < 10 || e1.near) break;
+      const ux1 = (e1.ex / e1.mag) * dirSign;
+      const uy1 = (e1.ey / e1.mag) * dirSign;
+      const mx = x + ux1 * step * 0.5;
+      const my = y + uy1 * step * 0.5;
+      const e2 = evalFieldPx(mx, my, ch);
+      if (e2.mag < 10 || e2.near) break;
+      x += (e2.ex / e2.mag) * dirSign * step;
+      y += (e2.ey / e2.mag) * dirSign * step;
+      pts.push({ x, y });
+      if (x < -10 || x > W + 10 || y < 38 || y > H + 10) break;
+      if (Math.hypot(x - ch.x1, y - ch.y1) < 16 || Math.hypot(x - ch.x2, y - ch.y2) < 16) break;
+    }
+    if (pts.length < 4) return;
+    ctx.strokeStyle = "rgba(125, 211, 252, 0.72)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    pts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+    ctx.stroke();
+
+    // Place 2 directional arrowheads along true E direction (positive -> negative)
+    [Math.floor(pts.length * 0.35), Math.floor(pts.length * 0.7)].forEach((idx) => {
+      if (idx > 1 && idx < pts.length - 1) {
+        const pA = pts[idx - 1], pB = pts[idx + 1];
+        const ang = dirSign > 0 ? Math.atan2(pB.y - pA.y, pB.x - pA.x) : Math.atan2(pA.y - pB.y, pA.x - pB.x);
+        drawArrowHead(pts[idx].x, pts[idx].y, ang, 6.5, "#fde047");
+      }
+    });
+  }
+
+  const seeds = [];
+  if (ch.q1 > 0) seeds.push({ x: ch.x1, y: ch.y1, q: ch.q1, dir: 1 });
+  if (ch.q2 > 0) seeds.push({ x: ch.x2, y: ch.y2, q: ch.q2, dir: 1 });
+  // Also trace backward from negative charges if no positive charges exist OR negative has bigger |q|
+  if (ch.q1 < 0 && (ch.q2 <= 0 || Math.abs(ch.q1) > Math.abs(ch.q2))) seeds.push({ x: ch.x1, y: ch.y1, q: ch.q1, dir: -1 });
+  if (ch.q2 < 0 && (ch.q1 <= 0 || Math.abs(ch.q2) > Math.abs(ch.q1))) seeds.push({ x: ch.x2, y: ch.y2, q: ch.q2, dir: -1 });
+
+  seeds.forEach((s) => {
+    const nLines = Math.max(6, Math.min(14, Math.round(Math.abs(s.q) * 2.5 + 4)));
+    for (let i = 0; i < nLines; i++) {
+      const ang = (i / nLines) * Math.PI * 2 + 0.12;
+      traceLine(s.x + Math.cos(ang) * 19, s.y + Math.sin(ang) * 19, s.dir);
+    }
+  });
+
+  // 3. Distance bracket r
+  ctx.save();
+  ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.4; ctx.setLineDash([4, 3]);
+  const rY = ch.y1 + 56;
+  ctx.beginPath();
+  ctx.moveTo(ch.x1, ch.y1 + 22); ctx.lineTo(ch.x1, rY);
+  ctx.lineTo(ch.x2, rY); ctx.lineTo(ch.x2, ch.y2 + 22);
+  ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = "#e2e8f0"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText(`r = ${rSlider.value} cm`, (ch.x1 + ch.x2) / 2, rY + 18);
+
+  // 4. Coulomb force vectors F12 and F21
+  const prod = ch.q1 * ch.q2;
+  if (Math.abs(prod) > 1e-6) {
+    const rM = Number(rSlider.value) / 100;
+    const F = K_COUL * Math.abs(ch.q1 * 1e-6 * ch.q2 * 1e-6) / (rM * rM);
+    const fLen = Math.min(92, Math.max(26, Math.log10(1 + F) * 44));
+    const attract = prod < 0;
+    const dir1 = attract ? 1 : -1;  // on q1
+    const dir2 = attract ? -1 : 1;  // on q2
+
+    const drawF = (x0, dir, lbl) => {
+      const x1 = x0 + dir * 22;
+      const x2 = x1 + dir * fLen;
+      ctx.strokeStyle = "#4ade80"; ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.moveTo(x1, ch.y1 - 26); ctx.lineTo(x2, ch.y1 - 26); ctx.stroke();
+      drawArrowHead(x2, ch.y1 - 26, dir > 0 ? 0 : Math.PI, 9, "#4ade80");
+      ctx.fillStyle = "#86efac"; ctx.font = "bold 11.5px Segoe UI"; ctx.textAlign = "center";
+      ctx.fillText(lbl, (x1 + x2) / 2, ch.y1 - 35);
+    };
+    drawF(ch.x1, dir1, "F⃗₂₁");
+    drawF(ch.x2, dir2, "F⃗₁₂");
+  }
+
+  // 5. Draw charge spheres q1, q2
+  [
+    { x: ch.x1, y: ch.y1, q: ch.q1, name: "q₁" },
+    { x: ch.x2, y: ch.y2, q: ch.q2, name: "q₂" }
+  ].forEach((c) => {
+    const isPos = c.q > 0, isNeg = c.q < 0;
+    const rSph = 17 + Math.abs(c.q) * 1.1;
+    const glow = ctx.createRadialGradient(c.x, c.y, 4, c.x, c.y, rSph + 14);
+    glow.addColorStop(0, isPos ? "rgba(239,68,68,0.55)" : isNeg ? "rgba(59,130,246,0.55)" : "rgba(148,163,184,0.3)");
+    glow.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(c.x, c.y, rSph + 14, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = isPos ? "#dc2626" : isNeg ? "#2563eb" : "#64748b";
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(c.x, c.y, rSph, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = "#ffffff"; ctx.font = "bold 15px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText(isPos ? "+" : isNeg ? "−" : "0", c.x, c.y + 5);
+    ctx.fillStyle = "#f8fafc"; ctx.font = "bold 11.5px Segoe UI";
+    ctx.fillText(`${c.name} = ${fmtCharge(c.q)}`, c.x, c.y + rSph + 16);
+  });
+
+  // 6. Top HUD banner
+  ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+  ctx.beginPath(); ctx.roundRect(12, 10, 656, 32, 7); ctx.fill();
+  ctx.fillStyle = "#fca5a5"; ctx.font = "bold 11.5px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText("● Đỏ (+): Đường sức đi RA", 24, 30);
+  ctx.fillStyle = "#93c5fd";
+  ctx.fillText("● Xanh (−): Đường sức đi VÀO", 205, 30);
+  ctx.fillStyle = "#86efac"; ctx.textAlign = "right";
+  const rM = Number(rSlider.value) / 100;
+  const F = K_COUL * Math.abs(ch.q1 * 1e-6 * ch.q2 * 1e-6) / (rM * rM);
+  ctx.fillText(`F_Coulomb = ${fmt(F, 2)} N (${prod < 0 ? "Hút" : prod > 0 ? "Đẩy" : "0"})`, 656, 30);
+
+  // Cursor probe vector if inside canvas
+  if (probePos) {
+    const ef = evalFieldPx(probePos.x, probePos.y, ch);
+    if (!ef.near && ef.mag > 100) {
+      const ang = Math.atan2(ef.ey, ef.ex);
+      const ex2 = probePos.x + Math.cos(ang) * 28;
+      const ey2 = probePos.y + Math.sin(ang) * 28;
+      ctx.strokeStyle = "#fde047"; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(probePos.x, probePos.y); ctx.lineTo(ex2, ey2); ctx.stroke();
+      drawArrowHead(ex2, ey2, ang, 7, "#fde047");
+      ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.arc(probePos.x, probePos.y, 4, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+}
+
+function drawCapMode() {
+  const W = canvas.width, H = canvas.height;
+  const U = Number(uSlider.value);
+  const v0 = Number(v0Slider.value) * 1e6;
+  const dCm = Number(dCapSlider.value);
+  const dM = dCm / 100;
+  const E = U / dM;
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#0b1220";
+  ctx.fillRect(0, 0, W, H);
+
+  // Coordinate mapping:
+  // x = 0 at plate entry (px = 140), plate length L = 0.10 m -> 280 px (2800 px/m)
+  // Screen at x = 0.165 m -> px = 602
+  const pxPerM = 2800;
+  const x0Px = 140;
+  const midY = 212;
+  const toX = (xm) => x0Px + xm * pxPerM;
+  const toY = (ym) => midY - ym * pxPerM; // +y is UP
+
+  const halfDPx = (dM / 2) * pxPerM;
+  const plateLeft = toX(0);
+  const plateRight = toX(L_PLATE);
+  const screenX = toX(0.165);
+
+  // Top banner
+  ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+  ctx.beginPath(); ctx.roundRect(12, 10, 656, 32, 7); ctx.fill();
+  ctx.fillStyle = "#e2e8f0"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText(`Tụ điện phẳng: U = ${U} V  |  d = ${fmt(dCm, 1)} cm  |  E = U/d = ${fmt(E / 1000, 2)} kV/m`, 24, 30);
+  ctx.fillStyle = "#fde047"; ctx.textAlign = "right";
+  ctx.fillText(`Electron (q = −e) luôn lệch về bản DƯƠNG (+)`, 656, 30);
+
+  // Uniform electric field arrows between plates (always from + plate to - plate)
+  const eDirDown = topPositive; // if top is +, E points down
+  ctx.save();
+  for (let gx = plateLeft + 24; gx <= plateRight - 20; gx += 34) {
+    const yA = midY - halfDPx + 14;
+    const yB = midY + halfDPx - 14;
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.38)";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(gx, yA); ctx.lineTo(gx, yB); ctx.stroke();
+    if (eDirDown) drawArrowHead(gx, yB, Math.PI / 2, 6, "rgba(148, 163, 184, 0.6)");
+    else drawArrowHead(gx, yA, -Math.PI / 2, 6, "rgba(148, 163, 184, 0.6)");
+  }
+  ctx.restore();
+
+  // Center entry line (y = 0)
+  ctx.save();
+  ctx.strokeStyle = "rgba(148, 163, 184, 0.32)"; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(64, midY); ctx.lineTo(screenX, midY); ctx.stroke();
+  ctx.restore();
+
+  // Top & Bottom capacitor plates
+  const topCol = topPositive ? "#dc2626" : "#2563eb";
+  const botCol = topPositive ? "#2563eb" : "#dc2626";
+  const topSign = topPositive ? "+" : "−";
+  const botSign = topPositive ? "−" : "+";
+
+  ctx.fillStyle = topCol;
+  ctx.fillRect(plateLeft, midY - halfDPx - 12, plateRight - plateLeft, 12);
+  ctx.fillStyle = botCol;
+  ctx.fillRect(plateLeft, midY + halfDPx, plateRight - plateLeft, 12);
+
+  // Plate charge symbols & labels
+  ctx.fillStyle = "#ffffff"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "center";
+  for (let i = 0; i < 7; i++) {
+    const sx = plateLeft + 22 + i * 39;
+    ctx.fillText(topSign, sx, midY - halfDPx - 2);
+    ctx.fillText(botSign, sx, midY + halfDPx + 10);
+  }
+  ctx.fillStyle = topPositive ? "#fca5a5" : "#93c5fd";
+  ctx.fillText(topPositive ? "Bản DƯƠNG (+)" : "Bản ÂM (−)", (plateLeft + plateRight) / 2, midY - halfDPx - 18);
+  ctx.fillStyle = topPositive ? "#93c5fd" : "#fca5a5";
+  ctx.fillText(topPositive ? "Bản ÂM (−)" : "Bản DƯƠNG (+)", (plateLeft + plateRight) / 2, midY + halfDPx + 28);
+
+  // Dimension label E⃗ on right of field
+  ctx.fillStyle = "#cbd5e1"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText(eDirDown ? "E⃗ ↓" : "E⃗ ↑", plateRight + 10, midY - 12);
+
+  // Electron gun on left
+  ctx.fillStyle = "#334155"; ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.roundRect(18, midY - 22, 62, 44, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#38bdf8"; ctx.font = "bold 11px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("Súng e⁻", 49, midY + 4);
+  ctx.fillStyle = "#cbd5e1"; ctx.font = "10.5px Segoe UI";
+  ctx.fillText(`v₀ = ${fmt(v0 / 1e6, 1)}·10⁶`, 49, midY + 38);
+
+  // Fluorescent observation screen on right
+  ctx.fillStyle = "#1e293b"; ctx.strokeStyle = "#4ade80"; ctx.lineWidth = 2.2;
+  ctx.fillRect(screenX, 62, 10, 300); ctx.strokeRect(screenX, 62, 10, 300);
+  ctx.fillStyle = "#86efac"; ctx.font = "bold 11px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("Màn huỳnh", screenX + 5, 378);
+  ctx.fillText("quang", screenX + 5, 392);
+
+  // Ghost trails from prior shots
+  ghostTrails.forEach((tr, idx) => {
+    ctx.strokeStyle = `rgba(148, 163, 184, ${0.22 + idx * 0.12})`;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    tr.forEach((pt, i) => i === 0 ? ctx.moveTo(toX(pt.x), toY(pt.y)) : ctx.lineTo(toX(pt.x), toY(pt.y)));
+    ctx.stroke();
+  });
+
+  // Active parabolic + tangent trajectory trail
+  if (eState.trail.length > 1) {
+    ctx.strokeStyle = "#fbbf24";
+    ctx.lineWidth = 3.0;
+    ctx.beginPath();
+    eState.trail.forEach((pt, i) => i === 0 ? ctx.moveTo(toX(pt.x), toY(pt.y)) : ctx.lineTo(toX(pt.x), toY(pt.y)));
+    ctx.stroke();
+  }
+
+  // Electron particle + Force vector F_đ inside capacitor
+  const ex = toX(eState.x), ey = toY(eState.y);
+  if (eState.x >= 0 && eState.x <= L_PLATE && !eState.hit) {
+    const fDir = topPositive ? -1 : 1; // canvas y direction (up = -1)
+    ctx.strokeStyle = "#f43f5e"; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex, ey + fDir * 30); ctx.stroke();
+    drawArrowHead(ex, ey + fDir * 30, fDir < 0 ? -Math.PI / 2 : Math.PI / 2, 7, "#f43f5e");
+    ctx.fillStyle = "#fda4af"; ctx.font = "bold 11px Segoe UI"; ctx.textAlign = "left";
+    ctx.fillText("F⃗_đ", ex + 8, ey + fDir * 18);
+  }
+
+  // Electron glowing cyan sphere
+  ctx.fillStyle = "rgba(56, 189, 248, 0.35)";
+  ctx.beginPath(); ctx.arc(ex, ey, 12, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#38bdf8"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.arc(ex, ey, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#0f172a"; ctx.font = "bold 10px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("−", ex, ey + 3.5);
+
+  // Impact glow if hit plate or screen
+  if (eState.hit) {
+    ctx.fillStyle = "#f97316";
+    ctx.beginPath(); ctx.arc(ex, ey, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fed7aa"; ctx.font = "bold 11px Segoe UI"; ctx.textAlign = "left";
+    ctx.fillText("Đập vào bản (+)!", Math.min(ex + 12, 480), topPositive ? ey + 18 : ey - 10);
+  } else if (eState.done) {
+    ctx.fillStyle = "#4ade80";
+    ctx.beginPath(); ctx.arc(ex, ey, 7, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Bottom legend
+  ctx.fillStyle = "#94a3b8"; ctx.font = "11px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText("Trong tụ (0 ≤ x ≤ 10 cm): Quỹ đạo cong Parabol   |   Ra khỏi tụ (E = 0): Bay thẳng đều", 18, 396);
+}
+
+function stepElectron(dtReal) {
+  if (!eState.active || eState.done || eState.hit) return;
+  const U = Number(uSlider.value);
+  const dM = Number(dCapSlider.value) / 100;
+  const E = U / dM;
+  const ay = ((topPositive ? 1 : -1) * QE * E) / ME; // +y is up!
+
+  // Slow down time by 10^8 so a ~20 ns flight takes ~2.0 seconds visually!
+  const dtSim = dtReal * 1.1e-8;
+  const sub = 8;
+  const hdt = dtSim / sub;
+  for (let i = 0; i < sub; i++) {
+    const inPlates = eState.x >= 0 && eState.x <= L_PLATE;
+    if (inPlates) eState.vy += ay * hdt;
+    eState.x += eState.vx * hdt;
+    eState.y += eState.vy * hdt;
+
+    if (eState.x >= 0 && eState.x <= L_PLATE && Math.abs(eState.y) >= dM / 2) {
+      eState.y = Math.sign(eState.y) * (dM / 2);
+      eState.hit = true;
+      eState.active = false;
+      if (window.LabAudio) LabAudio.playSpark();
+      break;
+    }
+    if (eState.x >= 0.165 || Math.abs(eState.y) > 0.055) {
+      eState.x = Math.min(0.165, eState.x);
+      eState.done = true;
+      eState.active = false;
+      if (window.LabAudio) LabAudio.playSuccess();
+      break;
+    }
+  }
+  eState.trail.push({ x: eState.x, y: eState.y });
+}
+
+function draw() {
+  if (mode === "coulomb") drawCoulombMode();
+  else drawCapMode();
+}
+
+function loop(ts) {
+  if (!lastTs) lastTs = ts;
+  const dt = Math.min(0.04, (ts - lastTs) / 1000);
+  lastTs = ts;
+  if (running) {
+    pulseT += dt;
+    if (mode === "cap") {
+      stepElectron(dt);
+      // Auto-relaunch nicely 1.5s after finishing if continuous
+    }
+    draw();
+  }
+  requestAnimationFrame(loop);
+}
+
+[q1Slider, q2Slider, rSlider].forEach((s) => {
+  s.oninput = () => { updateUI(); draw(); };
+});
+[uSlider, v0Slider, dCapSlider].forEach((s) => {
+  s.oninput = () => { updateUI(); fireElectron(false); };
+});
+
+renderLabFooterNav("vl11-06");
+updateUI();
+draw();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

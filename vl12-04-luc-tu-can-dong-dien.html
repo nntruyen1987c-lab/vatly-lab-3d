@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lực từ (F = BIL sinα) &amp; Thí nghiệm Cân dòng điện — Vật lí 12</title>
+<link rel="stylesheet" href="lab-core.css">
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 12</span>
+    <div class="lab-title-block">
+      <h1>🧲 Lực từ (F = BIL sinα) &amp; Thí nghiệm Cân dòng điện</h1>
+      <p>Vật lí 12 · Bài 14–15 (KNTT) — Quy tắc bàn tay trái, cảm ứng từ B và số chỉ cân điện tử</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span>Mô hình Cân dòng điện (L = 0,25 m · 5 vòng)</span>
+      <span class="sgk-tag">F = B|I|L sinα</span>
+    </h2>
+    <div class="canvas-stage">
+      <canvas id="simCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar">
+      F = B · |I| · L · sin α &nbsp;(L = 0,25 m; g = 9,8 m/s²) &nbsp;|&nbsp; Số chỉ cân: m = m₀ ± F / g
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span>Bảng điều khiển &amp; Đồ thị Lực từ</span><span class="sgk-tag">3 biến số</span></h2>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Cường độ &amp; chiều dòng điện I</span><span class="ctrl-val" id="iVal">+2,5 A (⊙ Ra ngoài)</span></div>
+      <input type="range" id="iSlider" min="-5" max="5" step="0.5" value="2.5">
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Cảm ứng từ đều B</span><span class="ctrl-val" id="bVal">0,40 T</span></div>
+      <input type="range" id="bSlider" min="0.1" max="0.8" step="0.05" value="0.4">
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Góc α giữa dây dẫn và B</span><span class="ctrl-val" id="aVal">90° (sin α = 1,00)</span></div>
+      <input type="range" id="aSlider" min="0" max="90" step="5" value="90">
+    </div>
+
+    <div class="btn-row">
+      <button class="lab-btn primary" id="btnSweep" onclick="toggleSweep()">▶ Quét dòng I</button>
+      <button class="lab-btn navy" id="btnSlow" onclick="toggleSlow()">🐢 Quay chậm: Tắt</button>
+      <button class="lab-btn accent" onclick="flipCurrent()">⇄ Đảo chiều I</button>
+      <button class="lab-btn ghost" onclick="resetSim()">↺ Đặt lại</button>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-box highlight"><div class="metric-lbl">Độ lớn lực từ F</div><div class="metric-num" id="mF">0,250 N</div></div>
+      <div class="metric-box warn"><div class="metric-lbl">Chiều lực từ lên dây</div><div class="metric-num" id="mDir">⬆ Hướng lên</div></div>
+      <div class="metric-box good"><div class="metric-lbl">Số chỉ cân điện tử</div><div class="metric-num" id="mScale">275,51 g</div></div>
+      <div class="metric-box"><div class="metric-lbl">Độ lệch cân Δm</div><div class="metric-num" id="mDm">+25,51 g</div></div>
+    </div>
+
+    <div class="mode-tabs" style="margin-top:10px; margin-bottom:6px;">
+      <button class="mode-tab active" id="gTabI" onclick="setGraphMode('I')">Đồ thị F theo I</button>
+      <button class="mode-tab" id="gTabA" onclick="setGraphMode('A')">Đồ thị F theo góc α</button>
+    </div>
+    <div class="canvas-stage">
+      <canvas id="graphCanvas" width="420" height="165"></canvas>
+    </div>
+
+    <div class="insight-box" id="insightBox">
+      <strong>Quy tắc bàn tay trái &amp; ĐL III Newton:</strong> Với B hướng từ trái sang phải (N→S) và I &gt; 0 hướng ra ngoài (⊙), lực từ F tác dụng lên dây hướng <b>LÊN</b> ⇒ phản lực F' tác dụng lên nam châm hướng <b>XUỐNG</b> làm số chỉ cân điện tử <b>TĂNG</b>!
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const canvas = document.getElementById("simCanvas");
+const ctx = canvas.getContext("2d");
+const gCanvas = document.getElementById("graphCanvas");
+const gCtx = gCanvas.getContext("2d");
+
+const L_WIRE = 0.25; // m (khung 5 vòng x 5 cm)
+const G_ACC = 9.8;   // m/s^2
+const M0_GRAM = 250.0; // Khối lượng nam châm chữ U khi I = 0
+
+let graphMode = "I"; // 'I' | 'A'
+let sweeping = false;
+let slowMo = false;
+let sweepDir = 1;
+let lastTs = performance.now();
+let chargePhase = 0;
+
+const iSlider = document.getElementById("iSlider");
+const bSlider = document.getElementById("bSlider");
+const aSlider = document.getElementById("aSlider");
+
+function fmt(n, d = 2) { return n.toFixed(d).replace(".", ","); }
+
+function getPhysics() {
+  const I = Number(iSlider.value);
+  const B = Number(bSlider.value);
+  const deg = Number(aSlider.value);
+  const rad = (deg * Math.PI) / 180;
+  const sinA = Math.sin(rad);
+  // Signed F on wire (+ upward when I > 0 pointing OUT of screen with B Left->Right)
+  const Fsigned = B * I * L_WIRE * sinA;
+  const Fmag = Math.abs(Fsigned);
+  // Reaction on magnet on scale is -Fsigned -> downward (+dm) when Fsigned > 0
+  const dmGram = (Fsigned / G_ACC) * 1000;
+  const scaleGram = M0_GRAM + dmGram;
+  return { I, B, deg, rad, sinA, Fsigned, Fmag, dmGram, scaleGram };
+}
+
+function setGraphMode(m) {
+  graphMode = m;
+  document.getElementById("gTabI").classList.toggle("active", m === "I");
+  document.getElementById("gTabA").classList.toggle("active", m === "A");
+  if (window.LabAudio) LabAudio.playClick();
+  drawGraph();
+}
+
+function toggleSweep() {
+  sweeping = !sweeping;
+  const btn = document.getElementById("btnSweep");
+  btn.textContent = sweeping ? "⏸ Dừng quét" : "▶ Quét dòng I";
+  btn.className = sweeping ? "lab-btn navy" : "lab-btn primary";
+  if (window.LabAudio) LabAudio.playSwitch();
+}
+
+function toggleSlow() {
+  slowMo = !slowMo;
+  document.getElementById("btnSlow").textContent = slowMo ? "🐢 Quay chậm: Bật" : "🐢 Quay chậm: Tắt";
+  if (window.LabAudio) LabAudio.playClick();
+}
+
+function flipCurrent() {
+  const cur = Number(iSlider.value);
+  iSlider.value = cur === 0 ? 2.5 : -cur;
+  if (window.LabAudio) LabAudio.playSwitch();
+  updateUI();
+  drawGraph();
+}
+
+function resetSim() {
+  sweeping = false;
+  document.getElementById("btnSweep").textContent = "▶ Quét dòng I";
+  document.getElementById("btnSweep").className = "lab-btn primary";
+  iSlider.value = 2.5;
+  bSlider.value = 0.4;
+  aSlider.value = 90;
+  if (window.LabAudio) LabAudio.playClick();
+  updateUI();
+  drawGraph();
+}
+
+function updateUI() {
+  const ph = getPhysics();
+  const dirTxt = ph.I > 0 ? "⊙ Ra ngoài" : ph.I < 0 ? "⊗ Vào trong" : "Ngắt dòng";
+  const signI = ph.I > 0 ? "+" : ph.I < 0 ? "−" : "";
+  document.getElementById("iVal").textContent = `${signI}${fmt(Math.abs(ph.I), 1)} A (${dirTxt})`;
+  document.getElementById("bVal").textContent = `${fmt(ph.B, 2)} T`;
+  document.getElementById("aVal").textContent = `${ph.deg}° (sin α = ${fmt(ph.sinA, 2)})`;
+
+  document.getElementById("mF").textContent = `${fmt(ph.Fmag, 3)} N`;
+  document.getElementById("mDir").textContent =
+    ph.Fsigned > 1e-4 ? "⬆ Hướng lên" : ph.Fsigned < -1e-4 ? "⬇ Hướng xuống" : "F = 0 N";
+  document.getElementById("mScale").textContent = `${fmt(ph.scaleGram, 2)} g`;
+  const dmSign = Math.abs(ph.dmGram) < 0.005 ? "" : ph.dmGram > 0 ? "+" : "−";
+  document.getElementById("mDm").textContent = `${dmSign}${fmt(Math.abs(ph.dmGram), 2)} g`;
+
+  const box = document.getElementById("insightBox");
+  if (ph.deg === 0 || ph.I === 0) {
+    box.className = "insight-box amber";
+    box.innerHTML = ph.deg === 0
+      ? `<strong>⚠ Góc α = 0° (dây dẫn song song với đường sức từ B):</strong> sin 0° = 0 ⇒ lực từ <b>F = 0 N</b>! Cân điện tử giữ nguyên số chỉ bì m₀ = 250,00 g.`
+      : `<strong>Ngắt dòng điện (I = 0 A):</strong> Không có lực từ tác dụng lên khung dây, cân điện tử chỉ đúng khối lượng nam châm m₀ = 250,00 g.`;
+  } else if (ph.Fsigned > 0) {
+    box.className = "insight-box";
+    box.innerHTML = `<strong>⬆ Lực từ lên dây hướng LÊN (F = ${fmt(ph.Fmag, 3)} N):</strong> Phản lực F' đẩy nam châm <b>XUỐNG</b> làm cân điện tử <b>TĂNG</b> thêm +${fmt(ph.dmGram, 2)} g! Thử bấm <b>Đảo chiều I</b> để thấy cân giảm ngay!`;
+  } else {
+    box.className = "insight-box amber";
+    box.innerHTML = `<strong>⬇ Lực từ lên dây hướng XUỐNG (F = ${fmt(ph.Fmag, 3)} N):</strong> Phản lực F' kéo nam châm <b>LÊN</b> làm số chỉ cân điện tử <b>GIẢM</b> đi −${fmt(Math.abs(ph.dmGram), 2)} g!`;
+  }
+}
+
+function drawArrow(c, x1, y1, x2, y2, color, lw = 3) {
+  const ang = Math.atan2(y2 - y1, x2 - x1);
+  c.save();
+  c.strokeStyle = color; c.fillStyle = color; c.lineWidth = lw;
+  c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+  c.beginPath();
+  c.moveTo(x2, y2);
+  c.lineTo(x2 - 10 * Math.cos(ang - 0.42), y2 - 10 * Math.sin(ang - 0.42));
+  c.lineTo(x2 - 10 * Math.cos(ang + 0.42), y2 - 10 * Math.sin(ang + 0.42));
+  c.closePath(); c.fill();
+  c.restore();
+}
+
+function drawSim() {
+  const W = canvas.width, H = canvas.height;
+  const ph = getPhysics();
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#f8fafc";
+  ctx.fillRect(0, 0, W, H);
+
+  // ---- MAIN FRONT VIEW (x = 14..456) ----
+  const midX = 236;
+
+  // External lab stand holding the wire frame rigidly (does NOT touch scale!)
+  ctx.fillStyle = "#475569";
+  ctx.fillRect(36, 372, 62, 12); // Stand base left
+  ctx.fillRect(60, 44, 10, 330); // Vertical rod
+  ctx.fillRect(60, 44, 210, 8);  // Top horizontal arm
+  ctx.fillStyle = "#334155"; ctx.font = "bold 11px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText("Giá đỡ độc lập (giữ cố định khung dây)", 78, 36);
+
+  // Vertical suspension copper leads down to wire in gap
+  ctx.strokeStyle = "#b45309"; ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.moveTo(midX - 24, 52); ctx.lineTo(midX - 24, 162);
+  ctx.moveTo(midX + 24, 52); ctx.lineTo(midX + 24, 162);
+  ctx.stroke();
+
+  // Digital electronic balance (scale)
+  const scaleTopY = 296;
+  // Weighing pan (moves 1-4 px down/up visually with dm)
+  const panShift = Math.max(-4, Math.min(4, ph.dmGram * 0.04));
+  const panY = scaleTopY - 12 + panShift;
+  ctx.fillStyle = "#94a3b8"; ctx.strokeStyle = "#334155"; ctx.lineWidth = 2;
+  ctx.fillRect(midX - 102, panY, 204, 10);
+  ctx.strokeRect(midX - 102, panY, 204, 10);
+  ctx.fillStyle = "#64748b";
+  ctx.fillRect(midX - 12, panY + 10, 24, scaleTopY - panY - 6);
+
+  // Scale chassis
+  ctx.fillStyle = "#e2e8f0"; ctx.strokeStyle = "#334155"; ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.roundRect(midX - 124, scaleTopY, 248, 88, 12); ctx.fill(); ctx.stroke();
+
+  // LCD screen on scale
+  ctx.fillStyle = "#064e3b";
+  ctx.beginPath(); ctx.roundRect(midX - 88, scaleTopY + 18, 176, 46, 7); ctx.fill();
+  ctx.strokeStyle = "#10b981"; ctx.lineWidth = 1.5; ctx.stroke();
+
+  ctx.fillStyle = "#6ee7b7"; ctx.font = "bold 24px Consolas, monospace"; ctx.textAlign = "center";
+  ctx.fillText(`${fmt(ph.scaleGram, 2)} g`, midX, scaleTopY + 49);
+  ctx.fillStyle = "#475569"; ctx.font = "bold 10.5px Segoe UI";
+  ctx.fillText(`CÂN ĐIỆN TỬ (m₀ = 250,00 g · Δm = ${ph.dmGram >= 0 ? "+" : "−"}${fmt(Math.abs(ph.dmGram), 2)} g)`, midX, scaleTopY + 78);
+
+  // ---- U-SHAPED MAGNET ON THE WEIGHING PAN ----
+  const magBotY = panY;
+  const magTopY = magBotY - 166;
+  // Base iron yoke
+  ctx.fillStyle = "#334155";
+  ctx.fillRect(midX - 90, magBotY - 26, 180, 26);
+  // Left arm: Pole N (red)
+  ctx.fillStyle = "#dc2626";
+  ctx.fillRect(midX - 90, magTopY, 44, 140);
+  ctx.strokeStyle = "#7f1d1d"; ctx.lineWidth = 2;
+  ctx.strokeRect(midX - 90, magTopY, 44, 140);
+  // Right arm: Pole S (blue)
+  ctx.fillStyle = "#2563eb";
+  ctx.fillRect(midX + 46, magTopY, 44, 140);
+  ctx.strokeStyle = "#1e3a8a"; ctx.lineWidth = 2;
+  ctx.strokeRect(midX + 46, magTopY, 44, 140);
+
+  ctx.fillStyle = "#ffffff"; ctx.font = "bold 22px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("N", midX - 68, magTopY + 76);
+  ctx.fillText("S", midX + 68, magTopY + 76);
+
+  // Uniform B-field lines from N to S (density reflects B)
+  const nLines = Math.max(3, Math.round(2 + ph.B * 7));
+  for (let i = 0; i < nLines; i++) {
+    const ly = magTopY + 18 + (i / (nLines - 1)) * 96;
+    ctx.strokeStyle = "rgba(21, 128, 61, 0.55)"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(midX - 42, ly); ctx.lineTo(midX + 40, ly); ctx.stroke();
+    // small arrowhead
+    ctx.fillStyle = "#15803d";
+    ctx.beginPath(); ctx.moveTo(midX + 42, ly); ctx.lineTo(midX + 34, ly - 3.5); ctx.lineTo(midX + 34, ly + 3.5); ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = "#15803d"; ctx.font = "bold 12.5px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText(`B = ${fmt(ph.B, 2)} T`, midX, magTopY - 8);
+
+  // ---- WIRE CROSS-SECTION / FRAME SEGMENT IN FIELD ----
+  const wireY = magTopY + 66;
+  // Perspective horizontal bar representing the wire segment at angle alpha
+  const halfProj = 32 * Math.cos(ph.rad);
+  ctx.strokeStyle = "#d97706"; ctx.lineWidth = 10; ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(midX - halfProj, wireY);
+  ctx.lineTo(midX + halfProj, wireY);
+  ctx.stroke();
+
+  // Circle indicator for current direction at center of wire
+  ctx.fillStyle = "#fef3c7"; ctx.strokeStyle = "#b45309"; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(midX, wireY, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  if (ph.I > 0) {
+    // Dot (out of screen)
+    ctx.fillStyle = "#b45309";
+    ctx.beginPath(); ctx.arc(midX, wireY, 4.5, 0, Math.PI * 2); ctx.fill();
+  } else if (ph.I < 0) {
+    // Cross (into screen)
+    ctx.strokeStyle = "#b45309"; ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(midX - 6, wireY - 6); ctx.lineTo(midX + 6, wireY + 6);
+    ctx.moveTo(midX + 6, wireY - 6); ctx.lineTo(midX - 6, wireY + 6);
+    ctx.stroke();
+  }
+
+  // ---- MAGNETIC FORCE VECTOR F (ON WIRE) & REACTION F' (ON MAGNET) ----
+  if (ph.Fmag > 0.002) {
+    const fLen = 22 + ph.Fmag * 62; // scaled cleanly
+    const dir = ph.Fsigned > 0 ? -1 : 1; // canvas -y is UP
+    drawArrow(midX, wireY + dir * 15, midX, wireY + dir * (15 + fLen), "#dc2626", 4);
+    ctx.fillStyle = "#dc2626"; ctx.font = "bold 12.5px Segoe UI"; ctx.textAlign = "left";
+    ctx.fillText(`F = ${fmt(ph.Fmag, 3)} N`, midX + 14, wireY + dir * (20 + fLen * 0.65));
+
+    // Reaction vector F' acting on U-magnet (opposite direction!)
+    const rDir = -dir;
+    const ryStart = magBotY - 12;
+    drawArrow(midX + 106, ryStart, midX + 106, ryStart + rDir * Math.min(46, fLen * 0.7), "#7c3aed", 3.2);
+    ctx.fillStyle = "#7c3aed"; ctx.font = "bold 11.5px Segoe UI"; ctx.textAlign = "left";
+    ctx.fillText(rDir > 0 ? "F' (đẩy cân)" : "F' (nâng cân)", midX + 114, ryStart + rDir * 24);
+  }
+
+  // ---- RIGHT INSET 1: TOP-DOWN VIEW SHOWING ANGLE ALPHA (x = 468..668, y = 16..204) ----
+  ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.roundRect(468, 16, 200, 188, 10); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#1b365d"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("GÓC NHÌN TỪ TRÊN XUỐNG", 568, 36);
+
+  const tx = 568, ty = 116;
+  // N (left) and S (right) poles from top
+  ctx.fillStyle = "#dc2626"; ctx.fillRect(482, 74, 24, 84);
+  ctx.fillStyle = "#2563eb"; ctx.fillRect(630, 74, 24, 84);
+  ctx.fillStyle = "#fff"; ctx.font = "bold 13px Segoe UI";
+  ctx.fillText("N", 494, 121); ctx.fillText("S", 642, 121);
+
+  // B lines
+  for (let k = -1; k <= 1; k++) {
+    drawArrow(510, ty + k * 24, 624, ty + k * 24, "rgba(21,128,61,0.5)", 1.6);
+  }
+
+  // Wire segment rotated by alpha relative to B (horizontal axis)
+  const wR = 54;
+  const wx = Math.cos(ph.rad) * wR;
+  const wy = Math.sin(ph.rad) * wR;
+  ctx.strokeStyle = "#d97706"; ctx.lineWidth = 5; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(tx - wx, ty - wy); ctx.lineTo(tx + wx, ty + wy); ctx.stroke();
+
+  // Animated current flow dots along top-down wire
+  if (Math.abs(ph.I) > 0.1) {
+    const sgn = ph.I > 0 ? 1 : -1;
+    ctx.fillStyle = "#fef08a";
+    for (let k = 0; k < 4; k++) {
+      let u = ((k / 4) + chargePhase * sgn) % 1;
+      if (u < 0) u += 1;
+      const px = (tx - wx) + u * (2 * wx);
+      const py = (ty - wy) + u * (2 * wy);
+      ctx.beginPath(); ctx.arc(px, py, 3, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  // Angle arc alpha
+  if (ph.deg > 0) {
+    ctx.strokeStyle = "#1e40af"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(tx, ty, 24, 0, ph.rad); ctx.stroke();
+  }
+  ctx.fillStyle = "#1e40af"; ctx.font = "bold 11.5px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText(`α = ${ph.deg}° (sin α = ${fmt(ph.sinA, 2)})`, 568, 192);
+
+  // ---- RIGHT INSET 2: LEFT-HAND RULE SUMMARY (x = 468..668, y = 216..394) ----
+  ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.roundRect(468, 216, 200, 178, 10); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = "#1b365d"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("QUY TẮC BÀN TAY TRÁI", 568, 238);
+
+  ctx.textAlign = "left"; ctx.font = "11.5px Segoe UI";
+  ctx.fillStyle = "#15803d"; ctx.fillText("• B (N→S): Đâm vào lòng tay", 480, 264);
+  ctx.fillStyle = "#b45309";
+  ctx.fillText(`• I (${ph.I > 0 ? "⊙ Ra" : ph.I < 0 ? "⊗ Vào" : "0 A"}): Cổ tay → ngón`, 480, 288);
+  ctx.fillStyle = "#dc2626";
+  ctx.fillText(`• F (ngón cái): ${ph.Fsigned > 0 ? "Hướng LÊN" : ph.Fsigned < 0 ? "Hướng XUỐNG" : "Bằng 0"}`, 480, 312);
+
+  // Scale change callout badge
+  ctx.fillStyle = ph.Fsigned > 0 ? "#dcfce7" : ph.Fsigned < 0 ? "#fef3c7" : "#f1f5f9";
+  ctx.strokeStyle = ph.Fsigned > 0 ? "#16a34a" : ph.Fsigned < 0 ? "#d97706" : "#94a3b8";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.roundRect(480, 330, 176, 48, 8); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#0f172a"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText(
+    ph.Fsigned > 0 ? "Cân TĂNG (nhận phản lực ↓)" : ph.Fsigned < 0 ? "Cân GIẢM (chịu lực nâng ↑)" : "Số chỉ cân không đổi",
+    568, 352
+  );
+  ctx.fillStyle = "#1e40af"; ctx.font = "bold 12px Segoe UI";
+  ctx.fillText(`B = F / (|I|L sinα) = ${fmt(ph.B, 2)} T`, 568, 370);
+}
+
+function drawGraph() {
+  const W = gCanvas.width, H = gCanvas.height;
+  const ph = getPhysics();
+  gCtx.clearRect(0, 0, W, H);
+  gCtx.fillStyle = "#ffffff"; gCtx.fillRect(0, 0, W, H);
+
+  const padL = 48, padR = 18, padT = 24, padB = 28;
+  const pw = W - padL - padR, phH = H - padT - padB;
+
+  gCtx.strokeStyle = "#e2e8f0"; gCtx.lineWidth = 1;
+  for (let k = 1; k <= 4; k++) {
+    const gy = H - padB - (phH * k) / 4;
+    gCtx.beginPath(); gCtx.moveTo(padL, gy); gCtx.lineTo(W - padR, gy); gCtx.stroke();
+  }
+
+  gCtx.strokeStyle = "#334155"; gCtx.lineWidth = 1.5;
+  gCtx.beginPath(); gCtx.moveTo(padL, padT); gCtx.lineTo(padL, H - padB); gCtx.lineTo(W - padR, H - padB); gCtx.stroke();
+
+  const maxF = 1.05;
+  gCtx.fillStyle = "#475569"; gCtx.font = "10px Segoe UI"; gCtx.textAlign = "right";
+  [0, 0.25, 0.5, 0.75, 1.0].forEach((fv) => {
+    gCtx.fillText(fmt(fv, 2), padL - 5, H - padB - (fv / maxF) * phH + 3.5);
+  });
+
+  if (graphMode === "I") {
+    gCtx.fillStyle = "#1b365d"; gCtx.font = "bold 11.5px Segoe UI"; gCtx.textAlign = "left";
+    gCtx.fillText("Độ lớn lực từ F (N) theo |I| (tuyến tính)", padL + 4, 15);
+    gCtx.fillStyle = "#475569"; gCtx.font = "10px Segoe UI"; gCtx.textAlign = "center";
+    for (let iv = 0; iv <= 5; iv++) gCtx.fillText(iv + " A", padL + (iv / 5) * pw, H - 10);
+
+    // Line F = B * I * L * sinA
+    const f5 = ph.B * 5 * L_WIRE * ph.sinA;
+    gCtx.strokeStyle = "#1e40af"; gCtx.lineWidth = 2.8;
+    gCtx.beginPath();
+    gCtx.moveTo(padL, H - padB);
+    gCtx.lineTo(padL + pw, H - padB - (f5 / maxF) * phH);
+    gCtx.stroke();
+
+    const cx = padL + (Math.abs(ph.I) / 5) * pw;
+    const cy = H - padB - (ph.Fmag / maxF) * phH;
+    gCtx.fillStyle = "#dc2626"; gCtx.beginPath(); gCtx.arc(cx, cy, 5.5, 0, Math.PI * 2); gCtx.fill();
+    gCtx.strokeStyle = "#fff"; gCtx.lineWidth = 2; gCtx.stroke();
+  } else {
+    gCtx.fillStyle = "#1b365d"; gCtx.font = "bold 11.5px Segoe UI"; gCtx.textAlign = "left";
+    gCtx.fillText("Độ lớn lực từ F (N) theo góc α (hàm sin α)", padL + 4, 15);
+    gCtx.fillStyle = "#475569"; gCtx.font = "10px Segoe UI"; gCtx.textAlign = "center";
+    [0, 30, 60, 90].forEach((dv) => gCtx.fillText(dv + "°", padL + (dv / 90) * pw, H - 10));
+
+    gCtx.strokeStyle = "#d97706"; gCtx.lineWidth = 2.8;
+    gCtx.beginPath();
+    for (let d = 0; d <= 90; d += 2) {
+      const f = ph.B * Math.abs(ph.I) * L_WIRE * Math.sin((d * Math.PI) / 180);
+      const px = padL + (d / 90) * pw;
+      const py = H - padB - (f / maxF) * phH;
+      if (d === 0) gCtx.moveTo(px, py); else gCtx.lineTo(px, py);
+    }
+    gCtx.stroke();
+
+    const cx = padL + (ph.deg / 90) * pw;
+    const cy = H - padB - (ph.Fmag / maxF) * phH;
+    gCtx.fillStyle = "#dc2626"; gCtx.beginPath(); gCtx.arc(cx, cy, 5.5, 0, Math.PI * 2); gCtx.fill();
+    gCtx.strokeStyle = "#fff"; gCtx.lineWidth = 2; gCtx.stroke();
+  }
+}
+
+function loop(ts) {
+  const dt = Math.min(0.04, (ts - lastTs) / 1000);
+  lastTs = ts;
+  chargePhase = (chargePhase + dt * (0.4 + Math.abs(Number(iSlider.value)) * 0.25)) % 1;
+  if (sweeping) {
+    let val = Number(iSlider.value) + sweepDir * 2.2 * (slowMo ? 0.3 : 1.0) * dt;
+    if (val >= 5) { val = 5; sweepDir = -1; }
+    if (val <= -5) { val = -5; sweepDir = 1; }
+    iSlider.value = val;
+    updateUI();
+    drawGraph();
+  }
+  drawSim();
+  requestAnimationFrame(loop);
+}
+
+iSlider.oninput = () => { updateUI(); drawGraph(); };
+bSlider.oninput = () => { updateUI(); drawGraph(); };
+aSlider.oninput = () => { updateUI(); drawGraph(); };
+
+renderLabFooterNav("vl12-04");
+updateUI();
+drawGraph();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

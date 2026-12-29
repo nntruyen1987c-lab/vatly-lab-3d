@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chuyển động tròn đều &amp; Định luật Hooke — Vật lí 10</title>
+<link rel="stylesheet" href="lab-core.css">
+<style>
+.k-selector {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+.k-btn {
+  flex: 1;
+  padding: 7px 6px;
+  border-radius: 7px;
+  border: 1.5px solid #cbd5e1;
+  background: #fff;
+  color: #1b365d;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.14s;
+}
+.k-btn.active {
+  background: #1e40af;
+  color: #fff;
+  border-color: #1e40af;
+}
+</style>
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 10</span>
+    <div class="lab-title-block">
+      <h1>🎡 Chuyển động tròn đều (Lực hướng tâm) &amp; Định luật Hooke</h1>
+      <p>Vật lí 10 · Bài 31–33 (KNTT) — Vectơ vận tốc tiếp tuyến, gia tốc hướng tâm &amp; đồ thị biến dạng lò xo F–Δl</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span id="stageHeading">Chuyển động tròn đều — Vectơ v⃗ tiếp tuyến &amp; a⃗_ht hướng tâm</span>
+      <span class="sgk-tag">Vật lí 10 · Bài 31–33</span>
+    </h2>
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tabCircle" onclick="setMode('circle')">1. Chuyển động tròn đều (v, a_ht)</button>
+      <button class="mode-tab" id="tabHooke" onclick="setMode('hooke')">2. Định luật Hooke (F = k·|Δl|)</button>
+    </div>
+    <div class="canvas-stage">
+      <canvas id="mainCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar" id="formulaBar">
+      T = 2π / ω &nbsp;|&nbsp; f = 1 / T &nbsp;|&nbsp; v = ω·r &nbsp;|&nbsp; a_ht = v² / r = ω²·r &nbsp;|&nbsp; F_ht = m·a_ht
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <!-- Mode 1: Circular Motion -->
+    <div id="panelCircle">
+      <h2><span>Thông số quỹ đạo tròn đều</span><span class="sgk-tag">v⃗ ⊥ a⃗_ht</span></h2>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Bán kính quỹ đạo r</span><span class="ctrl-val" id="rVal">3,0 m</span></div>
+        <input type="range" id="rSlider" min="1" max="5" step="0.2" value="3">
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Tốc độ góc ω</span><span class="ctrl-val" id="wVal">1,5 rad/s</span></div>
+        <input type="range" id="wSlider" min="0.5" max="4" step="0.1" value="1.5">
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Khối lượng vật m</span><span class="ctrl-val" id="mVal">1,0 kg</span></div>
+        <input type="range" id="mSlider" min="0.5" max="5" step="0.5" value="1">
+      </div>
+
+      <div class="btn-row">
+        <button class="lab-btn accent" id="btnCirclePlay" onclick="toggleCircle()">⏸ Tạm dừng</button>
+        <button class="lab-btn ghost" onclick="resetCircle()">↺ Đặt lại góc</button>
+      </div>
+
+      <div class="metrics-grid cols3">
+        <div class="metric-box"><div class="metric-lbl">Chu kì T</div><div class="metric-num" id="cT">4,19 s</div></div>
+        <div class="metric-box"><div class="metric-lbl">Tần số f</div><div class="metric-num" id="cF">0,24 Hz</div></div>
+        <div class="metric-box highlight"><div class="metric-lbl">Tốc độ dài v</div><div class="metric-num" id="cV">4,50 m/s</div></div>
+        <div class="metric-box warn"><div class="metric-lbl">Gia tốc a_ht</div><div class="metric-num" id="cAht">6,75 m/s²</div></div>
+        <div class="metric-box good"><div class="metric-lbl">Lực hướng tâm F_ht</div><div class="metric-num" id="cFht">6,75 N</div></div>
+        <div class="metric-box"><div class="metric-lbl">Góc quay θ</div><div class="metric-num" id="cTheta">0°</div></div>
+      </div>
+
+      <div class="insight-box" id="insightCircle">
+        <strong>Tính chất đặc trưng:</strong> Dù tốc độ dài <b>v</b> không đổi độ lớn, hướng của <b>v⃗</b> liên tục đổi tiếp tuyến với đường tròn nên luôn tồn tại gia tốc hướng tâm <b>a⃗_ht</b> (và lực hướng tâm <b>F⃗_ht</b>) vuông góc với <b>v⃗</b>, hướng vào tâm O!
+      </div>
+    </div>
+
+    <!-- Mode 2: Hooke's Law -->
+    <div id="panelHooke" style="display:none;">
+      <h2><span>Thí nghiệm Định luật Hooke &amp; Đồ thị F–Δl</span><span class="sgk-tag">l₀ = 20 cm</span></h2>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Chọn độ cứng lò xo k</span><span class="ctrl-val" id="kVal">100 N/m</span></div>
+        <div class="k-selector">
+          <button class="k-btn" id="kBtn50" onclick="selectK(50)">50 N/m<br><span style="font-size:10px;font-weight:600;">Mềm</span></button>
+          <button class="k-btn active" id="kBtn100" onclick="selectK(100)">100 N/m<br><span style="font-size:10px;font-weight:600;">Trung bình</span></button>
+          <button class="k-btn" id="kBtn200" onclick="selectK(200)">200 N/m<br><span style="font-size:10px;font-weight:600;">Cứng</span></button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Lực kéo F (= lực đàn hồi F_đh)</span><span class="ctrl-val" id="fVal">10,0 N</span></div>
+        <input type="range" id="fSlider" min="0" max="20" step="0.5" value="10">
+      </div>
+
+      <div class="btn-row">
+        <button class="lab-btn navy" onclick="logHookePoint()">💾 Ghi điểm đo</button>
+        <button class="lab-btn ghost" onclick="resetHooke()">↺ Đặt lại</button>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-box highlight"><div class="metric-lbl">Độ cứng k</div><div class="metric-num" id="hK">100 N/m</div></div>
+        <div class="metric-box"><div class="metric-lbl">Lực kéo F</div><div class="metric-num" id="hF">10,0 N</div></div>
+        <div class="metric-box good"><div class="metric-lbl">Độ dãn Δl (mét)</div><div class="metric-num" id="hDlm">0,100 m</div></div>
+        <div class="metric-box warn"><div class="metric-lbl">Độ dãn Δl (cm)</div><div class="metric-num" id="hDlcm">10,0 cm</div></div>
+      </div>
+
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Điểm</th>
+            <th>k (N/m)</th>
+            <th>F (N)</th>
+            <th>Δl (m)</th>
+            <th>Tỉ số F / Δl</th>
+          </tr>
+        </thead>
+        <tbody id="hookeTableBody">
+          <tr><td colspan="5" style="color:#64748b;">Kéo lực F và bấm "💾 Ghi điểm đo" (tối đa 4 điểm trên đồ thị)</td></tr>
+        </tbody>
+      </table>
+
+      <div class="insight-box" id="insightHooke">
+        <strong>Định luật Hooke:</strong> Trong giới hạn đàn hồi, độ lớn lực đàn hồi tỉ lệ thuận với độ biến dạng của lò xo: <b>F = k·|Δl|</b>. Độ dốc đường thẳng trên đồ thị (F–Δl) chính bằng độ cứng <b>k</b>!
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const canvas = document.getElementById("mainCanvas");
+const ctx = canvas.getContext("2d");
+
+let mode = "circle"; // "circle" | "hooke"
+
+// Mode 1 state
+const rSlider = document.getElementById("rSlider");
+const wSlider = document.getElementById("wSlider");
+const mSlider = document.getElementById("mSlider");
+const btnCirclePlay = document.getElementById("btnCirclePlay");
+let circleRunning = true;
+let theta = 0.6; // radians
+let trail = [];
+
+// Mode 2 state
+const fSlider = document.getElementById("fSlider");
+let springK = 100;
+let dispDl = 0.10; // animated visual elongation (m)
+let dispVel = 0;
+let hookeLogs = [];
+
+let lastTs = performance.now();
+
+function fmt(n, d = 2) {
+  return (Math.abs(n) < 1e-9 ? 0 : n).toFixed(d).replace(".", ",");
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById("tabCircle").classList.toggle("active", m === "circle");
+  document.getElementById("tabHooke").classList.toggle("active", m === "hooke");
+  document.getElementById("panelCircle").style.display = m === "circle" ? "" : "none";
+  document.getElementById("panelHooke").style.display = m === "hooke" ? "" : "none";
+  document.getElementById("stageHeading").textContent = m === "circle"
+    ? "Chuyển động tròn đều — Vectơ v⃗ tiếp tuyến & a⃗_ht hướng tâm"
+    : "Lò xo dãn tỉ lệ thực & Đồ thị đường thẳng Định luật Hooke (F–Δl)";
+  document.getElementById("formulaBar").innerHTML = m === "circle"
+    ? "T = 2π / ω &nbsp;|&nbsp; f = 1 / T &nbsp;|&nbsp; v = ω·r &nbsp;|&nbsp; a_ht = v² / r = ω²·r &nbsp;|&nbsp; F_ht = m·a_ht"
+    : "Định luật Hooke: F_đh = k · |Δl| &nbsp;⇒&nbsp; Δl = F / k &nbsp;|&nbsp; Độ dốc đồ thị (F–Δl) chính bằng độ cứng k (N/m)";
+  if (window.LabAudio) LabAudio.playClick();
+  updateLabels();
+}
+
+function selectK(kVal) {
+  springK = kVal;
+  [50, 100, 200].forEach((k) => {
+    document.getElementById("kBtn" + k).classList.toggle("active", k === kVal);
+  });
+  if (window.LabAudio) LabAudio.playBounce();
+  updateLabels();
+}
+
+function toggleCircle() {
+  circleRunning = !circleRunning;
+  btnCirclePlay.textContent = circleRunning ? "⏸ Tạm dừng" : "▶ Phát";
+  btnCirclePlay.className = circleRunning ? "lab-btn accent" : "lab-btn primary";
+  if (window.LabAudio) LabAudio.playClick();
+}
+
+function resetCircle() {
+  theta = 0;
+  trail = [];
+  if (window.LabAudio) LabAudio.playClick();
+  updateLabels();
+}
+
+function logHookePoint() {
+  const F = Number(fSlider.value);
+  const dl = F / springK;
+  if (hookeLogs.length >= 4) hookeLogs.shift();
+  hookeLogs.push({ k: springK, F, dl });
+  if (window.LabAudio) LabAudio.playSuccess();
+  renderHookeTable();
+}
+
+function resetHooke() {
+  fSlider.value = 0;
+  hookeLogs = [];
+  if (window.LabAudio) LabAudio.playClick();
+  updateLabels();
+  renderHookeTable();
+}
+
+function renderHookeTable() {
+  const tb = document.getElementById("hookeTableBody");
+  if (hookeLogs.length === 0) {
+    tb.innerHTML = `<tr><td colspan="5" style="color:#64748b;">Kéo lực F và bấm "💾 Ghi điểm đo" (tối đa 4 điểm trên đồ thị)</td></tr>`;
+    return;
+  }
+  tb.innerHTML = hookeLogs.map((p, i) => `
+    <tr>
+      <td><b>#${i + 1}</b></td>
+      <td>${p.k}</td>
+      <td>${fmt(p.F, 1)}</td>
+      <td>${fmt(p.dl, 3)}</td>
+      <td><b>${p.dl > 1e-6 ? fmt(p.F / p.dl, 0) + " N/m" : "—"}</b></td>
+    </tr>
+  `).join("");
+}
+
+function updateLabels() {
+  // Mode 1
+  const r = Number(rSlider.value);
+  const w = Number(wSlider.value);
+  const m = Number(mSlider.value);
+  const T = (2 * Math.PI) / w;
+  const f = 1 / T;
+  const v = w * r;
+  const aht = w * w * r;
+  const fht = m * aht;
+
+  document.getElementById("rVal").textContent = fmt(r, 1) + " m";
+  document.getElementById("wVal").textContent = fmt(w, 1) + " rad/s";
+  document.getElementById("mVal").textContent = fmt(m, 1) + " kg";
+  document.getElementById("cT").textContent = fmt(T, 2) + " s";
+  document.getElementById("cF").textContent = fmt(f, 2) + " Hz";
+  document.getElementById("cV").textContent = fmt(v, 2) + " m/s";
+  document.getElementById("cAht").textContent = fmt(aht, 2) + " m/s²";
+  document.getElementById("cFht").textContent = fmt(fht, 2) + " N";
+  document.getElementById("cTheta").textContent = Math.round(((theta * 180) / Math.PI) % 360) + "°";
+
+  // Mode 2
+  const F = Number(fSlider.value);
+  const dl = F / springK;
+  document.getElementById("kVal").textContent = springK + " N/m";
+  document.getElementById("fVal").textContent = fmt(F, 1) + " N";
+  document.getElementById("hK").textContent = springK + " N/m";
+  document.getElementById("hF").textContent = fmt(F, 1) + " N";
+  document.getElementById("hDlm").textContent = fmt(dl, 3) + " m";
+  document.getElementById("hDlcm").textContent = fmt(dl * 100, 1) + " cm";
+
+  const ih = document.getElementById("insightHooke");
+  ih.innerHTML = F < 0.05
+    ? `<strong>Trạng thái tự nhiên (F = 0 N):</strong> Lò xo giữ nguyên chiều dài tự nhiên l₀ = 20,0 cm, độ dãn Δl = 0 cm. Hãy kéo thanh trượt lực F!`
+    : `<strong>Định luật Hooke (k = ${springK} N/m):</strong> Kéo lực F = <b>${fmt(F, 1)} N</b> làm lò xo dãn <b>Δl = F/k = ${fmt(dl, 3)} m (${fmt(dl * 100, 1)} cm)</b>. Thử đổi k giữa 50, 100, 200 N/m để thấy lò xo cứng hơn có độ dốc lớn hơn!`;
+}
+
+function drawArrow(x1, y1, x2, y2, color, lw = 3) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  if (len < 3) return;
+  const ang = Math.atan2(dy, dx);
+  const head = Math.min(11, Math.max(6.5, len * 0.30));
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = lw;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2 - Math.cos(ang) * head * 0.6, y2 - Math.sin(ang) * head * 0.6);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - head * Math.cos(ang - 0.42), y2 - head * Math.sin(ang - 0.42));
+  ctx.lineTo(x2 - head * Math.cos(ang + 0.42), y2 - head * Math.sin(ang + 0.42));
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawPill(text, x, y, color, bg = "rgba(255,255,255,0.92)") {
+  ctx.save();
+  ctx.font = "bold 11.5px Segoe UI";
+  const w = ctx.measureText(text).width + 10;
+  const h = 19;
+  const rx = Math.max(6, Math.min(canvas.width - w - 6, x - w / 2));
+  const ry = Math.max(6, Math.min(canvas.height - h - 6, y - h / 2));
+  ctx.fillStyle = bg;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.roundRect(rx, ry, w, h, 5);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, rx + w / 2, ry + h / 2 + 0.5);
+  ctx.restore();
+}
+
+/* ================= MODE 1: UNIFORM CIRCULAR MOTION ================= */
+function drawCircularScene() {
+  const W = canvas.width, H = canvas.height;
+  const r = Number(rSlider.value);
+  const w = Number(wSlider.value);
+  const m = Number(mSlider.value);
+  const v = w * r;
+  const aht = w * w * r;
+  const fht = m * aht;
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#f8fafc";
+  ctx.fillRect(0, 0, W, H);
+
+  const cx = 235, cy = 208;
+  const pxPerM = 27; // r=5 m => 135 px radius
+  const Rpx = r * pxPerM;
+
+  // Faint concentric meter reference rings (1..5 m)
+  ctx.font = "10px Segoe UI";
+  ctx.textAlign = "left";
+  for (let rm = 1; rm <= 5; rm++) {
+    ctx.strokeStyle = rm === Math.round(r) ? "#cbd5e1" : "#e2e8f0";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(cx, cy, rm * pxPerM, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillText(rm + "m", cx + rm * pxPerM + 3, cy - 3);
+  }
+
+  // Reference axes through O
+  ctx.save();
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(cx - 150, cy); ctx.lineTo(cx + 150, cy);
+  ctx.moveTo(cx, cy - 150); ctx.lineTo(cx, cy + 150);
+  ctx.stroke();
+  ctx.restore();
+
+  // Active circular orbit
+  ctx.strokeStyle = "#1b365d";
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.arc(cx, cy, Rpx, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Motion trail
+  for (let i = 1; i < trail.length; i++) {
+    const alpha = (i / trail.length) * 0.55;
+    ctx.strokeStyle = `rgba(30, 64, 175, ${alpha})`;
+    ctx.lineWidth = 3.5 * (i / trail.length);
+    ctx.beginPath();
+    ctx.moveTo(trail[i - 1][0], trail[i - 1][1]);
+    ctx.lineTo(trail[i][0], trail[i][1]);
+    ctx.stroke();
+  }
+
+  // Current object position M (counterclockwise: x = cx + R cosθ, y = cy - R sinθ)
+  const ux = Math.cos(theta), uy = -Math.sin(theta); // radial outward unit vector
+  const tx = -Math.sin(theta), ty = -Math.cos(theta); // tangent unit vector (CCW)
+  const mx = cx + Rpx * ux;
+  const my = cy + Rpx * uy;
+
+  // Radius arm OM
+  ctx.strokeStyle = "#64748b";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(mx, my);
+  ctx.stroke();
+
+  // Swept angle arc
+  ctx.strokeStyle = "#0f766e";
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.arc(cx, cy, Math.min(26, Rpx * 0.55), -(theta % (Math.PI * 2)), 0);
+  ctx.stroke();
+
+  // Center point O
+  ctx.fillStyle = "#1b365d";
+  ctx.beginPath();
+  ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#1b365d";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "right";
+  ctx.fillText("O", cx - 9, cy + 15);
+
+  // Tangent velocity vector v (blue) — scaled cleanly up to 88 px
+  const vLen = Math.min(88, 22 + v * 3.4);
+  const vx2 = mx + tx * vLen;
+  const vy2 = my + ty * vLen;
+  drawArrow(mx, my, vx2, vy2, "#1e40af", 3.4);
+
+  // Centripetal acceleration/force vector a_ht / F_ht (red, strictly toward O)
+  const aLen = Math.min(Rpx - 6, Math.max(24, 18 + aht * 1.45));
+  const ax2 = mx - ux * aLen;
+  const ay2 = my - uy * aLen;
+  drawArrow(mx, my, ax2, ay2, "#dc2626", 3.4);
+
+  // Right-angle square symbol showing v ⊥ a_ht
+  const sq = 10;
+  ctx.strokeStyle = "#0f766e";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(mx + tx * sq, my + ty * sq);
+  ctx.lineTo(mx + tx * sq - ux * sq, my + ty * sq - uy * sq);
+  ctx.lineTo(mx - ux * sq, my - uy * sq);
+  ctx.stroke();
+
+  // Moving mass ball M
+  ctx.fillStyle = "#f59e0b";
+  ctx.strokeStyle = "#0f172a";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(mx, my, 8.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Smart non-overlapping labels for v and a_ht
+  drawPill("v⃗", vx2 + tx * 14, vy2 + ty * 14, "#1e40af");
+  drawPill("a⃗_ht, F⃗_ht", (mx + ax2) / 2 - tx * 34, (my + ay2) / 2 - ty * 20, "#dc2626", "#fef2f2");
+
+  // Right info panel inside canvas (x = 456..668) — live magnitude gauges
+  const px = 456, py = 18, pw = 212, ph = 374;
+  ctx.fillStyle = "#ffffff";
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.roundRect(px, py, pw, ph, 9);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#1b365d";
+  ctx.font = "bold 12.5px Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillText("Bảng kiểm chứng vectơ", px + 14, py + 24);
+  ctx.strokeStyle = "#e2e8f0";
+  ctx.beginPath(); ctx.moveTo(px + 12, py + 34); ctx.lineTo(px + pw - 12, py + 34); ctx.stroke();
+
+  const drawGauge = (gy, lbl, valTxt, frac, col) => {
+    ctx.fillStyle = "#334155";
+    ctx.font = "bold 11.5px Segoe UI";
+    ctx.textAlign = "left";
+    ctx.fillText(lbl, px + 14, gy);
+    ctx.fillStyle = col;
+    ctx.textAlign = "right";
+    ctx.fillText(valTxt, px + pw - 14, gy);
+    ctx.fillStyle = "#e2e8f0";
+    ctx.beginPath();
+    ctx.roundRect(px + 14, gy + 7, pw - 28, 12, 6);
+    ctx.fill();
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.roundRect(px + 14, gy + 7, Math.max(8, Math.min(1, frac) * (pw - 28)), 12, 6);
+    ctx.fill();
+  };
+
+  drawGauge(py + 62, "Tốc độ dài v = ωr", fmt(v, 2) + " m/s", v / 20, "#1e40af");
+  drawGauge(py + 114, "Gia tốc a_ht = ω²r", fmt(aht, 2) + " m/s²", aht / 80, "#dc2626");
+  drawGauge(py + 166, "Lực hướng tâm F_ht", fmt(fht, 2) + " N", fht / 200, "#0f766e");
+  drawGauge(py + 218, "Chu kì quay T = 2π/ω", fmt((2 * Math.PI) / w, 2) + " s", ((2 * Math.PI) / w) / 13, "#d97706");
+
+  // Highlight callout box inside right panel
+  ctx.fillStyle = "#eff6ff";
+  ctx.strokeStyle = "#93c5fd";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.roundRect(px + 12, py + 256, pw - 24, 102, 7);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#1e40af";
+  ctx.font = "bold 11.5px Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillText("Ghi nhớ SGK KNTT:", px + 22, py + 276);
+  ctx.fillStyle = "#1e293b";
+  ctx.font = "11px Segoe UI";
+  ctx.fillText("• v⃗ luôn tiếp tuyến quỹ đạo", px + 22, py + 296);
+  ctx.fillText("• a⃗_ht và F⃗_ht hướng vào tâm O", px + 22, py + 314);
+  ctx.fillText("• Góc giữa v⃗ và F⃗_ht luôn = 90°", px + 22, py + 332);
+  ctx.fillText("• Tăng ω gấp 2 ⇒ a_ht tăng gấp 4!", px + 22, py + 350);
+}
+
+/* ================= MODE 2: HOOKE'S LAW ================= */
+function drawHookeScene() {
+  const W = canvas.width, H = canvas.height;
+  const F = Number(fSlider.value);
+  const targetDl = F / springK;
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#f1f5f9";
+  ctx.fillRect(0, 0, W, H);
+
+  // LEFT HALF (x = 8..318): Precision vertical spring apparatus & ruler
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(8, 8, 310, H - 16);
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(8, 8, 310, H - 16);
+
+  ctx.fillStyle = "#1b365d";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillText(`Lò xo k = ${springK} N/m (l₀ = 20 cm)`, 20, 28);
+
+  // Stand & ceiling clamp
+  const sx = 128;
+  const yClamp = 46;
+  ctx.fillStyle = "#334155";
+  ctx.fillRect(42, yClamp - 8, 170, 10);
+  ctx.fillStyle = "#475569";
+  ctx.fillRect(46, yClamp, 10, 344);
+  ctx.fillRect(28, 386, 175, 10);
+
+  // Natural length y0 (l0 = 20 cm -> 96 px)
+  const y0 = yClamp + 96;
+  const pxPerM = 430; // 0.40 m => 172 px => yMax = 142 + 172 = 314 px (96 px left for hook & arrow!)
+  const yEnd = y0 + Math.max(0, dispDl) * pxPerM;
+
+  // Dashed reference line l0 (Δl = 0)
+  ctx.save();
+  ctx.strokeStyle = "#15803d";
+  ctx.lineWidth = 1.4;
+  ctx.setLineDash([5, 4]);
+  ctx.beginPath();
+  ctx.moveTo(64, y0);
+  ctx.lineTo(270, y0);
+  ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = "#15803d";
+  ctx.font = "bold 10.5px Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillText("l₀ (Δl = 0)", 64, y0 - 5);
+
+  // Draw realistic coiled spring from yClamp to yEnd
+  const coils = 12;
+  const coilW = springK === 200 ? 18 : springK === 100 ? 15 : 13;
+  const wireW = springK === 200 ? 3.8 : springK === 100 ? 2.8 : 2.1;
+  ctx.strokeStyle = "#1b365d";
+  ctx.lineWidth = wireW;
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(sx, yClamp + 2);
+  ctx.lineTo(sx, yClamp + 12);
+  const bodyH = Math.max(30, yEnd - yClamp - 24);
+  for (let i = 0; i <= coils; i++) {
+    const yy = yClamp + 12 + (i / coils) * bodyH;
+    const xx = (i === 0 || i === coils) ? sx : sx + (i % 2 === 1 ? -coilW : coilW);
+    ctx.lineTo(xx, yy);
+  }
+  ctx.lineTo(sx, yEnd);
+  ctx.stroke();
+
+  // Horizontal pointer arm to ruler
+  ctx.strokeStyle = "#dc2626";
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(sx, yEnd);
+  ctx.lineTo(212, yEnd);
+  ctx.stroke();
+  // Pointer triangle
+  ctx.fillStyle = "#dc2626";
+  ctx.beginPath();
+  ctx.moveTo(216, yEnd);
+  ctx.lineTo(207, yEnd - 5);
+  ctx.lineTo(207, yEnd + 5);
+  ctx.closePath();
+  ctx.fill();
+
+  // Hook & hanging mass visual
+  ctx.fillStyle = "#f59e0b";
+  ctx.strokeStyle = "#78350f";
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.roundRect(sx - 18, yEnd, 36, 22, 4);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 10.5px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText(fmt(F, 1) + " N", sx, yEnd + 15);
+
+  // Force vectors: downward F (blue) and upward F_dh (red)
+  if (F > 0.2) {
+    const arrLen = 16 + (F / 20) * 44;
+    drawArrow(sx, yEnd + 22, sx, Math.min(H - 22, yEnd + 22 + arrLen), "#1e40af", 3.2);
+    drawPill("F⃗ kéo", sx - 38, Math.min(H - 24, yEnd + 22 + arrLen * 0.6), "#1e40af");
+    drawArrow(sx - 26, yEnd, sx - 26, Math.max(yClamp + 16, yEnd - arrLen), "#dc2626", 2.8);
+    drawPill("F⃗_đh", sx - 58, Math.max(yClamp + 24, yEnd - arrLen * 0.55), "#dc2626", "#fef2f2");
+  }
+
+  // Precision cm ruler (0..40 cm starting at y0)
+  const rx = 222;
+  ctx.fillStyle = "#fef9c3";
+  ctx.strokeStyle = "#ca8a04";
+  ctx.lineWidth = 1.4;
+  ctx.fillRect(rx, y0 - 8, 48, 0.42 * pxPerM + 16);
+  ctx.strokeRect(rx, y0 - 8, 48, 0.42 * pxPerM + 16);
+
+  ctx.font = "10px Segoe UI";
+  ctx.textAlign = "left";
+  for (let cm = 0; cm <= 40; cm += 2) {
+    const ry = y0 + (cm / 100) * pxPerM;
+    const major = cm % 10 === 0;
+    ctx.strokeStyle = "#78350f";
+    ctx.lineWidth = major ? 1.4 : 0.8;
+    ctx.beginPath();
+    ctx.moveTo(rx, ry);
+    ctx.lineTo(rx + (major ? 14 : 8), ry);
+    ctx.stroke();
+    if (major) {
+      ctx.fillStyle = "#78350f";
+      ctx.fillText(cm + " cm", rx + 16, ry + 3.5);
+    }
+  }
+
+  // Delta-l dimension label on right of ruler
+  if (targetDl > 0.005) {
+    ctx.fillStyle = "#dc2626";
+    ctx.font = "bold 11.5px Segoe UI";
+    ctx.textAlign = "center";
+    ctx.fillText(`Δl = ${fmt(targetDl * 100, 1)} cm`, rx + 24, y0 + 0.42 * pxPerM + 26);
+  }
+
+  // RIGHT HALF (x = 328..672): F - Δl Linear Graph
+  const gx = 328, gy = 8, gw = 344, gh = H - 16;
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(gx, gy, gw, gh);
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(gx, gy, gw, gh);
+
+  const padL = 46, padR = 20, padT = 36, padB = 42;
+  const px0 = gx + padL, py0 = gy + padT, pw = gw - padL - padR, ph = gh - padT - padB;
+  const maxDl = 0.42, maxF = 22;
+  const mapX = (dl) => px0 + (dl / maxDl) * pw;
+  const mapY = (fv) => py0 + ph - (fv / maxF) * ph;
+
+  ctx.fillStyle = "#1b365d";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillText("Đồ thị Định luật Hooke: F theo Δl", gx + 12, gy + 22);
+
+  // Gridlines
+  ctx.font = "10.5px Segoe UI";
+  ctx.textAlign = "right";
+  for (let fv = 0; fv <= 20; fv += 5) {
+    const py = mapY(fv);
+    ctx.strokeStyle = fv === 0 ? "#334155" : "#e2e8f0";
+    ctx.lineWidth = fv === 0 ? 1.5 : 1;
+    ctx.beginPath(); ctx.moveTo(px0, py); ctx.lineTo(px0 + pw, py); ctx.stroke();
+    ctx.fillStyle = "#475569";
+    ctx.fillText(fv, px0 - 6, py + 4);
+  }
+  ctx.textAlign = "center";
+  for (let dl = 0; dl <= 0.401; dl += 0.1) {
+    const px = mapX(dl);
+    ctx.strokeStyle = dl === 0 ? "#334155" : "#e2e8f0";
+    ctx.lineWidth = dl === 0 ? 1.5 : 1;
+    ctx.beginPath(); ctx.moveTo(px, py0); ctx.lineTo(px, py0 + ph); ctx.stroke();
+    ctx.fillStyle = "#475569";
+    ctx.fillText(fmt(dl, 1), px, py0 + ph + 15);
+  }
+  ctx.fillStyle = "#1b365d";
+  ctx.font = "bold 11px Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillText("F (N)", gx + 8, py0 - 4);
+  ctx.textAlign = "right";
+  ctx.fillText("Độ dãn Δl (m)", gx + gw - 12, gy + gh - 8);
+
+  // Reference lines for all 3 springs k = 50, 100, 200 N/m
+  const springs = [
+    { k: 50,  col: "#0f766e", lbl: "k=50" },
+    { k: 100, col: "#1e40af", lbl: "k=100" },
+    { k: 200, col: "#dc2626", lbl: "k=200" }
+  ];
+  springs.forEach((sp) => {
+    const isSel = sp.k === springK;
+    const endF = 20;
+    const endDl = endF / sp.k;
+    ctx.save();
+    ctx.strokeStyle = isSel ? sp.col : "rgba(148, 163, 184, 0.55)";
+    ctx.lineWidth = isSel ? 3.2 : 1.5;
+    if (!isSel) ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.moveTo(mapX(0), mapY(0));
+    ctx.lineTo(mapX(endDl), mapY(endF));
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = isSel ? sp.col : "#64748b";
+    ctx.font = isSel ? "bold 11px Segoe UI" : "10px Segoe UI";
+    ctx.textAlign = "center";
+    ctx.fillText(sp.lbl, mapX(endDl), mapY(endF) - 8);
+  });
+
+  // Shaded slope triangle for current point (targetDl, F)
+  if (F > 0.2) {
+    const cx = mapX(targetDl), cy = mapY(F);
+    ctx.fillStyle = "rgba(30, 64, 175, 0.12)";
+    ctx.beginPath();
+    ctx.moveTo(mapX(0), mapY(0));
+    ctx.lineTo(cx, mapY(0));
+    ctx.lineTo(cx, cy);
+    ctx.closePath();
+    ctx.fill();
+
+    // Dashed drop lines
+    ctx.save();
+    ctx.strokeStyle = "#1e40af";
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(cx, cy); ctx.lineTo(cx, mapY(0));
+    ctx.moveTo(cx, cy); ctx.lineTo(px0, cy);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Recorded log diamond markers
+  hookeLogs.forEach((pt) => {
+    const px = mapX(pt.dl), py = mapY(pt.F);
+    ctx.fillStyle = "#d97706";
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(px, py - 6);
+    ctx.lineTo(px + 6, py);
+    ctx.lineTo(px, py + 6);
+    ctx.lineTo(px - 6, py);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  // Live current point dot
+  const curX = mapX(targetDl), curY = mapY(F);
+  ctx.fillStyle = "#dc2626";
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.arc(curX, curY, 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+}
+
+function animate(ts) {
+  const dt = Math.min(0.04, (ts - lastTs) / 1000);
+  lastTs = ts;
+
+  if (mode === "circle") {
+    if (circleRunning) {
+      const w = Number(wSlider.value);
+      const r = Number(rSlider.value);
+      theta += w * dt;
+      const cx = 235, cy = 208, Rpx = r * 27;
+      trail.push([cx + Rpx * Math.cos(theta), cy - Rpx * Math.sin(theta)]);
+      if (trail.length > 26) trail.shift();
+      document.getElementById("cTheta").textContent = Math.round(((theta * 180) / Math.PI) % 360) + "°";
+    }
+    drawCircularScene();
+  } else {
+    // Smooth critically/lightly damped spring settling for visual realism
+    const targetDl = Number(fSlider.value) / springK;
+    const stiffness = 140;
+    const damping = 16;
+    const acc = stiffness * (targetDl - dispDl) - damping * dispVel;
+    dispVel += acc * dt;
+    dispDl += dispVel * dt;
+    if (Math.abs(targetDl - dispDl) < 0.0005 && Math.abs(dispVel) < 0.002) {
+      dispDl = targetDl;
+      dispVel = 0;
+    }
+    drawHookeScene();
+  }
+  requestAnimationFrame(animate);
+}
+
+rSlider.oninput = () => { trail = []; updateLabels(); };
+wSlider.oninput = updateLabels;
+mSlider.oninput = updateLabels;
+fSlider.oninput = updateLabels;
+
+renderLabFooterNav("vl10-07");
+renderHookeTable();
+updateLabels();
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>

@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ba thể Rắn – Lỏng – Khí &amp; Sự chuyển thể — KHTN 6</title>
+<link rel="stylesheet" href="lab-core.css">
+<style>
+  .sub-pills { display: flex; gap: 8px; margin-top: 6px; }
+  .sub-pill {
+    flex: 1; padding: 9px 10px; border-radius: 8px; cursor: pointer;
+    border: 1.5px solid var(--border); background: #fff; color: var(--navy);
+    font-size: 13px; font-weight: 800; transition: all 0.14s;
+  }
+  .sub-pill.active { background: #1e40af; color: #fff; border-color: #1e40af; }
+  .state-banner {
+    text-align: center; padding: 8px 10px; border-radius: 8px; font-weight: 800;
+    font-size: 14px; margin-bottom: 9px; border: 1.5px solid #93c5fd; background: #eff6ff; color: #1e3a8a;
+  }
+</style>
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 6</span>
+    <div class="lab-title-block">
+      <h1>🧊 Ba thể Rắn – Lỏng – Khí &amp; Sự nóng chảy, bay hơi, sôi</h1>
+      <p>KHTN 6 · Bài 10 (KNTT) — Quan sát 45 phân tử chuyển động và đoạn dừng nhiệt độ khi chuyển thể</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span>Mô hình 45 phân tử &amp; Đồ thị Nhiệt độ – Thời gian</span>
+      <span class="sgk-tag">KHTN 6 · Bài 10</span>
+    </h2>
+    <div class="canvas-stage">
+      <canvas id="molCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar" id="formulaBar">
+      Khi đang <b>nóng chảy</b> (0 °C) hoặc <b>đang sôi</b> (100 °C), nhiệt độ của nước <b>KHÔNG THAY ĐỔI</b> (đoạn nằm ngang)!
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span>Bảng điều khiển (2 biến trực quan)</span><span class="sgk-tag">−20 °C → 120 °C</span></h2>
+
+    <div class="state-banner" id="stateBanner">💧 THỂ LỎNG — Các phân tử trượt lên nhau</div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>1. Chọn chất thí nghiệm</span><span class="ctrl-val" id="subBadge">Nước (H₂O)</span></div>
+      <div class="sub-pills">
+        <button class="sub-pill active" id="btnWater" onclick="setSubstance('water')">💧 Nước<br><small>Nóng chảy 0°C · Sôi 100°C</small></button>
+        <button class="sub-pill" id="btnWax" onclick="setSubstance('wax')">🕯️ Sáp nến<br><small>Nóng chảy 60°C · Sôi ~370°C</small></button>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>2. Kéo nhiệt độ (−20 °C → 120 °C)</span><span class="ctrl-val" id="tempVal">25 °C</span></div>
+      <input type="range" id="tempSlider" min="-20" max="120" step="1" value="25">
+    </div>
+
+    <div class="btn-row">
+      <button class="lab-btn accent" id="btnAuto" onclick="toggleAutoHeat()">🔥 Đun nóng từ −20°C (Xem đoạn dừng)</button>
+      <button class="lab-btn ghost" onclick="resetCold()">❄️ Làm lạnh −20°C</button>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-box highlight"><div class="metric-lbl">Nhiệt độ hiện tại</div><div class="metric-num" id="mTemp">25 °C</div></div>
+      <div class="metric-box good"><div class="metric-lbl">Thể của chất</div><div class="metric-num" id="mState">Thể Lỏng</div></div>
+      <div class="metric-box"><div class="metric-lbl">Nhiệt độ nóng chảy</div><div class="metric-num" id="mMelt">0 °C</div></div>
+      <div class="metric-box warn"><div class="metric-lbl">Nhiệt độ sôi</div><div class="metric-num" id="mBoil">100 °C</div></div>
+    </div>
+
+    <div class="insight-box" id="insightBox">
+      <strong>Quan sát 45 phân tử:</strong> Nhấn nút <b>🔥 Đun nóng từ −20°C</b> hoặc kéo thanh trượt nhiệt độ để thấy phân tử từ <i>rung tại chỗ</i> (Rắn) → <i>trượt lên nhau</i> (Lỏng) → <i>bay tự do khắp bình</i> (Khí)!
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const canvas = document.getElementById("molCanvas");
+const ctx = canvas.getContext("2d");
+
+const SUBSTANCES = {
+  water: {
+    name: "Nước (H₂O)",
+    melt: 0,
+    boil: 100,
+    boilLabel: "100 °C",
+    solidColor: "#38bdf8",
+    liquidColor: "#0284c7",
+    gasColor: "#7dd3fc",
+    bgSolid: "#e0f2fe",
+    bgLiquid: "#bae6fd",
+    // Heating curve segments in normalized heat progress u in [0..1]
+    // [uStart, uEnd, TStart, TEnd, phase]
+    curve: [
+      [0.00, 0.14, -20,   0, "solid"],
+      [0.14, 0.30,   0,   0, "melting"],
+      [0.30, 0.64,   0, 100, "liquid"],
+      [0.64, 0.84, 100, 100, "boiling"],
+      [0.84, 1.00, 100, 120, "gas"]
+    ]
+  },
+  wax: {
+    name: "Sáp nến (Parafin)",
+    melt: 60,
+    boil: 370,
+    boilLabel: "~370 °C",
+    solidColor: "#f59e0b",
+    liquidColor: "#d97706",
+    gasColor: "#fbbf24",
+    bgSolid: "#fef3c7",
+    bgLiquid: "#fde68a",
+    curve: [
+      [0.00, 0.48, -20,  60, "solid"],
+      [0.48, 0.68,  60,  60, "melting"],
+      [0.68, 1.00,  60, 120, "liquid"]
+    ]
+  }
+};
+
+let subKey = "water";
+let heatU = 0.385; // normalized progress along heating curve [0..1] -> 25°C for water
+let autoHeating = false;
+let lastMilestone = "";
+
+// Chamber geometry (left half of 680x410 canvas)
+const BOX = { x: 26, y: 54, w: 304, h: 282 };
+const N_MOL = 45;
+const R_MOL = 9;
+const molecules = [];
+
+// Build 45 molecules (9 cols x 5 rows crystal home positions at bottom of chamber)
+function initMolecules() {
+  molecules.length = 0;
+  const cols = 9, rows = 5;
+  const spacingX = 27, spacingY = 24;
+  const startX = BOX.x + (BOX.w - (cols - 1) * spacingX) / 2;
+  const startY = BOX.y + BOX.h - 22 - (rows - 1) * spacingY;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const hx = startX + c * spacingX + (r % 2 === 1 ? 6 : -6);
+      const hy = startY + r * spacingY;
+      const ang = Math.random() * Math.PI * 2;
+      molecules.push({
+        id: r * cols + c,
+        row: r, // 0 = top row, 4 = bottom row
+        hx, hy,
+        x: hx, y: hy,
+        vx: Math.cos(ang) * 60,
+        vy: Math.sin(ang) * 60,
+        phaseOffset: Math.random() * Math.PI * 2
+      });
+    }
+  }
+}
+
+function evalCurve(u) {
+  const segs = SUBSTANCES[subKey].curve;
+  const clamped = Math.max(0, Math.min(1, u));
+  for (let i = 0; i < segs.length; i++) {
+    const [u0, u1, t0, t1, phase] = segs[i];
+    if (clamped <= u1 || i === segs.length - 1) {
+      const frac = u1 === u0 ? 0 : (clamped - u0) / (u1 - u0);
+      return { temp: t0 + (t1 - t0) * frac, phase, frac };
+    }
+  }
+  return { temp: 25, phase: "liquid", frac: 0.5 };
+}
+
+function uFromTemp(targetT) {
+  const segs = SUBSTANCES[subKey].curve;
+  for (let i = 0; i < segs.length; i++) {
+    const [u0, u1, t0, t1] = segs[i];
+    if (t0 === t1 && Math.abs(targetT - t0) < 0.5) {
+      return (u0 + u1) / 2; // center of flat plateau!
+    }
+    if (targetT >= t0 && targetT <= t1 && t1 > t0) {
+      return u0 + ((targetT - t0) / (t1 - t0)) * (u1 - u0);
+    }
+  }
+  return targetT <= -20 ? 0 : 1;
+}
+
+function setSubstance(key) {
+  subKey = key;
+  autoHeating = false;
+  document.getElementById("btnWater").classList.toggle("active", key === "water");
+  document.getElementById("btnWax").classList.toggle("active", key === "wax");
+  document.getElementById("btnAuto").textContent = "🔥 Đun nóng từ −20°C (Xem đoạn dừng)";
+  const curT = Number(document.getElementById("tempSlider").value);
+  heatU = uFromTemp(curT);
+  if (window.LabAudio) LabAudio.playClick();
+  updateUI();
+}
+
+function toggleAutoHeat() {
+  autoHeating = !autoHeating;
+  if (autoHeating) {
+    if (heatU >= 0.98) heatU = 0;
+    lastMilestone = "";
+    document.getElementById("btnAuto").textContent = "⏸ Tạm dừng đun nóng";
+    if (window.LabAudio) LabAudio.playSwitch();
+  } else {
+    document.getElementById("btnAuto").textContent = "🔥 Tiếp tục đun nóng";
+    if (window.LabAudio) LabAudio.playClick();
+  }
+}
+
+function resetCold() {
+  autoHeating = false;
+  heatU = 0;
+  lastMilestone = "";
+  document.getElementById("tempSlider").value = -20;
+  document.getElementById("btnAuto").textContent = "🔥 Đun nóng từ −20°C (Xem đoạn dừng)";
+  if (window.LabAudio) LabAudio.playClick();
+  updateUI();
+}
+
+function updateUI() {
+  const sub = SUBSTANCES[subKey];
+  const st = evalCurve(heatU);
+  const tRound = Math.round(st.temp);
+  document.getElementById("tempSlider").value = tRound;
+  document.getElementById("tempVal").textContent = tRound + " °C";
+  document.getElementById("mTemp").textContent = tRound + " °C";
+  document.getElementById("subBadge").textContent = sub.name;
+  document.getElementById("mMelt").textContent = sub.melt + " °C";
+  document.getElementById("mBoil").textContent = sub.boilLabel;
+
+  const banner = document.getElementById("stateBanner");
+  const mState = document.getElementById("mState");
+  const insight = document.getElementById("insightBox");
+  const fBar = document.getElementById("formulaBar");
+
+  if (subKey === "water") {
+    fBar.innerHTML = "Khi <b>đang nóng chảy (0 °C)</b> hoặc <b>đang sôi (100 °C)</b>, nhiệt độ của nước <b>GIỮ NGUYÊN</b> (đoạn nằm ngang)!";
+  } else {
+    fBar.innerHTML = "Sáp nến nóng chảy ở <b>60 °C</b> (đoạn nằm ngang). Trên 60 °C sáp thành lỏng; nhiệt độ sôi của sáp rất cao (~370 °C)!";
+  }
+
+  if (st.phase === "solid") {
+    banner.style.background = "#e0f2fe"; banner.style.borderColor = "#38bdf8"; banner.style.color = "#0369a1";
+    banner.textContent = "🧊 THỂ RẮN — 45 phân tử xếp trật tự, rung tại chỗ";
+    mState.textContent = "Thể Rắn";
+    insight.className = "insight-box";
+    insight.innerHTML = `<strong>Thể Rắn (${tRound} °C &lt; ${sub.melt} °C):</strong> Các phân tử nằm sát nhau theo hàng lối cố định và chỉ <b>dao động quanh vị trí cân bằng</b>. Tăng nhiệt độ làm chúng rung mạnh dần!`;
+  } else if (st.phase === "melting") {
+    banner.style.background = "#fef3c7"; banner.style.borderColor = "#f59e0b"; banner.style.color = "#92400e";
+    banner.textContent = `🌡️ ĐANG NÓNG CHẢY TẠI ${sub.melt} °C — Đoạn dừng ngang!`;
+    mState.textContent = "Rắn + Lỏng";
+    insight.className = "insight-box amber";
+    insight.innerHTML = `<strong>Đoạn nằm ngang (${sub.melt} °C):</strong> Nhiệt lượng cung cấp dùng để phá vỡ liên kết mạng tinh thể (Rắn → Lỏng), nên <b>nhiệt độ không tăng</b> cho đến khi tan hết!`;
+  } else if (st.phase === "liquid") {
+    banner.style.background = "#dbeafe"; banner.style.borderColor = "#3b82f6"; banner.style.color = "#1e3a8a";
+    banner.textContent = "💧 THỂ LỎNG — Phân tử trượt tự do lên nhau";
+    mState.textContent = "Thể Lỏng";
+    insight.className = "insight-box";
+    insight.innerHTML = `<strong>Thể Lỏng (${tRound} °C):</strong> Các phân tử không còn giữ vị trí cố định mà <b>trượt lên nhau</b> ở phần đáy bình. ${subKey === "water" ? "Một vài phân tử trên mặt thoáng vẫn có thể <b>bay hơi</b> ở mọi nhiệt độ!" : "Sáp nến đã tan chảy hoàn toàn thành chất lỏng màu vàng óng!"}`;
+  } else if (st.phase === "boiling") {
+    banner.style.background = "#ffedd5"; banner.style.borderColor = "#f97316"; banner.style.color = "#9a3412";
+    banner.textContent = "♨️ ĐANG SÔI TẠI 100 °C — Bọt khí nổi & Đoạn dừng ngang!";
+    mState.textContent = "Lỏng + Khí";
+    insight.className = "insight-box amber";
+    insight.innerHTML = `<strong>Đoạn nằm ngang (100 °C):</strong> Nước sôi sùng sục cả trong lòng lẫn mặt thoáng, nhiều phân tử thoát mạnh thành hơi. Trong suốt quá trình sôi, <b>nhiệt độ dừng nguyên ở 100 °C</b>!`;
+  } else {
+    banner.style.background = "#fee2e2"; banner.style.borderColor = "#ef4444"; banner.style.color = "#991b1b";
+    banner.textContent = "💨 THỂ KHÍ (HƠI) — 45 phân tử bay nhanh khắp bình!";
+    mState.textContent = "Thể Khí";
+    insight.className = "insight-box";
+    insight.innerHTML = `<strong>Thể Khí (${tRound} °C &gt; 100 °C):</strong> Các phân tử ở rất xa nhau, chuyển động hỗn loạn rất nhanh và <b>chiếm toàn bộ thể tích bình chứa</b>!`;
+  }
+}
+
+// === PHYSICS STEP FOR 45 MOLECULES ===
+let timeAcc = 0;
+function stepPhysics(dt) {
+  timeAcc += dt;
+  if (autoHeating) {
+    heatU += dt * 0.068; // ~14.7s full heating run
+    if (heatU >= 1) {
+      heatU = 1;
+      autoHeating = false;
+      document.getElementById("btnAuto").textContent = "🔥 Đun nóng lại từ −20°C";
+      if (window.LabAudio) LabAudio.playSuccess();
+    }
+    const stNow = evalCurve(heatU);
+    if ((stNow.phase === "melting" || stNow.phase === "boiling") && lastMilestone !== stNow.phase) {
+      lastMilestone = stNow.phase;
+      if (window.LabAudio) LabAudio.playSuccess();
+    }
+    updateUI();
+  }
+
+  const st = evalCurve(heatU);
+  const temp = st.temp;
+  const sub = SUBSTANCES[subKey];
+  const left = BOX.x + R_MOL + 3;
+  const right = BOX.x + BOX.w - R_MOL - 3;
+  const top = BOX.y + R_MOL + 3;
+  const bottom = BOX.y + BOX.h - R_MOL - 3;
+  const liquidTop = BOX.y + BOX.h * 0.46;
+
+  // Decide each molecule's individual state during transition plateaus
+  for (let i = 0; i < N_MOL; i++) {
+    const m = molecules[i];
+    let mPhase = st.phase;
+    if (st.phase === "melting") {
+      // Top rows melt first as frac increases 0..1
+      const meltCount = Math.floor(st.frac * N_MOL);
+      mPhase = i < meltCount ? "liquid" : "solid";
+    } else if (st.phase === "boiling") {
+      const gasCount = Math.floor(st.frac * N_MOL);
+      mPhase = i < gasCount ? "gas" : "liquid";
+    } else if (st.phase === "liquid" && subKey === "water" && temp > 45 && i < 3) {
+      // Subtle surface evaporation (bay hơi xảy ra ở mọi nhiệt độ)
+      mPhase = "evap";
+    }
+    m.mPhase = mPhase;
+
+    if (mPhase === "solid") {
+      // Vibrate around lattice home position
+      const vibAmp = 1.4 + Math.max(0, (temp + 20) / (sub.melt + 20)) * 3.8;
+      const freq = 14 + Math.max(0, temp + 20) * 0.22;
+      const tx = m.hx + Math.sin(timeAcc * freq + m.phaseOffset) * vibAmp;
+      const ty = m.hy + Math.cos(timeAcc * (freq * 1.13) + m.phaseOffset * 1.7) * vibAmp;
+      m.x += (tx - m.x) * Math.min(1, dt * 14);
+      m.y += (ty - m.y) * Math.min(1, dt * 14);
+    } else if (mPhase === "liquid") {
+      // Glide & jostle in lower half of box
+      const speedTarget = 55 + Math.max(0, temp - sub.melt) * 1.35;
+      m.vx += (Math.random() - 0.5) * 260 * dt;
+      m.vy += (Math.random() - 0.5) * 260 * dt + 140 * dt; // mild gravity keeping liquid pooled
+      const spd = Math.hypot(m.vx, m.vy) || 1;
+      m.vx = (m.vx / spd) * Math.min(speedTarget, Math.max(30, spd));
+      m.vy = (m.vy / spd) * Math.min(speedTarget, Math.max(30, spd));
+      m.x += m.vx * dt;
+      m.y += m.vy * dt;
+      if (m.x < left) { m.x = left; m.vx = Math.abs(m.vx); }
+      if (m.x > right) { m.x = right; m.vx = -Math.abs(m.vx); }
+      if (m.y < liquidTop) { m.y = liquidTop; m.vy = Math.abs(m.vy) * 0.8; }
+      if (m.y > bottom) { m.y = bottom; m.vy = -Math.abs(m.vy) * 0.8; }
+    } else if (mPhase === "evap") {
+      // Gentle rising evaporation particles in upper air
+      const spdTarget = 95;
+      const spd = Math.hypot(m.vx, m.vy) || 1;
+      m.vx = (m.vx / spd) * spdTarget;
+      m.vy = (m.vy / spd) * spdTarget;
+      m.x += m.vx * dt;
+      m.y += m.vy * dt;
+      if (m.x < left) { m.x = left; m.vx = Math.abs(m.vx); }
+      if (m.x > right) { m.x = right; m.vx = -Math.abs(m.vx); }
+      if (m.y < top) { m.y = top; m.vy = Math.abs(m.vy); }
+      if (m.y > liquidTop + 20) { m.y = liquidTop + 20; m.vy = -Math.abs(m.vy); }
+    } else {
+      // GAS: Zip energetically across entire closed chamber
+      const speedTarget = 185 + Math.max(0, temp - 100) * 4.5;
+      const spd = Math.hypot(m.vx, m.vy) || 1;
+      m.vx = (m.vx / spd) * speedTarget;
+      m.vy = (m.vy / spd) * speedTarget;
+      m.x += m.vx * dt;
+      m.y += m.vy * dt;
+      if (m.x < left) { m.x = left; m.vx = Math.abs(m.vx); }
+      if (m.x > right) { m.x = right; m.vx = -Math.abs(m.vx); }
+      if (m.y < top) { m.y = top; m.vy = Math.abs(m.vy); }
+      if (m.y > bottom) { m.y = bottom; m.vy = -Math.abs(m.vy); }
+    }
+  }
+
+  // Soft pairwise separation for liquid molecules so they don't stack on top of each other
+  const minDist = R_MOL * 1.95;
+  for (let i = 0; i < N_MOL; i++) {
+    if (molecules[i].mPhase !== "liquid") continue;
+    for (let j = i + 1; j < N_MOL; j++) {
+      if (molecules[j].mPhase !== "liquid") continue;
+      const dx = molecules[j].x - molecules[i].x;
+      const dy = molecules[j].y - molecules[i].y;
+      const d = Math.hypot(dx, dy);
+      if (d > 0.01 && d < minDist) {
+        const push = (minDist - d) * 0.35;
+        const nx = dx / d, ny = dy / d;
+        molecules[i].x -= nx * push; molecules[i].y -= ny * push;
+        molecules[j].x += nx * push; molecules[j].y += ny * push;
+      }
+    }
+  }
+}
+
+// === RENDERING ===
+function drawAll() {
+  const W = canvas.width, H = canvas.height;
+  const sub = SUBSTANCES[subKey];
+  const st = evalCurve(heatU);
+
+  ctx.clearRect(0, 0, W, H);
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#f8fafc"); bg.addColorStop(1, "#e2e8f0");
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+  // --- LEFT HALF: 45-MOLECULE CHAMBER ---
+  ctx.fillStyle = "#1b365d"; ctx.font = "bold 13.5px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText(`Bình kín chứa 45 phân tử ${sub.name}`, BOX.x + BOX.w / 2, 34);
+
+  // Chamber interior tinted softly by phase
+  ctx.fillStyle = st.phase === "solid" ? sub.bgSolid : st.phase === "gas" ? "#fff7ed" : "#f0f9ff";
+  ctx.beginPath(); ctx.roundRect(BOX.x, BOX.y, BOX.w, BOX.h, 10); ctx.fill();
+
+  // Subtle liquid body shading when liquid or melting/boiling
+  if (st.phase === "liquid" || st.phase === "melting" || st.phase === "boiling") {
+    const liqY = BOX.y + BOX.h * 0.44;
+    ctx.fillStyle = subKey === "water" ? "rgba(56, 189, 248, 0.16)" : "rgba(245, 158, 11, 0.18)";
+    ctx.fillRect(BOX.x + 2, liqY, BOX.w - 4, BOX.y + BOX.h - liqY - 2);
+  }
+
+  // Subtle crystal bonds for solid molecules
+  ctx.strokeStyle = subKey === "water" ? "rgba(2, 132, 199, 0.25)" : "rgba(180, 83, 9, 0.28)";
+  ctx.lineWidth = 1.6;
+  for (let i = 0; i < N_MOL; i++) {
+    if (molecules[i].mPhase !== "solid") continue;
+    for (let j = i + 1; j < N_MOL; j++) {
+      if (molecules[j].mPhase !== "solid") continue;
+      if (Math.hypot(molecules[i].hx - molecules[j].hx, molecules[i].hy - molecules[j].hy) < 34) {
+        ctx.beginPath(); ctx.moveTo(molecules[i].x, molecules[i].y); ctx.lineTo(molecules[j].x, molecules[j].y); ctx.stroke();
+      }
+    }
+  }
+
+  // Draw 45 molecules
+  for (let i = 0; i < N_MOL; i++) {
+    const m = molecules[i];
+    const col = m.mPhase === "solid" ? sub.solidColor : (m.mPhase === "gas" || m.mPhase === "evap") ? "#ef4444" : sub.liquidColor;
+    // Motion trail for fast gas molecules
+    if (m.mPhase === "gas" || m.mPhase === "evap") {
+      ctx.strokeStyle = "rgba(239, 68, 68, 0.35)"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(m.x - m.vx * 0.045, m.y - m.vy * 0.045); ctx.stroke();
+    }
+    ctx.fillStyle = col;
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(m.x, m.y, R_MOL, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // Specular highlight
+    ctx.fillStyle = "rgba(255,255,255,0.45)";
+    ctx.beginPath(); ctx.arc(m.x - 3, m.y - 3, 2.8, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Chamber glass frame
+  ctx.strokeStyle = "#334155"; ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.roundRect(BOX.x, BOX.y, BOX.w, BOX.h, 10); ctx.stroke();
+
+  // Bottom Heater Flame or Ice Tray under chamber
+  const baseY = BOX.y + BOX.h + 10;
+  if (autoHeating || st.temp > 25) {
+    // Burner base
+    ctx.fillStyle = "#475569"; ctx.beginPath(); ctx.roundRect(118, baseY + 34, 120, 14, 5); ctx.fill();
+    // Flickering flames
+    const nFlames = autoHeating ? 5 : 3;
+    for (let f = 0; f < nFlames; f++) {
+      const fx = 138 + f * 20;
+      const fh = 18 + Math.sin(timeAcc * 18 + f * 1.7) * 5;
+      ctx.fillStyle = "#f97316";
+      ctx.beginPath(); ctx.moveTo(fx - 8, baseY + 34); ctx.quadraticCurveTo(fx, baseY + 34 - fh * 1.4, fx + 8, baseY + 34); ctx.fill();
+      ctx.fillStyle = "#fde047";
+      ctx.beginPath(); ctx.moveTo(fx - 4, baseY + 34); ctx.quadraticCurveTo(fx, baseY + 34 - fh * 0.9, fx + 4, baseY + 34); ctx.fill();
+    }
+    ctx.fillStyle = "#c2410c"; ctx.font = "bold 11.5px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText(autoHeating ? "🔥 Đang đun nóng đều..." : "🔥 Nguồn nhiệt ấm/nóng", 178, baseY + 61);
+  } else {
+    // Ice cooling blocks
+    ctx.fillStyle = "#bae6fd"; ctx.strokeStyle = "#0284c7"; ctx.lineWidth = 1.8;
+    for (let k = 0; k < 4; k++) {
+      ctx.beginPath(); ctx.roundRect(112 + k * 34, baseY + 12, 28, 22, 5); ctx.fill(); ctx.stroke();
+    }
+    ctx.fillStyle = "#0369a1"; ctx.font = "bold 11.5px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText("❄️ Khay làm lạnh", 178, baseY + 52);
+  }
+
+  // --- RIGHT HALF: HEATING CURVE GRAPH (Đồ thị Nhiệt độ) ---
+  const gx = 356, gy = 48, gw = 306, gh = 330;
+  ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.roundRect(gx, gy, gw, gh, 10); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = "#1b365d"; ctx.font = "bold 13px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("Đồ thị Nhiệt độ theo Thời gian đun", gx + gw / 2, gy + 22);
+
+  const pL = gx + 48, pR = gx + gw - 18, pT = gy + 42, pB = gy + gh - 38;
+  const pw = pR - pL, ph = pB - pT;
+
+  const mapX = (u) => pL + u * pw;
+  const mapY = (t) => pB - ((t + 20) / 140) * ph; // -20..120 °C
+
+  // Grid lines (-20, 0, 20, 40, 60, 80, 100, 120)
+  ctx.font = "10.5px Segoe UI"; ctx.textAlign = "right";
+  for (let t = -20; t <= 120; t += 20) {
+    const yy = mapY(t);
+    const isKey = t === sub.melt || (subKey === "water" && t === 100);
+    ctx.strokeStyle = isKey ? "rgba(217, 119, 6, 0.45)" : "#e2e8f0";
+    ctx.lineWidth = isKey ? 1.5 : 1;
+    ctx.setLineDash(isKey ? [4, 3] : []);
+    ctx.beginPath(); ctx.moveTo(pL, yy); ctx.lineTo(pR, yy); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = isKey ? "#b45309" : "#64748b";
+    ctx.font = isKey ? "bold 11px Segoe UI" : "10.5px Segoe UI";
+    ctx.fillText(t + "°", pL - 6, yy + 4);
+  }
+
+  // Axes
+  ctx.strokeStyle = "#334155"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(pL, pT - 6); ctx.lineTo(pL, pB); ctx.lineTo(pR + 4, pB); ctx.stroke();
+  ctx.fillStyle = "#475569"; ctx.font = "bold 11px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("Thời gian đun (nhiệt lượng nhận vào) →", pL + pw / 2, pB + 26);
+
+  // Full reference curve (subtle gray) + colored plateau highlights
+  ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  sub.curve.forEach(([u0, u1, t0, t1], idx) => {
+    if (idx === 0) ctx.moveTo(mapX(u0), mapY(t0));
+    ctx.lineTo(mapX(u1), mapY(t1));
+  });
+  ctx.stroke();
+
+  // Highlight flat plateaus with bright amber bands & crisp labels
+  sub.curve.forEach(([u0, u1, t0, t1, phName]) => {
+    if (phName === "melting" || phName === "boiling") {
+      const x1 = mapX(u0), x2 = mapX(u1), y = mapY(t0);
+      ctx.strokeStyle = phName === "melting" ? "#f59e0b" : "#ef4444";
+      ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke();
+      ctx.fillStyle = phName === "melting" ? "#b45309" : "#b91c1c";
+      ctx.font = "bold 10.5px Segoe UI"; ctx.textAlign = "center";
+      ctx.fillText(phName === "melting" ? `Nóng chảy (${t0}°C)` : `Sôi (${t0}°C)`, (x1 + x2) / 2, y - 10);
+    }
+  });
+
+  // Active traced progress curve up to heatU
+  ctx.strokeStyle = "#1e40af"; ctx.lineWidth = 3.8;
+  ctx.beginPath();
+  let started = false;
+  for (const [u0, u1, t0, t1] of sub.curve) {
+    if (!started) { ctx.moveTo(mapX(u0), mapY(t0)); started = true; }
+    if (heatU <= u1) {
+      const frac = u1 === u0 ? 0 : Math.max(0, (heatU - u0) / (u1 - u0));
+      ctx.lineTo(mapX(heatU), mapY(t0 + (t1 - t0) * frac));
+      break;
+    } else {
+      ctx.lineTo(mapX(u1), mapY(t1));
+    }
+  }
+  ctx.stroke();
+
+  // Glowing live dot on graph
+  const dotX = mapX(heatU), dotY = mapY(st.temp);
+  ctx.fillStyle = "rgba(220, 38, 38, 0.25)";
+  ctx.beginPath(); ctx.arc(dotX, dotY, 12, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#dc2626"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(dotX, dotY, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  // Live temperature pill inside graph top-left
+  ctx.fillStyle = "#1e40af";
+  ctx.beginPath(); ctx.roundRect(pL + 8, pT + 2, 102, 24, 6); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText(`t = ${Math.round(st.temp)} °C`, pL + 59, pT + 18);
+}
+
+// === INPUTS ===
+document.getElementById("tempSlider").oninput = (e) => {
+  autoHeating = false;
+  document.getElementById("btnAuto").textContent = "🔥 Đun nóng từ −20°C (Xem đoạn dừng)";
+  heatU = uFromTemp(Number(e.target.value));
+  updateUI();
+};
+
+let prevTs = performance.now();
+function loop(ts) {
+  const dt = Math.min(0.05, (ts - prevTs) / 1000);
+  prevTs = ts;
+  stepPhysics(dt);
+  drawAll();
+  requestAnimationFrame(loop);
+}
+
+initMolecules();
+renderLabFooterNav("khtn6-02");
+updateUI();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

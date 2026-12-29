@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Moment lực & Cân bằng Đòn bẩy (F₁d₁ = F₂d₂) — KHTN 8</title>
+<link rel="stylesheet" href="lab-core.css">
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 8</span>
+    <div class="lab-title-block">
+      <h1>⚖️ Moment lực &amp; Cân bằng Đòn bẩy (F₁d₁ = F₂d₂)</h1>
+      <p>KHTN 8 · Bài 18–19 (KNTT) — Thử thay đổi lực và cánh tay đòn để thanh đòn bẩy cân bằng nằm ngang</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span>Thanh đòn bẩy động quanh điểm tựa O</span>
+      <span class="sgk-tag">Bấm trực tiếp vạch 1–5 trên thanh</span>
+    </h2>
+    <div class="canvas-stage">
+      <canvas id="labCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar">
+      Moment lực: M = F · d &nbsp;&nbsp;|&nbsp;&nbsp; Điều kiện cân bằng đòn bẩy: M₁ = M₂ &nbsp;⇔&nbsp; F₁ · d₁ = F₂ · d₂
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span>Bảng điều khiển 2 bên đòn bẩy</span><span class="sgk-tag">4 biến số</span></h2>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span style="color:#1e40af;">◀ Lực bên trái (F₁)</span><span class="ctrl-val" id="f1Val">3 N</span></div>
+      <input type="range" id="f1Slider" min="1" max="6" step="1" value="3">
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span style="color:#1e40af;">◀ Cánh tay đòn trái (d₁)</span><span class="ctrl-val" id="d1Val">2 vạch</span></div>
+      <input type="range" id="d1Slider" min="1" max="5" step="1" value="2">
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span style="color:#b45309;">▶ Lực bên phải (F₂)</span><span class="ctrl-val" id="f2Val">2 N</span></div>
+      <input type="range" id="f2Slider" min="1" max="6" step="1" value="2">
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span style="color:#b45309;">▶ Cánh tay đòn phải (d₂)</span><span class="ctrl-val" id="d2Val">4 vạch</span></div>
+      <input type="range" id="d2Slider" min="1" max="5" step="1" value="4">
+    </div>
+
+    <div class="btn-row">
+      <button class="lab-btn primary" onclick="autoBalance()">⚖️ Tự cân bằng</button>
+      <button class="lab-btn accent" onclick="randomChallenge()">🎲 Thử thách mới</button>
+      <button class="lab-btn ghost" onclick="resetLever()">↺ Đặt lại</button>
+    </div>
+
+    <div class="metrics-grid cols3">
+      <div class="metric-box highlight"><div class="metric-lbl">Moment trái M₁</div><div class="metric-num" id="m1Out">6</div></div>
+      <div class="metric-box good" id="balBox"><div class="metric-lbl">So sánh</div><div class="metric-num" id="cmpOut">M₁ &lt; M₂</div></div>
+      <div class="metric-box warn"><div class="metric-lbl">Moment phải M₂</div><div class="metric-num" id="m2Out">8</div></div>
+    </div>
+
+    <div class="insight-box" id="insightBox">
+      <strong>Thử ngay:</strong> Điều chỉnh F₁, d₁, F₂, d₂ sao cho M₁ = M₂ để thanh đòn bẩy nằm ngang thăng bằng!
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const canvas = document.getElementById("labCanvas");
+const ctx = canvas.getContext("2d");
+
+const f1Slider = document.getElementById("f1Slider");
+const d1Slider = document.getElementById("d1Slider");
+const f2Slider = document.getElementById("f2Slider");
+const d2Slider = document.getElementById("d2Slider");
+
+const PIVOT_X = 340;
+const PIVOT_Y = 186;
+const TICK_PX = 50; // 5 ticks -> 250 px each side
+
+let angle = 0.14;
+let omega = 0;
+let wasBalanced = false;
+let lastTs = performance.now();
+
+function getVals() {
+  const F1 = Number(f1Slider.value);
+  const d1 = Number(d1Slider.value);
+  const F2 = Number(f2Slider.value);
+  const d2 = Number(d2Slider.value);
+  return { F1, d1, F2, d2, M1: F1 * d1, M2: F2 * d2 };
+}
+
+function updateUI(allowSound = true) {
+  const v = getVals();
+  document.getElementById("f1Val").textContent = v.F1 + " N";
+  document.getElementById("d1Val").textContent = v.d1 + " vạch";
+  document.getElementById("f2Val").textContent = v.F2 + " N";
+  document.getElementById("d2Val").textContent = v.d2 + " vạch";
+
+  document.getElementById("m1Out").textContent = v.M1 + " N·đv";
+  document.getElementById("m2Out").textContent = v.M2 + " N·đv";
+
+  const cmpEl = document.getElementById("cmpOut");
+  const balBox = document.getElementById("balBox");
+  const box = document.getElementById("insightBox");
+
+  const balanced = v.M1 === v.M2;
+  if (balanced) {
+    cmpEl.textContent = "M₁ = M₂";
+    balBox.className = "metric-box good";
+    box.className = "insight-box";
+    const ratioTxt = v.d2 > v.d1 ? `Bên phải lợi lực hơn (d₂ > d₁ ⇒ F₂ < F₁)!` :
+                     v.d1 > v.d2 ? `Bên trái lợi lực hơn (d₁ > d₂ ⇒ F₁ < F₂)!` :
+                     `Hai cánh tay đòn bằng nhau nên hai lực bằng nhau (F₁ = F₂)!`;
+    box.innerHTML = `<strong>✔ CÂN BẰNG TUYỆT ĐỐI!</strong> M₁ = ${v.F1} × ${v.d1} = <b>${v.M1}</b> và M₂ = ${v.F2} × ${v.d2} = <b>${v.M2}</b>. ${ratioTxt}`;
+    if (!wasBalanced && allowSound && window.LabAudio) LabAudio.playSuccess();
+  } else if (v.M1 > v.M2) {
+    cmpEl.textContent = "M₁ > M₂";
+    balBox.className = "metric-box highlight";
+    box.className = "insight-box amber";
+    box.innerHTML = `<strong>↙ Nghiêng sang TRÁI:</strong> Moment trái M₁ = ${v.M1} lớn hơn M₂ = ${v.M2} (chênh ${v.M1 - v.M2}). Hãy tăng F₂ hoặc kéo d₂ ra xa điểm tựa O hơn!`;
+  } else {
+    cmpEl.textContent = "M₁ < M₂";
+    balBox.className = "metric-box warn";
+    box.className = "insight-box amber";
+    box.innerHTML = `<strong>↘ Nghiêng sang PHẢI:</strong> Moment phải M₂ = ${v.M2} lớn hơn M₁ = ${v.M1} (chênh ${v.M2 - v.M1}). Hãy tăng F₁ hoặc kéo d₁ ra xa điểm tựa O hơn!`;
+  }
+  wasBalanced = balanced;
+}
+
+function autoBalance() {
+  const F1 = Number(f1Slider.value);
+  const d1 = Number(d1Slider.value);
+  const M1 = F1 * d1;
+  // Find a neat valid (F2, d2) pair with F2 in 1..6, d2 in 1..5
+  let best = null;
+  for (let d2 = 1; d2 <= 5; d2++) {
+    if (M1 % d2 === 0) {
+      const f2 = M1 / d2;
+      if (f2 >= 1 && f2 <= 6) {
+        best = { f2, d2 };
+        if (d2 !== d1) break; // prefer demonstrating different arm length!
+      }
+    }
+  }
+  if (best) {
+    f2Slider.value = best.f2;
+    d2Slider.value = best.d2;
+  } else {
+    f2Slider.value = F1;
+    d2Slider.value = d1;
+  }
+  updateUI(true);
+}
+
+function randomChallenge() {
+  const solvable = [
+    [6, 2, 3, 2], [4, 3, 2, 4], [5, 2, 2, 3], [3, 4, 4, 2],
+    [2, 5, 5, 3], [6, 3, 4, 3], [3, 3, 2, 5], [4, 2, 1, 5]
+  ];
+  const pick = solvable[Math.floor(Math.random() * solvable.length)];
+  f1Slider.value = pick[0];
+  d1Slider.value = pick[1];
+  f2Slider.value = pick[2];
+  d2Slider.value = pick[3];
+  wasBalanced = false;
+  if (window.LabAudio) LabAudio.playClick();
+  updateUI(true);
+}
+
+function resetLever() {
+  f1Slider.value = 3;
+  d1Slider.value = 2;
+  f2Slider.value = 2;
+  d2Slider.value = 4;
+  wasBalanced = false;
+  if (window.LabAudio) LabAudio.playClick();
+  updateUI(false);
+}
+
+// Click on canvas pegs to snap d1 or d2
+canvas.addEventListener("pointerdown", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+  const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+  if (Math.abs(my - PIVOT_Y) > 95) return;
+  const dx = mx - PIVOT_X;
+  const distTick = Math.round(Math.abs(dx) / TICK_PX);
+  if (distTick >= 1 && distTick <= 5) {
+    if (dx < 0) d1Slider.value = distTick;
+    else d2Slider.value = distTick;
+    if (window.LabAudio) LabAudio.playClick();
+    updateUI(true);
+  }
+});
+
+function step(ts) {
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+  const v = getVals();
+  const diff = v.M2 - v.M1; // positive tilts right (clockwise)
+  const target = Math.max(-0.24, Math.min(0.24, diff * 0.036));
+  const acc = 28 * (target - angle) - 5.8 * omega;
+  omega += acc * dt;
+  angle += omega * dt;
+  if (Math.abs(target - angle) < 0.0005 && Math.abs(omega) < 0.0005) {
+    angle = target;
+    omega = 0;
+  }
+  draw(v);
+  requestAnimationFrame(step);
+}
+
+function drawWeightStack(x, y, forceN, color1, color2, label) {
+  // Hook string straight down
+  ctx.strokeStyle = "#334155";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x, y + 14);
+  ctx.stroke();
+
+  // Slotted brass weights (each 1 N)
+  const diskW = 36, diskH = 9.5;
+  const topY = y + 14;
+  for (let i = 0; i < forceN; i++) {
+    const dy = topY + i * (diskH + 1);
+    const g = ctx.createLinearGradient(x - diskW / 2, dy, x + diskW / 2, dy);
+    g.addColorStop(0, color1);
+    g.addColorStop(1, color2);
+    ctx.fillStyle = g;
+    ctx.strokeStyle = "#1e293b";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect(x - diskW / 2, dy, diskW, diskH, 3);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Force label cleanly below stack
+  const botY = topY + forceN * (diskH + 1);
+  ctx.fillStyle = color2;
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText(label, x, botY + 14);
+}
+
+function draw(v) {
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  // Backdrop
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#eff6ff");
+  bg.addColorStop(0.86, "#f8fafc");
+  bg.addColorStop(0.86, "#cbd5e1");
+  bg.addColorStop(1, "#94a3b8");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#64748b";
+  ctx.fillRect(0, 353, W, 4);
+
+  // Top balance status pill
+  const balanced = v.M1 === v.M2;
+  const deg = (angle * 180 / Math.PI);
+  ctx.fillStyle = balanced ? "#dcfce7" : "#fef3c7";
+  ctx.strokeStyle = balanced ? "#15803d" : "#d97706";
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.roundRect(190, 14, 300, 32, 16);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = balanced ? "#166534" : "#92400e";
+  ctx.font = "bold 13px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText(
+    balanced ? "✔ CÂN BẰNG TUYỆT ĐỐI (M₁ = M₂ · Góc 0°)" :
+    (v.M1 > v.M2 ? `↙ Nghiêng trái (M₁ = ${v.M1} > M₂ = ${v.M2})` : `↘ Nghiêng phải (M₁ = ${v.M1} < M₂ = ${v.M2})`),
+    340, 35
+  );
+
+  // Horizontal dashed equilibrium line
+  ctx.save();
+  ctx.strokeStyle = balanced ? "#16a34a" : "#94a3b8";
+  ctx.lineWidth = balanced ? 1.8 : 1.2;
+  ctx.setLineDash([6, 5]);
+  ctx.beginPath();
+  ctx.moveTo(54, PIVOT_Y);
+  ctx.lineTo(626, PIVOT_Y);
+  ctx.stroke();
+  ctx.restore();
+
+  // Fulcrum stand (triangle + base)
+  ctx.fillStyle = "#334155";
+  ctx.fillRect(284, 338, 112, 15);
+  ctx.fillStyle = "#475569";
+  ctx.strokeStyle = "#1e293b";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(PIVOT_X, PIVOT_Y + 6);
+  ctx.lineTo(PIVOT_X - 38, 338);
+  ctx.lineTo(PIVOT_X + 38, 338);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Protractor arc above fulcrum
+  ctx.strokeStyle = "#94a3b8";
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.arc(PIVOT_X, PIVOT_Y, 44, -Math.PI * 0.72, -Math.PI * 0.28);
+  ctx.stroke();
+  ctx.fillStyle = "#475569";
+  ctx.font = "bold 11px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText(Math.abs(deg).toFixed(1).replace(".", ",") + "°", PIVOT_X, PIVOT_Y - 50);
+
+  // Draw rotating lever bar
+  ctx.save();
+  ctx.translate(PIVOT_X, PIVOT_Y);
+  ctx.rotate(angle);
+
+  // Bar body
+  const barLen = 544;
+  const barGrad = ctx.createLinearGradient(0, -10, 0, 10);
+  barGrad.addColorStop(0, balanced ? "#d1fae5" : "#e2e8f0");
+  barGrad.addColorStop(1, balanced ? "#6ee7b7" : "#94a3b8");
+  ctx.fillStyle = barGrad;
+  ctx.strokeStyle = balanced ? "#15803d" : "#1e293b";
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.roundRect(-barLen / 2, -9, barLen, 18, 6);
+  ctx.fill();
+  ctx.stroke();
+
+  // Tick marks & peg numbers 1..5 left and right
+  for (let i = 1; i <= 5; i++) {
+    [-i, i].forEach((sideIdx) => {
+      const px = sideIdx * TICK_PX;
+      const isActive = (sideIdx === -v.d1) || (sideIdx === v.d2);
+      ctx.strokeStyle = isActive ? (sideIdx < 0 ? "#1e40af" : "#b45309") : "#334155";
+      ctx.lineWidth = isActive ? 2.6 : 1.5;
+      ctx.beginPath();
+      ctx.moveTo(px, -9);
+      ctx.lineTo(px, 9);
+      ctx.stroke();
+
+      // Peg circle
+      ctx.fillStyle = isActive ? (sideIdx < 0 ? "#2563eb" : "#d97706") : "#ffffff";
+      ctx.beginPath();
+      ctx.arc(px, 0, isActive ? 5 : 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Number cleanly ABOVE bar
+      ctx.fillStyle = isActive ? (sideIdx < 0 ? "#1e40af" : "#b45309") : "#334155";
+      ctx.font = isActive ? "bold 13px Segoe UI" : "bold 11.5px Segoe UI";
+      ctx.textAlign = "center";
+      ctx.fillText(Math.abs(sideIdx) + "", px, -15);
+    });
+  }
+
+  // Dimension bracket for d1 (left, blue) & d2 (right, amber) above tick numbers
+  const drawArmBracket = (xEnd, color, txt) => {
+    const by = -34;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, by + 4);
+    ctx.lineTo(0, by);
+    ctx.lineTo(xEnd, by);
+    ctx.lineTo(xEnd, by + 4);
+    ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.font = "bold 11.5px Segoe UI";
+    ctx.textAlign = "center";
+    ctx.fillText(txt, xEnd / 2, by - 6);
+  };
+  drawArmBracket(-v.d1 * TICK_PX, "#1e40af", `d₁ = ${v.d1}`);
+  drawArmBracket(v.d2 * TICK_PX, "#b45309", `d₂ = ${v.d2}`);
+
+  ctx.restore();
+
+  // Center Pivot O pin
+  ctx.fillStyle = "#dc2626";
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(PIVOT_X, PIVOT_Y, 7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText("O", PIVOT_X, PIVOT_Y + 36);
+
+  // World coordinates of left & right hanging points so weights hang straight down!
+  const lx = PIVOT_X + Math.cos(angle) * (-v.d1 * TICK_PX);
+  const ly = PIVOT_Y + Math.sin(angle) * (-v.d1 * TICK_PX) + 9;
+  const rx = PIVOT_X + Math.cos(angle) * (v.d2 * TICK_PX);
+  const ry = PIVOT_Y + Math.sin(angle) * (v.d2 * TICK_PX) + 9;
+
+  drawWeightStack(lx, ly, v.F1, "#60a5fa", "#1e40af", `F₁ = ${v.F1} N`);
+  drawWeightStack(rx, ry, v.F2, "#fbbf24", "#b45309", `F₂ = ${v.F2} N`);
+
+  // Bottom moment summary strip (cleanly on bench)
+  ctx.fillStyle = "#1e40af";
+  ctx.font = "bold 12.5px Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillText(`↺ Moment trái: M₁ = ${v.F1} × ${v.d1} = ${v.M1}`, 44, 384);
+  ctx.fillStyle = "#b45309";
+  ctx.textAlign = "right";
+  ctx.fillText(`Moment phải: M₂ = ${v.F2} × ${v.d2} = ${v.M2} ↻`, W - 44, 384);
+}
+
+[f1Slider, d1Slider, f2Slider, d2Slider].forEach((el) => {
+  el.oninput = () => updateUI(true);
+});
+
+renderLabFooterNav("khtn8-04");
+updateUI(false);
+requestAnimationFrame(step);
+</script>
+</body>
+</html>

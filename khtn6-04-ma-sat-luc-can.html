@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lực ma sát &amp; Lực cản của nước — KHTN 6</title>
+<link rel="stylesheet" href="lab-core.css">
+<style>
+  .pill-row { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 6px; }
+  .pill-btn {
+    flex: 1; min-width: 96px; padding: 9px 8px; border-radius: 8px;
+    border: 1.5px solid var(--border); background: #fff; color: var(--navy);
+    font-weight: 800; font-size: 12.5px; cursor: pointer; transition: all 0.14s;
+  }
+  .pill-btn.active { background: #1e40af; color: #fff; border-color: #1e40af; }
+  .mode-panel { display: none; }
+  .mode-panel.active { display: block; }
+</style>
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 6</span>
+    <div class="lab-title-block">
+      <h1>🛷 Lực ma sát (Băng / Gỗ / Giấy nhám) &amp; Lực cản của nước</h1>
+      <p>KHTN 6 · Bài 44–45 (KNTT) — Phân biệt ma sát nghỉ – ma sát trượt và khám phá lực cản nước qua đua thuyền</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span id="stageTitle">Chế độ 1: Kéo lực kế khối gỗ trên 3 mặt sàn</span>
+      <span class="sgk-tag" id="stageTag">KHTN 6 · Bài 44</span>
+    </h2>
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tabFric" onclick="switchMode('friction')">1. 🛷 Lực ma sát (3 mặt sàn)</button>
+      <button class="mode-tab" id="tabDrag" onclick="switchMode('drag')">2. 🚤 Đua thuyền (Lực cản nước)</button>
+    </div>
+    <div class="canvas-stage">
+      <canvas id="labCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar" id="formulaBar">
+      Bề mặt càng <b>gồ ghề (nhám)</b> → lực ma sát càng <b>lớn</b>! &nbsp;|&nbsp; Khối gỗ chỉ trượt khi <b>F kéo &gt; F ma sát nghỉ cực đại</b>
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span>Bảng điều khiển trực quan</span><span class="sgk-tag">2 điều khiển chính</span></h2>
+
+    <!-- MODE 1: FRICTION -->
+    <div class="mode-panel active" id="panelFric">
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>1. Chọn bề mặt sàn tiếp xúc</span><span class="ctrl-val" id="surfBadge">Mặt gỗ</span></div>
+        <div class="pill-row">
+          <button class="pill-btn" id="surfIce" onclick="setSurface('ice')">🧊 Băng trơn<br><small>Rất nhẵn</small></button>
+          <button class="pill-btn active" id="surfWood" onclick="setSurface('wood')">🟫 Mặt gỗ<br><small>Nhám vừa</small></button>
+          <button class="pill-btn" id="surfSand" onclick="setSurface('sand')">⛰️ Giấy nhám<br><small>Rất gồ ghề</small></button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>2. Kéo lực kế ngang (0 → 9,0 N)</span><span class="ctrl-val" id="pullVal">0,0 N</span></div>
+        <input type="range" id="pullSlider" min="0" max="9" step="0.1" value="0">
+      </div>
+
+      <div class="btn-row">
+        <button class="lab-btn ghost" onclick="resetFriction()">↺ Thả tay về 0 N</button>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-box highlight"><div class="metric-lbl">Lực kéo lực kế (F kéo)</div><div class="metric-num" id="mPull">0,0 N</div></div>
+        <div class="metric-box warn"><div class="metric-lbl">Lực ma sát (F ms)</div><div class="metric-num" id="mFric">0,0 N</div></div>
+        <div class="metric-box"><div class="metric-lbl">Loại ma sát</div><div class="metric-num" id="mKind" style="font-size:14.5px;">Chưa kéo</div></div>
+        <div class="metric-box good"><div class="metric-lbl">Trạng thái khối gỗ</div><div class="metric-num" id="mMove" style="font-size:14.5px;">Đứng yên</div></div>
+      </div>
+
+      <div class="insight-box" id="insightFric">
+        <strong>Thử kéo tăng dần từ 0 N:</strong> Ban đầu khối gỗ vẫn đứng yên vì có <b>lực ma sát nghỉ</b> cân bằng với lực kéo. Khi lực kéo vượt ngưỡng, khối gỗ bắt đầu trượt và chịu <b>lực ma sát trượt</b>!
+      </div>
+    </div>
+
+    <!-- MODE 2: WATER DRAG BOAT RACE -->
+    <div class="mode-panel" id="panelDrag">
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>1. Lực đẩy động cơ (như nhau cho 2 thuyền)</span><span class="ctrl-val" id="thrustVal">Mức 3 (Vừa)</span></div>
+        <input type="range" id="thrustSlider" min="1" max="5" step="1" value="3">
+      </div>
+
+      <div class="btn-row">
+        <button class="lab-btn primary" id="btnRace" onclick="startRace()">🏁 XUẤT PHÁT ĐUA THUYỀN</button>
+        <button class="lab-btn ghost" onclick="resetRace()">↺ Về vạch xuất phát</button>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-box good"><div class="metric-lbl">🚤 Thuyền Mũi Nhọn</div><div class="metric-num" id="mVSharp">0,0 m/s</div></div>
+        <div class="metric-box warn"><div class="metric-lbl">📦 Thuyền Mũi Phẳng</div><div class="metric-num" id="mVFlat">0,0 m/s</div></div>
+        <div class="metric-box highlight"><div class="metric-lbl">Lực cản mũi nhọn</div><div class="metric-num" id="mDSharp">Nhỏ</div></div>
+        <div class="metric-box"><div class="metric-lbl">Lực cản mũi phẳng</div><div class="metric-num" id="mDFlat">Rất lớn</div></div>
+      </div>
+
+      <div class="insight-box" id="insightDrag">
+        <strong>Cùng động cơ, khác hình dạng:</strong> Nhấn <b>🏁 XUẤT PHÁT</b> để xem chiếc thuyền nào rẽ nước nhanh hơn và quan sát xoáy nước phía trước mũi phẳng!
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const canvas = document.getElementById("labCanvas");
+const ctx = canvas.getContext("2d");
+const fmt = (n, d = 1) => n.toFixed(d).replace(".", ",");
+
+let curMode = "friction";
+
+// === MODE 1: FRICTION STATE ===
+const SURFACES = {
+  ice:  { name: "Băng trơn", fsMax: 1.5, fk: 1.0, topCol: "#bae6fd", bodyCol: "#7dd3fc", rough: 2,  note: "siêu nhẵn bóng" },
+  wood: { name: "Mặt gỗ",    fsMax: 4.0, fk: 3.0, topCol: "#d97706", bodyCol: "#b45309", rough: 7,  note: "có vân gỗ gồ ghề vừa" },
+  sand: { name: "Giấy nhám", fsMax: 7.5, fk: 6.0, topCol: "#78350f", bodyCol: "#57534e", rough: 14, note: "nhiều hạt nhám sắc nhọn" }
+};
+let surfKey = "wood";
+let fPull = 0;
+let sliding = false;
+let blockX = 115;
+let blockV = 0;
+let floorScroll = 0;
+let wasSliding = false;
+
+// === MODE 2: WATER DRAG STATE ===
+let raceRunning = false;
+let raceFinished = false;
+let winnerName = "";
+let thrustLvl = 3;
+let boatSharp = { x: 86, v: 0, done: false, tEnd: 0 };
+let boatFlat  = { x: 86, v: 0, done: false, tEnd: 0 };
+let raceT = 0;
+let waterT = 0;
+const FINISH_X = 590;
+
+function switchMode(mode) {
+  curMode = mode;
+  document.getElementById("tabFric").classList.toggle("active", mode === "friction");
+  document.getElementById("tabDrag").classList.toggle("active", mode === "drag");
+  document.getElementById("panelFric").classList.toggle("active", mode === "friction");
+  document.getElementById("panelDrag").classList.toggle("active", mode === "drag");
+  if (mode === "friction") {
+    document.getElementById("stageTitle").textContent = "Chế độ 1: Kéo lực kế khối gỗ trên 3 mặt sàn";
+    document.getElementById("stageTag").textContent = "KHTN 6 · Bài 44";
+    document.getElementById("formulaBar").innerHTML = "Bề mặt càng <b>gồ ghề (nhám)</b> → lực ma sát càng <b>lớn</b>! &nbsp;|&nbsp; Khối gỗ chỉ trượt khi <b>F kéo &gt; F ma sát nghỉ cực đại</b>";
+  } else {
+    document.getElementById("stageTitle").textContent = "Chế độ 2: Đua thuyền Mũi Nhọn vs Mũi Phẳng trong nước";
+    document.getElementById("stageTag").textContent = "KHTN 6 · Bài 45";
+    document.getElementById("formulaBar").innerHTML = "Diện tích mặt cản nước càng nhỏ (<b>mũi nhọn thuôn dài</b>) → <b>lực cản nước càng nhỏ</b> → thuyền đi càng nhanh!";
+  }
+  if (window.LabAudio) LabAudio.playClick();
+  updateUI();
+}
+
+function setSurface(k) {
+  surfKey = k;
+  ["surfIce", "surfWood", "surfSand"].forEach((id) => document.getElementById(id).classList.remove("active"));
+  document.getElementById(k === "ice" ? "surfIce" : k === "wood" ? "surfWood" : "surfSand").classList.add("active");
+  resetFriction(true);
+  if (window.LabAudio) LabAudio.playSwitch();
+}
+
+function resetFriction(silent) {
+  fPull = 0;
+  sliding = false;
+  wasSliding = false;
+  blockX = 115;
+  blockV = 0;
+  floorScroll = 0;
+  document.getElementById("pullSlider").value = 0;
+  if (!silent && window.LabAudio) LabAudio.playClick();
+  updateUI();
+}
+
+function startRace() {
+  resetRace(true);
+  raceRunning = true;
+  if (window.LabAudio) LabAudio.playSplash();
+  updateUI();
+}
+
+function resetRace(silent) {
+  raceRunning = false;
+  raceFinished = false;
+  winnerName = "";
+  raceT = 0;
+  boatSharp = { x: 86, v: 0, done: false, tEnd: 0 };
+  boatFlat  = { x: 86, v: 0, done: false, tEnd: 0 };
+  if (!silent && window.LabAudio) LabAudio.playClick();
+  updateUI();
+}
+
+function updateUI() {
+  const s = SURFACES[surfKey];
+  document.getElementById("surfBadge").textContent = s.name;
+  document.getElementById("pullVal").textContent = fmt(fPull, 1) + " N";
+  document.getElementById("mPull").textContent = fmt(fPull, 1) + " N";
+
+  let fMs = 0, kindText = "Chưa kéo", moveText = "Đứng yên";
+  if (sliding) {
+    fMs = s.fk;
+    kindText = "Ma sát trượt";
+    moveText = "Đang trượt ▶";
+  } else if (fPull > 0.05) {
+    fMs = fPull;
+    kindText = "Ma sát nghỉ";
+    moveText = "Đứng yên (bị giữ)";
+  }
+  document.getElementById("mFric").textContent = fmt(fMs, 1) + " N";
+  document.getElementById("mKind").textContent = kindText;
+  document.getElementById("mMove").textContent = moveText;
+
+  const iFric = document.getElementById("insightFric");
+  if (sliding) {
+    iFric.className = "insight-box";
+    iFric.innerHTML = `<strong>✔ Đã thắng ma sát nghỉ trên ${s.name}!</strong> Lực kéo (${fmt(fPull, 1)} N) lớn hơn ngưỡng ${fmt(s.fsMax, 1)} N. Khi đang trượt, lực <b>ma sát trượt = ${fmt(s.fk, 1)} N</b> (nhỏ hơn ma sát nghỉ cực đại)!`;
+  } else if (fPull > 0.05) {
+    iFric.className = "insight-box amber";
+    iFric.innerHTML = `<strong>🛑 Ma sát nghỉ đang giữ khối gỗ đứng yên!</strong> Dù kéo ${fmt(fPull, 1)} N, sàn ${s.name} vẫn tạo ra <b>F ma sát nghỉ = ${fmt(fPull, 1)} N</b> ngược chiều. Kéo vượt quá <b>${fmt(s.fsMax, 1)} N</b> khối gỗ sẽ trượt!`;
+  } else {
+    iFric.className = "insight-box";
+    iFric.innerHTML = `<strong>Mặt sàn ${s.name} (${s.note}):</strong> Ngưỡng trượt khoảng <b>${fmt(s.fsMax, 1)} N</b>. Hãy kéo thanh trượt lực kế từ từ lên cao và quan sát mũi tên lực!`;
+  }
+
+  // Mode 2 labels
+  const lvlNames = ["", "Mức 1 (Rất nhẹ)", "Mức 2 (Nhẹ)", "Mức 3 (Vừa)", "Mức 4 (Mạnh)", "Mức 5 (Rất mạnh)"];
+  document.getElementById("thrustVal").textContent = lvlNames[thrustLvl];
+  document.getElementById("mVSharp").textContent = fmt(boatSharp.v / 22, 1) + " m/s";
+  document.getElementById("mVFlat").textContent = fmt(boatFlat.v / 22, 1) + " m/s";
+  document.getElementById("mDSharp").textContent = fmt(0.28 * thrustLvl, 1) + " N (Nhỏ)";
+  document.getElementById("mDFlat").textContent = fmt(1.05 * thrustLvl, 1) + " N (Lớn)";
+}
+
+// === PHYSICS STEP ===
+function step(dt) {
+  waterT += dt;
+  if (curMode === "friction") {
+    const s = SURFACES[surfKey];
+    if (!sliding) {
+      if (fPull > s.fsMax) {
+        sliding = true;
+        blockV = 55;
+        if (!wasSliding && window.LabAudio) LabAudio.playSuccess();
+        wasSliding = true;
+        updateUI();
+      }
+    } else {
+      // Sliding acceleration ~ (fPull - fk)
+      const net = fPull - s.fk;
+      blockV += net * 85 * dt;
+      blockV = Math.max(0, Math.min(260, blockV));
+      if (fPull < s.fk && blockV <= 3) {
+        blockV = 0;
+        sliding = false;
+        wasSliding = false;
+        updateUI();
+      } else {
+        if (blockX < 310) blockX += blockV * dt;
+        else floorScroll = (floorScroll + blockV * dt) % 60;
+      }
+    }
+  } else if (curMode === "drag" && raceRunning) {
+    raceT += dt;
+    const thrust = 120 + thrustLvl * 58;
+    // Sharp boat: small water drag coefficient
+    if (!boatSharp.done) {
+      const a1 = thrust - 0.0085 * boatSharp.v * boatSharp.v;
+      boatSharp.v = Math.max(10, boatSharp.v + a1 * dt);
+      boatSharp.x += boatSharp.v * dt;
+      if (boatSharp.x >= FINISH_X) {
+        boatSharp.x = FINISH_X; boatSharp.done = true; boatSharp.tEnd = raceT;
+        if (!winnerName) {
+          winnerName = "🚤 Thuyền Mũi Nhọn về đích trước!";
+          if (window.LabAudio) LabAudio.playSuccess();
+        }
+      }
+    }
+    // Flat boat: large water drag coefficient
+    if (!boatFlat.done) {
+      const a2 = thrust - 0.036 * boatFlat.v * boatFlat.v;
+      boatFlat.v = Math.max(8, boatFlat.v + a2 * dt);
+      boatFlat.x += boatFlat.v * dt;
+      if (boatFlat.x >= FINISH_X) {
+        boatFlat.x = FINISH_X; boatFlat.done = true; boatFlat.tEnd = raceT;
+      }
+    }
+    updateUI();
+    if (boatSharp.done && boatFlat.done) {
+      raceRunning = false;
+      raceFinished = true;
+      const box = document.getElementById("insightDrag");
+      box.className = "insight-box";
+      box.innerHTML = `<strong>🏆 Thuyền Mũi Nhọn thắng áp đảo (${fmt(boatSharp.tEnd, 1)} s so với ${fmt(boatFlat.tEnd, 1)} s)!</strong> Nhờ hình dạng thuôn nhọn (như cá heo, tàu cao tốc), nước dễ dàng rẽ sang hai bên nên <b>lực cản của nước giảm rất mạnh</b>!`;
+    }
+  }
+}
+
+// === HELPER: DRAW FORCE ARROW ===
+function drawArrow(x1, y1, x2, y2, color, label, labelAbove) {
+  if (Math.abs(x2 - x1) < 6) return;
+  ctx.save();
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  const dir = x2 > x1 ? 1 : -1;
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - dir * 12, y2 - 6);
+  ctx.lineTo(x2 - dir * 12, y2 + 6);
+  ctx.closePath(); ctx.fill();
+  ctx.font = "bold 12.5px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText(label, (x1 + x2) / 2, labelAbove ? y1 - 11 : y1 + 20);
+  ctx.restore();
+}
+
+// === DRAW MODE 1: FRICTION ===
+function drawFriction() {
+  const W = canvas.width, H = canvas.height;
+  const s = SURFACES[surfKey];
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#f8fafc"); bg.addColorStop(1, "#e2e8f0");
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+  // Status banner top-left
+  const statusCol = sliding ? "#15803d" : fPull > 0.05 ? "#d97706" : "#1b365d";
+  ctx.fillStyle = statusCol;
+  ctx.beginPath(); ctx.roundRect(18, 16, 396, 36, 9); ctx.fill();
+  ctx.fillStyle = "#ffffff"; ctx.font = "bold 13.5px Segoe UI"; ctx.textAlign = "center";
+  const bannerTxt = sliding
+    ? `▶ ĐANG TRƯỢT trên ${s.name} (Ma sát trượt = ${fmt(s.fk, 1)} N)`
+    : fPull > 0.05
+      ? `🛑 ĐỨNG YÊN — Ma sát nghỉ = ${fmt(fPull, 1)} N (Ngưỡng ${fmt(s.fsMax, 1)} N)`
+      : `Mặt sàn: ${s.name} — Kéo lực kế để thử thắng ma sát!`;
+  ctx.fillText(bannerTxt, 216, 39);
+
+  // Tabletop / Surface layer (y = 290..410)
+  const floorY = 290;
+  ctx.fillStyle = s.bodyCol; ctx.fillRect(0, floorY, W, H - floorY);
+  ctx.fillStyle = s.topCol; ctx.fillRect(0, floorY, W, 18);
+
+  // Scrolling texture ticks on floor so continuous sliding is crystal clear!
+  ctx.save();
+  if (surfKey === "ice") {
+    ctx.strokeStyle = "rgba(255,255,255,0.65)"; ctx.lineWidth = 3;
+    for (let x = -floorScroll; x < W + 60; x += 60) {
+      ctx.beginPath(); ctx.moveTo(x, floorY + 24); ctx.lineTo(x + 28, floorY + 4); ctx.stroke();
+    }
+  } else if (surfKey === "wood") {
+    ctx.strokeStyle = "rgba(120,53,15,0.45)"; ctx.lineWidth = 2;
+    for (let x = -floorScroll; x < W + 60; x += 60) {
+      ctx.beginPath(); ctx.moveTo(x, floorY + 22); ctx.lineTo(x + 42, floorY + 22); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x + 15, floorY + 42); ctx.lineTo(x + 54, floorY + 42); ctx.stroke();
+    }
+  } else {
+    ctx.fillStyle = "rgba(254,243,199,0.55)";
+    for (let x = -floorScroll; x < W + 60; x += 15) {
+      for (let r = 0; r < 3; r++) {
+        ctx.fillRect(x + (r * 7) % 13, floorY + 6 + r * 14, 3, 3);
+      }
+    }
+  }
+  ctx.restore();
+
+  // Floor name tag bottom-left
+  ctx.fillStyle = "rgba(15,23,42,0.72)";
+  ctx.beginPath(); ctx.roundRect(18, floorY + 68, 220, 30, 7); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.font = "bold 12.5px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText(`Mặt sàn: ${s.name} (m = 1 kg)`, 128, floorY + 87);
+
+  // Wooden Block (w = 114, h = 76) sitting at blockX, floorY - 76
+  const bw = 114, bh = 76;
+  const bx = blockX, by = floorY - bh;
+  const bGrad = ctx.createLinearGradient(bx, by, bx, by + bh);
+  bGrad.addColorStop(0, "#fbbf24"); bGrad.addColorStop(1, "#d97706");
+  ctx.fillStyle = bGrad; ctx.strokeStyle = "#78350f"; ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#451a03"; ctx.font = "bold 14px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("KHỐI GỖ", bx + bw / 2, by + 34);
+  ctx.font = "bold 12px Segoe UI";
+  ctx.fillText("1 kg (10 N)", bx + bw / 2, by + 54);
+
+  // Horizontal Spring Dynamometer hooked to right side of block
+  const hookX = bx + bw;
+  const hookY = by + bh / 2;
+  const stretchPx = fPull * 5.2;
+  const dynX = hookX + 26 + stretchPx;
+  // Hook & cord
+  ctx.strokeStyle = "#334155"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(hookX, hookY); ctx.lineTo(dynX, hookY); ctx.stroke();
+  // Dynamometer horizontal body
+  ctx.fillStyle = "#eff6ff"; ctx.strokeStyle = "#1e40af"; ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.roundRect(dynX, hookY - 17, 134, 34, 8); ctx.fill(); ctx.stroke();
+  // Red bar inside dynamometer
+  ctx.fillStyle = "#ef4444";
+  ctx.fillRect(dynX + 10, hookY - 5, Math.min(104, (fPull / 9) * 104), 10);
+  ctx.fillStyle = "#1e3a8a"; ctx.font = "bold 11.5px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText(`Lực kế: ${fmt(fPull, 1)} N`, dynX + 67, hookY - 24);
+  // Pulling hand ring on far right
+  ctx.strokeStyle = "#1e40af"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(dynX + 144, hookY, 9, 0, Math.PI * 2); ctx.stroke();
+
+  // FORCE ARROWS (cleanly placed, zero overlap!)
+  if (fPull > 0.05) {
+    const pullLen = 28 + fPull * 15;
+    drawArrow(bx + bw / 2, by - 22, bx + bw / 2 + pullLen, by - 22, "#1e40af", `F kéo = ${fmt(fPull, 1)} N`, true);
+    const fMs = sliding ? s.fk : fPull;
+    const msLen = 28 + fMs * 15;
+    const msLbl = sliding ? `F ms trượt = ${fmt(fMs, 1)} N` : `F ms nghỉ = ${fmt(fMs, 1)} N`;
+    drawArrow(bx + bw / 2, floorY + 26, Math.max(18, bx + bw / 2 - msLen), floorY + 26, "#dc2626", msLbl, false);
+  }
+
+  // MICROSCOPE ZOOM INSET (top-right: cx=576, cy=96, r=66) showing contact surface roughness!
+  const mx = 576, my = 96, mr = 64;
+  ctx.save();
+  ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.fillStyle = "#ffffff"; ctx.fill();
+  ctx.clip();
+  // Upper wood teeth
+  ctx.fillStyle = "#fcd34d"; ctx.beginPath(); ctx.moveTo(mx - mr, my - mr); ctx.lineTo(mx + mr, my - mr);
+  for (let x = mx + mr; x >= mx - mr; x -= 10) {
+    const jag = Math.sin(x * 0.6) * 5;
+    ctx.lineTo(x, my - 4 + jag);
+  }
+  ctx.closePath(); ctx.fill();
+  // Lower surface teeth (amplitude depends on s.rough!)
+  ctx.fillStyle = s.topCol; ctx.beginPath(); ctx.moveTo(mx - mr, my + mr); ctx.lineTo(mx + mr, my + mr);
+  for (let x = mx + mr; x >= mx - mr; x -= 8) {
+    const phase = (x + floorScroll * 2) * 0.45;
+    const jag = Math.sin(phase) * s.rough * 0.85;
+    ctx.lineTo(x, my + 8 + jag);
+  }
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = "#1b365d"; ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = "#1b365d"; ctx.font = "bold 11.5px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("🔬 Phóng to mặt tiếp xúc", mx, my + mr + 16);
+}
+
+// === DRAW MODE 2: WATER DRAG RACE ===
+function drawDragRace() {
+  const W = canvas.width, H = canvas.height;
+  // Vibrant pool / river water background
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#0284c7"); bg.addColorStop(0.5, "#0ea5e9"); bg.addColorStop(1, "#0369a1");
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+  // Subtle flowing water ripples
+  ctx.strokeStyle = "rgba(255,255,255,0.22)"; ctx.lineWidth = 2;
+  for (let row = 0; row < 8; row++) {
+    const ry = 36 + row * 48;
+    for (let col = 0; col < 6; col++) {
+      const rx = ((col * 130 - waterT * 38 + row * 45) % (W + 80) + (W + 80)) % (W + 80) - 40;
+      ctx.beginPath(); ctx.moveTo(rx, ry); ctx.quadraticCurveTo(rx + 18, ry - 4, rx + 36, ry); ctx.stroke();
+    }
+  }
+
+  // Lane divider
+  ctx.save(); ctx.setLineDash([12, 8]); ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(0, 212); ctx.lineTo(W, 212); ctx.stroke();
+  ctx.restore();
+
+  // Start line & Checkered Finish line
+  ctx.strokeStyle = "rgba(255,255,255,0.65)"; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(118, 42); ctx.lineTo(118, 386); ctx.stroke();
+  const sq = 12;
+  for (let y = 42; y < 386; y += sq) {
+    for (let c = 0; c < 2; c++) {
+      ctx.fillStyle = ((Math.floor((y - 42) / sq) + c) % 2 === 0) ? "#ffffff" : "#0f172a";
+      ctx.fillRect(FINISH_X + c * sq, y, sq, sq);
+    }
+  }
+  ctx.fillStyle = "#ffffff"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("XUẤT PHÁT", 118, 32);
+  ctx.fillText("🏁 ĐÍCH", FINISH_X + 12, 32);
+
+  // --- LANE 1: SHARP POINTED BOAT (y = 128) ---
+  const y1 = 128;
+  // Smooth streamlines parting cleanly around sharp bow
+  if (raceRunning || boatSharp.v > 5) {
+    ctx.strokeStyle = "rgba(224, 242, 254, 0.78)"; ctx.lineWidth = 2;
+    [-1, 1].forEach((sgn) => {
+      ctx.beginPath();
+      ctx.moveTo(boatSharp.x + 56, y1);
+      ctx.quadraticCurveTo(boatSharp.x + 15, y1 + sgn * 28, boatSharp.x - 52, y1 + sgn * 32);
+      ctx.stroke();
+    });
+  }
+  // Sharp boat hull
+  ctx.save();
+  ctx.translate(boatSharp.x, y1);
+  ctx.fillStyle = "#facc15"; ctx.strokeStyle = "#854d0e"; ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(-42, -20); ctx.lineTo(10, -20); ctx.quadraticCurveTo(38, -14, 54, 0);
+  ctx.quadraticCurveTo(38, 14, 10, 20); ctx.lineTo(-42, 20); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#0f172a"; ctx.beginPath(); ctx.roundRect(-24, -10, 28, 20, 5); ctx.fill();
+  ctx.restore();
+  // Label & force arrows
+  ctx.fillStyle = "#ffffff"; ctx.font = "bold 13px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText("🚤 Làn 1: Thuyền Mũi Nhọn (Ít cản nước)", 18, 66);
+  if (raceRunning) {
+    drawArrow(boatSharp.x + 54, y1 - 28, boatSharp.x + 98, y1 - 28, "#86efac", "F đẩy", true);
+    drawArrow(boatSharp.x + 28, y1 + 32, boatSharp.x + 4, y1 + 32, "#fca5a5", "F cản nhỏ", false);
+  }
+
+  // --- LANE 2: FLAT BLUNT BOAT (y = 304) ---
+  const y2 = 304;
+  // Turbulent frothy splash & eddies piling up in front of flat bow!
+  if (raceRunning || boatFlat.v > 5) {
+    ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+    for (let k = 0; k < 7; k++) {
+      const ex = boatFlat.x + 48 + Math.sin(waterT * 14 + k * 1.4) * 8;
+      const ey = y2 - 22 + k * 7.5 + Math.cos(waterT * 11 + k) * 3;
+      ctx.beginPath(); ctx.arc(ex, ey, 4.5, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  // Flat square boat hull
+  ctx.save();
+  ctx.translate(boatFlat.x, y2);
+  ctx.fillStyle = "#fb923c"; ctx.strokeStyle = "#9a3412"; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.roundRect(-42, -23, 86, 46, 3); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#0f172a"; ctx.beginPath(); ctx.roundRect(-24, -11, 28, 22, 4); ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = "#ffffff"; ctx.font = "bold 13px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText("📦 Làn 2: Thuyền Mũi Phẳng (Cản nước rất lớn)", 18, 240);
+  if (raceRunning) {
+    drawArrow(boatFlat.x + 44, y2 - 30, boatFlat.x + 88, y2 - 30, "#86efac", "F đẩy", true);
+    drawArrow(boatFlat.x + 42, y2 + 34, boatFlat.x - 18, y2 + 34, "#fecaca", "F cản RẤT LỚN!", false);
+  }
+
+  // Winner pill at center when finished
+  if (winnerName) {
+    ctx.fillStyle = "rgba(15, 23, 42, 0.88)"; ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect(170, 188, 340, 44, 10); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#fde047"; ctx.font = "bold 15px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText("🏆 " + winnerName, 340, 215);
+  }
+}
+
+document.getElementById("pullSlider").oninput = (e) => {
+  fPull = Number(e.target.value);
+  updateUI();
+};
+document.getElementById("thrustSlider").oninput = (e) => {
+  thrustLvl = Number(e.target.value);
+  updateUI();
+};
+
+let lastTs = performance.now();
+function loop(ts) {
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+  step(dt);
+  if (curMode === "friction") drawFriction();
+  else drawDragRace();
+  requestAnimationFrame(loop);
+}
+
+renderLabFooterNav("khtn6-04");
+updateUI();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

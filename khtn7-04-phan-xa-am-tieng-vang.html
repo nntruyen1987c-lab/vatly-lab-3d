@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phản xạ âm, Tiếng vang &amp; Sonar đo độ sâu biển — KHTN 7</title>
+<link rel="stylesheet" href="lab-core.css">
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 7</span>
+    <div class="lab-title-block">
+      <h1>⛰️ Phản xạ âm, Điều kiện Tiếng vang &amp; Đo độ sâu đáy biển (Sonar)</h1>
+      <p>KHTN 7 · Bài 14 (KNTT) — Nghe tiếng vang thật khi t ≥ 1/15 s (d ≥ 11,3 m) và dùng siêu âm đo độ sâu biển</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span id="stageTitle">Thí nghiệm Hét trước vách đá — Nghe tiếng vang thật</span>
+      <span class="sgk-tag" id="speedTag">v_kk = 340 m/s</span>
+    </h2>
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tabEcho" onclick="setMode('echo')">1. Hét trước vách đá (Tiếng vang)</button>
+      <button class="mode-tab" id="tabSonar" onclick="setMode('sonar')">2. Tàu Sonar đo độ sâu biển</button>
+    </div>
+    <div class="canvas-stage">
+      <canvas id="echoCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar" id="formulaBar">
+      Nghe được tiếng vang khi: t = 2d / v ≥ 1/15 s ≈ 0,067 s &nbsp;&nbsp;⇒&nbsp;&nbsp; d ≥ 340 / 30 ≈ 11,3 m
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span>Bảng điều khiển thí nghiệm</span><span class="sgk-tag">1 thanh trượt · Trực quan</span></h2>
+
+    <!-- MODE 1 CONTROLS -->
+    <div id="ctrlEcho">
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Khoảng cách đến vách đá (d)</span><span class="ctrl-val" id="dVal">25,0 m</span></div>
+        <input type="range" id="dSlider" min="5" max="45" step="0.5" value="25">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:#64748b;margin-top:3px;">
+          <span>5 m (Quá gần)</span>
+          <span>11,3 m (Ngưỡng vang)</span>
+          <span>45 m (Vang rất rõ)</span>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="lab-btn primary" onclick="triggerShout()">🗣️ HÉT THỬ!</button>
+        <button class="lab-btn ghost" onclick="resetWave()">↺ Đặt lại</button>
+      </div>
+    </div>
+
+    <!-- MODE 2 CONTROLS -->
+    <div id="ctrlSonar" style="display:none;">
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Độ sâu đáy biển (h)</span><span class="ctrl-val" id="hVal">900 m</span></div>
+        <input type="range" id="hSlider" min="150" max="2400" step="50" value="900">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:#64748b;margin-top:3px;">
+          <span>150 m (Thềm nông)</span>
+          <span>1200 m</span>
+          <span>2400 m (Biển sâu)</span>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="lab-btn primary" onclick="triggerSonar()">📡 PHÁT SÓNG SIÊU ÂM</button>
+        <button class="lab-btn ghost" onclick="resetWave()">↺ Đặt lại</button>
+      </div>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-box highlight"><div class="metric-lbl" id="m1Lbl">Khoảng cách d</div><div class="metric-num" id="m1Val">25,0 m</div></div>
+      <div class="metric-box"><div class="metric-lbl" id="m2Lbl">Quãng đường sóng (2d)</div><div class="metric-num" id="m2Val">50,0 m</div></div>
+      <div class="metric-box warn"><div class="metric-lbl" id="m3Lbl">Thời gian phản xạ t</div><div class="metric-num" id="m3Val">0,147 s</div></div>
+      <div class="metric-box good"><div class="metric-lbl" id="m4Lbl">Kết quả tai nghe</div><div class="metric-num" id="m4Val">Có tiếng vang</div></div>
+    </div>
+
+    <div class="insight-box" id="insightBox">
+      <strong>Thử ngay:</strong> Bấm <b>🗣️ HÉT THỬ!</b> để nghe trực tiếp tiếng vang từ loa, sau đó kéo khoảng cách <b>d &lt; 11,3 m</b> rồi hét lại để cảm nhận sự khác biệt!
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const canvas = document.getElementById("echoCanvas");
+const ctx = canvas.getContext("2d");
+
+const dSlider = document.getElementById("dSlider");
+const hSlider = document.getElementById("hSlider");
+
+const V_AIR = 340;    // m/s
+const V_SEA = 1500;   // m/s
+const ECHO_THRESH_T = 1 / 15; // ~0.0667 s
+
+let mode = "echo"; // echo | sonar
+let animPhase = "idle"; // idle | out | back | done
+let progress = 0;       // 0 -> 1 outbound, 0 -> 1 return
+let waveTimer = 0;
+let lastTs = 0;
+let seaTime = 0;
+let rafId = null;
+
+function fmt(n, dec = 1) {
+  return n.toFixed(dec).replace(".", ",");
+}
+
+function setMode(m) {
+  mode = m;
+  animPhase = "idle";
+  progress = 0;
+  document.getElementById("tabEcho").classList.toggle("active", m === "echo");
+  document.getElementById("tabSonar").classList.toggle("active", m === "sonar");
+  document.getElementById("ctrlEcho").style.display = m === "echo" ? "" : "none";
+  document.getElementById("ctrlSonar").style.display = m === "sonar" ? "" : "none";
+  document.getElementById("stageTitle").textContent =
+    m === "echo" ? "Thí nghiệm Hét trước vách đá — Nghe tiếng vang thật" : "Tàu phát sóng siêu âm (Sonar) đo độ sâu đáy biển";
+  document.getElementById("speedTag").textContent = m === "echo" ? "v_kk = 340 m/s" : "v_biển = 1500 m/s";
+  document.getElementById("formulaBar").innerHTML =
+    m === "echo"
+      ? "Nghe được tiếng vang khi: t = 2d / v ≥ 1/15 s ≈ 0,067 s &nbsp;&nbsp;⇒&nbsp;&nbsp; d ≥ 340 / 30 ≈ 11,3 m"
+      : "Sóng siêu âm đi xuống và dội lên hết thời gian t &nbsp;&nbsp;⇒&nbsp;&nbsp; Độ sâu đáy biển: <b>h = (v · t) / 2</b> (v = 1500 m/s)";
+  if (window.LabAudio) LabAudio.playClick();
+  updateMetrics();
+  updateInsight();
+}
+
+function resetWave() {
+  animPhase = "idle";
+  progress = 0;
+  waveTimer = 0;
+  if (window.LabAudio) LabAudio.playClick();
+  updateMetrics();
+  updateInsight();
+}
+
+function triggerShout() {
+  const d = Number(dSlider.value);
+  const tEcho = (2 * d) / V_AIR;
+  animPhase = "out";
+  progress = 0;
+  waveTimer = 0;
+  if (window.LabAudio) LabAudio.playEcho(tEcho);
+  updateMetrics();
+}
+
+function triggerSonar() {
+  animPhase = "out";
+  progress = 0;
+  waveTimer = 0;
+  if (window.LabAudio) LabAudio.playBeep(1180, 0.12, 0.19);
+  updateMetrics();
+}
+
+function updateMetrics() {
+  if (mode === "echo") {
+    const d = Number(dSlider.value);
+    const t = (2 * d) / V_AIR;
+    const hasEcho = t >= ECHO_THRESH_T;
+    document.getElementById("dVal").textContent = fmt(d, 1) + " m";
+    document.getElementById("m1Lbl").textContent = "Khoảng cách d";
+    document.getElementById("m1Val").textContent = fmt(d, 1) + " m";
+    document.getElementById("m2Lbl").textContent = "Quãng đường sóng (2d)";
+    document.getElementById("m2Val").textContent = fmt(2 * d, 1) + " m";
+    document.getElementById("m3Lbl").textContent = "Thời gian âm dội về t";
+    document.getElementById("m3Val").textContent = fmt(t, 3) + " s";
+    document.getElementById("m4Lbl").textContent = "Kết quả tiếng vang";
+    document.getElementById("m4Val").textContent = hasEcho ? "✔ Có tiếng vang!" : "✖ Không có vang";
+  } else {
+    const h = Number(hSlider.value);
+    const t = (2 * h) / V_SEA;
+    document.getElementById("hVal").textContent = h + " m";
+    document.getElementById("m1Lbl").textContent = "Tốc độ âm trong nước";
+    document.getElementById("m1Val").textContent = "1500 m/s";
+    document.getElementById("m2Lbl").textContent = "Thời gian thu hồi (t)";
+    document.getElementById("m2Val").textContent = fmt(t, 2) + " s";
+    document.getElementById("m3Lbl").textContent = "Tổng quãng đường (2h)";
+    document.getElementById("m3Val").textContent = (2 * h) + " m";
+    document.getElementById("m4Lbl").textContent = "Độ sâu h = v·t / 2";
+    document.getElementById("m4Val").textContent = h + " m";
+  }
+}
+
+function updateInsight() {
+  const box = document.getElementById("insightBox");
+  if (mode === "echo") {
+    const d = Number(dSlider.value);
+    const t = (2 * d) / V_AIR;
+    if (t >= ECHO_THRESH_T) {
+      box.className = "insight-box";
+      box.innerHTML = `<strong>✔ NGHE ĐƯỢC TIẾNG VANG RÕ!</strong> Ở khoảng cách d = ${fmt(d, 1)} m (≥ 11,3 m), âm phản xạ dội về sau <b>t = ${fmt(t, 3)} s ≥ 1/15 s</b> nên tai người phân biệt rõ hai âm riêng biệt!`;
+    } else {
+      box.className = "insight-box amber";
+      box.innerHTML = `<strong>⚠ KHÔNG NGHE ĐƯỢC TIẾNG VANG:</strong> Vì d = ${fmt(d, 1)} m &lt; 11,3 m nên t = ${fmt(t, 3)} s &lt; 1/15 s (0,067 s). Âm phản xạ quay về quá sớm và hòa lẫn vào âm trực tiếp!`;
+    }
+  } else {
+    const h = Number(hSlider.value);
+    const t = (2 * h) / V_SEA;
+    box.className = "insight-box";
+    box.innerHTML = `<strong>Nguyên lí Sonar:</strong> Sóng siêu âm đi xuống đáy và dội ngược lại mất <b>t = ${fmt(t, 2)} s</b>. Vì sóng đi 2 lần quãng đường nên độ sâu đáy biển <b>h = (1500 × ${fmt(t, 2)}) / 2 = ${h} m</b>!`;
+  }
+}
+
+function drawEchoMode() {
+  const W = canvas.width, H = canvas.height;
+  const d = Number(dSlider.value);
+  const tReal = (2 * d) / V_AIR;
+  const hasEcho = tReal >= ECHO_THRESH_T;
+
+  // Sky gradient
+  const sky = ctx.createLinearGradient(0, 0, 0, 336);
+  sky.addColorStop(0, "#bae6fd");
+  sky.addColorStop(1, "#f0f9ff");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, H);
+
+  const groundY = 334;
+  const xPerson = 76;
+  const scaleSpan = 514; // 0..45 m across x = 76..590
+  const mToX = (m) => xPerson + (m / 45) * scaleSpan;
+  const xCliff = mToX(d);
+  const xThresh = mToX(11.33);
+
+  // Ground strip & grass
+  ctx.fillStyle = "#16a34a";
+  ctx.fillRect(0, groundY, W, 10);
+  ctx.fillStyle = "#e2e8f0";
+  ctx.fillRect(0, groundY + 10, W, H - groundY - 10);
+
+  // Distance ruler below ground (0..45 m)
+  ctx.strokeStyle = "#64748b";
+  ctx.lineWidth = 1.2;
+  ctx.fillStyle = "#1e293b";
+  ctx.font = "11px Segoe UI";
+  ctx.textAlign = "center";
+  for (let m = 0; m <= 45; m += 5) {
+    const rx = mToX(m);
+    ctx.beginPath();
+    ctx.moveTo(rx, groundY + 10);
+    ctx.lineTo(rx, groundY + 16);
+    ctx.stroke();
+    ctx.fillText(m + " m", rx, groundY + 29);
+  }
+
+  // Rocky cliff starting cleanly at xCliff
+  ctx.fillStyle = "#64748b";
+  ctx.strokeStyle = "#334155";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(xCliff, groundY);
+  ctx.lineTo(xCliff, 118);
+  ctx.lineTo(xCliff + 24, 92);
+  ctx.lineTo(xCliff + 68, 76);
+  ctx.lineTo(W, 76);
+  ctx.lineTo(W, groundY);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Cliff surface highlight lines
+  ctx.strokeStyle = "#94a3b8";
+  ctx.lineWidth = 1.5;
+  for (let ry = 138; ry < groundY - 16; ry += 32) {
+    ctx.beginPath();
+    ctx.moveTo(xCliff + 4, ry);
+    ctx.lineTo(xCliff + 28, ry - 8);
+    ctx.stroke();
+  }
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillText("Vách đá", Math.min(W - 60, xCliff + 10), 146);
+
+  // 11.3 m Echo Threshold dashed vertical line
+  ctx.save();
+  ctx.strokeStyle = "#dc2626";
+  ctx.lineWidth = 1.8;
+  ctx.setLineDash([5, 4]);
+  ctx.beginPath();
+  ctx.moveTo(xThresh, 80);
+  ctx.lineTo(xThresh, groundY);
+  ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = "#dc2626";
+  ctx.font = "bold 11px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText("Ngưỡng tiếng vang (11,3 m)", xThresh, 72);
+
+  // Distance bracket at y = 104
+  ctx.strokeStyle = "#1e40af";
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(xPerson, 102);
+  ctx.lineTo(xCliff, 102);
+  ctx.moveTo(xPerson, 96);
+  ctx.lineTo(xPerson, 108);
+  ctx.moveTo(xCliff, 96);
+  ctx.lineTo(xCliff, 108);
+  ctx.stroke();
+  ctx.fillStyle = "#1e40af";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.fillText("d = " + fmt(d, 1) + " m", (xPerson + xCliff) / 2, 95);
+
+  // Student figure standing at xPerson
+  drawStudent(xPerson, groundY);
+
+  // Animated sound wavefronts (Blue outbound -> Gold reflected)
+  const mouthX = xPerson + 16, mouthY = groundY - 56;
+  const travelSpan = Math.max(20, xCliff - mouthX);
+
+  if (animPhase === "out") {
+    const leadX = mouthX + progress * travelSpan;
+    for (let k = 0; k < 3; k++) {
+      const wx = leadX - k * 14;
+      if (wx > mouthX) {
+        ctx.strokeStyle = "rgba(37, 99, 235, " + (1 - k * 0.25) + ")";
+        ctx.lineWidth = 3.2 - k * 0.6;
+        ctx.beginPath();
+        ctx.arc(wx - 28, mouthY, 34, -0.7, 0.7);
+        ctx.stroke();
+      }
+    }
+    ctx.fillStyle = "#1d4ed8";
+    ctx.font = "bold 11.5px Segoe UI";
+    ctx.textAlign = "center";
+    ctx.fillText("Sóng âm tới →", Math.min(xCliff - 48, Math.max(mouthX + 46, leadX)), mouthY - 46);
+  } else if (animPhase === "back") {
+    const leadX = xCliff - progress * travelSpan;
+    // Brief impact ring at cliff
+    if (progress < 0.25) {
+      ctx.strokeStyle = "rgba(245, 158, 11, " + (1 - progress * 4) + ")";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(xCliff, mouthY, 16 + progress * 90, Math.PI * 0.55, Math.PI * 1.45);
+      ctx.stroke();
+    }
+    for (let k = 0; k < 3; k++) {
+      const wx = leadX + k * 14;
+      if (wx < xCliff) {
+        ctx.strokeStyle = "rgba(217, 119, 6, " + (1 - k * 0.25) + ")";
+        ctx.lineWidth = 3.2 - k * 0.6;
+        ctx.beginPath();
+        ctx.arc(wx + 28, mouthY, 34, Math.PI - 0.7, Math.PI + 0.7);
+        ctx.stroke();
+      }
+    }
+    ctx.fillStyle = "#b45309";
+    ctx.font = "bold 11.5px Segoe UI";
+    ctx.textAlign = "center";
+    ctx.fillText("← Sóng phản xạ", Math.min(xCliff - 54, Math.max(mouthX + 54, leadX)), mouthY - 46);
+  }
+
+  // Top status banner
+  let bannerTxt = "Kéo khoảng cách d rồi bấm 🗣️ HÉT THỬ! để nghe tiếng vang thật";
+  let bBg = "#eff6ff", bSt = "#1e40af", bTx = "#1e3a8a";
+  if (animPhase === "out") {
+    bannerTxt = "🔵 Sóng âm xanh đang truyền tới vách đá (v = 340 m/s)...";
+  } else if (animPhase === "back") {
+    bannerTxt = "🟡 Sóng âm vàng đang phản xạ dội ngược lại tai người nghe...";
+    bBg = "#fef3c7"; bSt = "#d97706"; bTx = "#92400e";
+  } else if (animPhase === "done") {
+    if (hasEcho) {
+      bannerTxt = "🔊 CÓ TIẾNG VANG RÕ! (t = " + fmt(tReal, 3) + " s ≥ 1/15 s ≈ 0,067 s)";
+      bBg = "#dcfce7"; bSt = "#15803d"; bTx = "#166534";
+    } else {
+      bannerTxt = "🔇 KHÔNG CÓ TIẾNG VANG (t = " + fmt(tReal, 3) + " s < 1/15 s — âm dội về quá nhanh!)";
+      bBg = "#fee2e2"; bSt = "#dc2626"; bTx = "#991b1b";
+    }
+  }
+  ctx.fillStyle = bBg;
+  ctx.strokeStyle = bSt;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.roundRect(14, 12, W - 28, 30, 8);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = bTx;
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText(bannerTxt, W / 2, 31);
+
+  // Bottom clean legend
+  ctx.font = "11.5px Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#2563eb"; ctx.fillRect(140, 388, 14, 8);
+  ctx.fillStyle = "#1e293b"; ctx.fillText("Sóng âm tới (Xanh)", 160, 396);
+  ctx.fillStyle = "#d97706"; ctx.fillRect(340, 388, 14, 8);
+  ctx.fillStyle = "#1e293b"; ctx.fillText("Sóng phản xạ (Vàng)", 360, 396);
+}
+
+function drawStudent(x, groundY) {
+  // Legs
+  ctx.strokeStyle = "#1e293b";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(x, groundY - 24); ctx.lineTo(x - 8, groundY);
+  ctx.moveTo(x, groundY - 24); ctx.lineTo(x + 8, groundY);
+  ctx.stroke();
+  // Torso
+  ctx.fillStyle = "#2563eb";
+  ctx.beginPath();
+  ctx.roundRect(x - 10, groundY - 50, 20, 28, 6);
+  ctx.fill();
+  // Head
+  ctx.fillStyle = "#fde68a";
+  ctx.strokeStyle = "#92400e";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(x, groundY - 62, 11, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  // Megaphone cone
+  ctx.fillStyle = "#ef4444";
+  ctx.beginPath();
+  ctx.moveTo(x + 9, groundY - 58);
+  ctx.lineTo(x + 22, groundY - 66);
+  ctx.lineTo(x + 22, groundY - 50);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawSonarMode() {
+  const W = canvas.width, H = canvas.height;
+  const h = Number(hSlider.value);
+  const tReal = (2 * h) / V_SEA;
+  const seaY = 104;
+  const bedTop = 148, bedBot = 374;
+  const hToY = (depth) => seaY + (depth / 2400) * (bedBot - seaY);
+  const bedY = hToY(h);
+
+  // Sky
+  const sky = ctx.createLinearGradient(0, 0, 0, seaY);
+  sky.addColorStop(0, "#bae6fd");
+  sky.addColorStop(1, "#e0f2fe");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, seaY);
+
+  // Deep ocean gradient
+  const sea = ctx.createLinearGradient(0, seaY, 0, H);
+  sea.addColorStop(0, "#0284c7");
+  sea.addColorStop(0.5, "#0369a1");
+  sea.addColorStop(1, "#0f172a");
+  ctx.fillStyle = sea;
+  ctx.fillRect(0, seaY, W, H - seaY);
+
+  // Gentle sea surface wave line
+  ctx.strokeStyle = "#7dd3fc";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  for (let x = 0; x <= W; x += 8) {
+    const wy = seaY + Math.sin(x * 0.04 + seaTime * 3) * 2.5;
+    if (x === 0) ctx.moveTo(x, wy);
+    else ctx.lineTo(x, wy);
+  }
+  ctx.stroke();
+
+  // Seabed terrain at bedY
+  ctx.fillStyle = "#78350f";
+  ctx.strokeStyle = "#b45309";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(0, H);
+  ctx.lineTo(0, bedY + 12);
+  for (let x = 0; x <= W; x += 34) {
+    const bump = Math.abs(x - 320) < 60 ? 0 : Math.sin(x * 0.03) * 7;
+    ctx.lineTo(x, bedY + bump);
+  }
+  ctx.lineTo(W, H);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Depth ruler on left edge
+  ctx.strokeStyle = "rgba(224, 242, 254, 0.7)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(64, seaY);
+  ctx.lineTo(64, bedBot);
+  ctx.stroke();
+  ctx.fillStyle = "#e0f2fe";
+  ctx.font = "11px Segoe UI";
+  ctx.textAlign = "right";
+  for (let dm = 0; dm <= 2400; dm += 600) {
+    const ry = hToY(dm);
+    ctx.beginPath();
+    ctx.moveTo(58, ry);
+    ctx.lineTo(70, ry);
+    ctx.stroke();
+    ctx.fillText(dm + " m", 54, ry + 4);
+  }
+
+  // Research ship at x = 320, y = seaY
+  const shipX = 320;
+  ctx.fillStyle = "#1e293b";
+  ctx.beginPath();
+  ctx.moveTo(shipX - 56, seaY - 8);
+  ctx.lineTo(shipX + 60, seaY - 8);
+  ctx.lineTo(shipX + 44, seaY + 12);
+  ctx.lineTo(shipX - 44, seaY + 12);
+  ctx.closePath();
+  ctx.fill();
+  // Cabin
+  ctx.fillStyle = "#f8fafc";
+  ctx.strokeStyle = "#334155";
+  ctx.lineWidth = 1.5;
+  ctx.fillRect(shipX - 24, seaY - 32, 46, 24);
+  ctx.strokeRect(shipX - 24, seaY - 32, 46, 24);
+  ctx.fillStyle = "#0284c7";
+  ctx.fillRect(shipX - 16, seaY - 26, 30, 9);
+  // Sonar transducer under hull
+  ctx.fillStyle = "#facc15";
+  ctx.beginPath();
+  ctx.arc(shipX, seaY + 12, 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Vertical dashed depth guide + bracket on right of beam
+  const transY = seaY + 14;
+  ctx.save();
+  ctx.strokeStyle = "rgba(186, 230, 253, 0.45)";
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(shipX, transY);
+  ctx.lineTo(shipX, bedY);
+  ctx.stroke();
+  ctx.restore();
+
+  // Depth label cleanly to the right
+  ctx.fillStyle = "#fde047";
+  ctx.font = "bold 12.5px Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillText("h = " + h + " m", shipX + 68, (transY + bedY) / 2 + 4);
+
+  // Sonar wave pulse animation
+  const spanY = Math.max(24, bedY - transY);
+  if (animPhase === "out") {
+    const wy = transY + progress * spanY;
+    for (let k = 0; k < 3; k++) {
+      const py = wy - k * 12;
+      if (py > transY) {
+        ctx.strokeStyle = "rgba(56, 189, 248, " + (1 - k * 0.28) + ")";
+        ctx.lineWidth = 3 - k * 0.6;
+        ctx.beginPath();
+        ctx.arc(shipX, py - 24, 30, 0.35 * Math.PI, 0.65 * Math.PI);
+        ctx.stroke();
+      }
+    }
+    ctx.fillStyle = "#7dd3fc";
+    ctx.font = "bold 11.5px Segoe UI";
+    ctx.textAlign = "right";
+    ctx.fillText("↓ Sóng siêu âm phát", shipX - 42, Math.max(transY + 20, wy));
+  } else if (animPhase === "back") {
+    const wy = bedY - progress * spanY;
+    if (progress < 0.25) {
+      ctx.fillStyle = "rgba(250, 204, 21, " + (1 - progress * 4) + ")";
+      ctx.beginPath();
+      ctx.arc(shipX, bedY, 8 + progress * 45, Math.PI, 0);
+      ctx.fill();
+    }
+    for (let k = 0; k < 3; k++) {
+      const py = wy + k * 12;
+      if (py < bedY) {
+        ctx.strokeStyle = "rgba(250, 204, 21, " + (1 - k * 0.28) + ")";
+        ctx.lineWidth = 3 - k * 0.6;
+        ctx.beginPath();
+        ctx.arc(shipX, py + 24, 30, 1.35 * Math.PI, 1.65 * Math.PI);
+        ctx.stroke();
+      }
+    }
+    ctx.fillStyle = "#fde047";
+    ctx.font = "bold 11.5px Segoe UI";
+    ctx.textAlign = "right";
+    ctx.fillText("↑ Sóng phản xạ dội lên", shipX - 42, Math.min(bedY - 12, wy));
+  }
+
+  // Top-left title pill in open sky
+  ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+  ctx.beginPath();
+  ctx.roundRect(14, 12, 230, 48, 8);
+  ctx.fill();
+  ctx.fillStyle = "#7dd3fc";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillText("📡 TÀU ĐO SÂU SONAR", 24, 32);
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "11px Segoe UI";
+  ctx.fillText("v trong nước biển = 1500 m/s", 24, 50);
+
+  // Top-right sonar readout card in open sky
+  const dispT =
+    animPhase === "out"
+      ? (progress * tReal) / 2
+      : animPhase === "back"
+      ? tReal / 2 + (progress * tReal) / 2
+      : animPhase === "done"
+      ? tReal
+      : 0;
+  ctx.fillStyle = "#0f172a";
+  ctx.strokeStyle = "#38bdf8";
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.roundRect(W - 224, 12, 210, 74, 9);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#38bdf8";
+  ctx.font = "bold 11.5px Consolas, Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillText("ĐỒNG HỒ SONAR", W - 212, 30);
+  ctx.fillStyle = "#fde047";
+  ctx.font = "bold 13px Consolas, Segoe UI";
+  ctx.fillText("t = " + fmt(dispT, 2) + " s", W - 212, 51);
+  ctx.fillStyle = "#4ade80";
+  ctx.fillText(
+    animPhase === "done" ? "h = v·t/2 = " + h + " m" : animPhase === "idle" ? "Bấm phát sóng..." : "Đang đo độ sâu...",
+    W - 212,
+    72
+  );
+}
+
+function animate(ts) {
+  const dt = Math.min(0.04, (ts - lastTs) / 1000 || 0.016);
+  lastTs = ts;
+  seaTime += dt;
+
+  if (animPhase === "out" || animPhase === "back") {
+    // Visual slow-motion duration scaled nicely with distance (0.45 s .. 1.15 s per leg)
+    const legDur =
+      mode === "echo"
+        ? 0.35 + (Number(dSlider.value) / 45) * 0.65
+        : 0.45 + (Number(hSlider.value) / 2400) * 0.75;
+    progress += dt / legDur;
+    if (progress >= 1) {
+      if (animPhase === "out") {
+        animPhase = "back";
+        progress = 0;
+      } else {
+        animPhase = "done";
+        progress = 1;
+        if (mode === "sonar" && window.LabAudio) LabAudio.playBeep(880, 0.14, 0.18);
+        updateInsight();
+      }
+    }
+  }
+
+  if (mode === "echo") drawEchoMode();
+  else drawSonarMode();
+
+  rafId = requestAnimationFrame(animate);
+}
+
+dSlider.oninput = () => { animPhase = "idle"; progress = 0; updateMetrics(); updateInsight(); };
+hSlider.oninput = () => { animPhase = "idle"; progress = 0; updateMetrics(); updateInsight(); };
+
+renderLabFooterNav("khtn7-04");
+updateMetrics();
+updateInsight();
+rafId = requestAnimationFrame(animate);
+</script>
+</body>
+</html>

@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Khúc xạ ánh sáng, Phản xạ toàn phần & Cáp quang — KHTN 9</title>
+<link rel="stylesheet" href="lab-core.css">
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 9</span>
+    <div class="lab-title-block">
+      <h1>💎 Khúc xạ ánh sáng, Phản xạ toàn phần &amp; Cáp quang</h1>
+      <p>KHTN 9 · Bài 5–6 (KNTT) — Định luật khúc xạ n₁ sin i = n₂ sin r, góc tới hạn i<sub>th</sub> (i<sub>gh</sub>) và sợi quang</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span id="stageTitle">Mặt phân cách hai môi trường trong suốt</span>
+      <span class="sgk-tag">KHTN 9 · Bài 5–6</span>
+    </h2>
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tabRefract" onclick="setMode('refract')">1. Khúc xạ &amp; Phản xạ toàn phần</button>
+      <button class="mode-tab" id="tabFiber" onclick="setMode('fiber')">2. Truyền sáng trong Sợi cáp quang</button>
+    </div>
+    <div class="canvas-stage">
+      <canvas id="optCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar" id="formulaBar">
+      Định luật khúc xạ: n₁ · sin i = n₂ · sin r &nbsp;|&nbsp; Phản xạ toàn phần khi n₁ &gt; n₂ và i ≥ i<sub>th</sub> (sin i<sub>th</sub> = n₂ / n₁)
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span>Bảng điều khiển quang học</span><span class="sgk-tag">3 biến số</span></h2>
+
+    <div id="ctrlRefract">
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Môi trường tới (phía trên) n₁</span><span class="ctrl-val" id="n1Val">n₁ = 1,33</span></div>
+        <select class="lab-select" id="n1Sel">
+          <option value="1.00">Không khí (n = 1,00)</option>
+          <option value="1.33" selected>Nước (n = 1,33)</option>
+          <option value="1.50">Thủy tinh (n = 1,50)</option>
+          <option value="2.42">Kim cương (n = 2,42)</option>
+        </select>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Môi trường khúc xạ (phía dưới) n₂</span><span class="ctrl-val" id="n2Val">n₂ = 1,00</span></div>
+        <select class="lab-select" id="n2Sel">
+          <option value="1.00" selected>Không khí (n = 1,00)</option>
+          <option value="1.33">Nước (n = 1,33)</option>
+          <option value="1.50">Thủy tinh (n = 1,50)</option>
+          <option value="2.42">Kim cương (n = 2,42)</option>
+        </select>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Góc tới i (kéo thanh hoặc kéo đèn laser)</span><span class="ctrl-val" id="iVal">35°</span></div>
+        <input type="range" id="iSlider" min="0" max="85" step="1" value="35">
+      </div>
+
+      <div class="btn-row">
+        <button class="lab-btn navy" onclick="swapMedia()">⇅ Đổi n₁ ↔ n₂</button>
+        <button class="lab-btn accent" id="btnCrit" onclick="jumpToCritical()">🎯 Đặt i = i<sub>th</sub></button>
+      </div>
+    </div>
+
+    <div id="ctrlFiber" style="display:none;">
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Cấu tạo lõi / vỏ sợi cáp quang</span><span class="ctrl-val" id="fMatVal">1,62 / 1,42</span></div>
+        <select class="lab-select" id="fiberPreset">
+          <option value="1.62,1.42" selected>Cáp quang chuẩn (Lõi 1,62 · Vỏ 1,42)</option>
+          <option value="1.50,1.00">Lõi thủy tinh trong không khí (1,50 / 1,00)</option>
+          <option value="2.42,1.45">Lõi siêu chiết suất (2,42 / 1,45)</option>
+          <option value="1.45,1.50">Thử ngược: n lõi &lt; n vỏ (1,45 / 1,50)</option>
+        </select>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Góc chiếu tia laser vào đầu cáp</span><span class="ctrl-val" id="fAngVal">24°</span></div>
+        <input type="range" id="fAngSlider" min="5" max="62" step="1" value="24">
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Độ uốn cong sợi cáp quang</span><span class="ctrl-val" id="fBendVal">55%</span></div>
+        <input type="range" id="fBendSlider" min="0" max="100" step="5" value="55">
+      </div>
+    </div>
+
+    <div class="metrics-grid" id="metricsRefract">
+      <div class="metric-box highlight"><div class="metric-lbl">Góc tới i / Phản xạ i'</div><div class="metric-num" id="outI">35,0°</div></div>
+      <div class="metric-box good"><div class="metric-lbl">Góc khúc xạ r</div><div class="metric-num" id="outR">49,7°</div></div>
+      <div class="metric-box warn"><div class="metric-lbl">Góc tới hạn i<sub>th</sub> (i<sub>gh</sub>)</div><div class="metric-num" id="outCrit">48,8°</div></div>
+      <div class="metric-box"><div class="metric-lbl">Hiện tượng xảy ra</div><div class="metric-num" id="outState" style="font-size:14px;">Khúc xạ</div></div>
+    </div>
+
+    <div class="metrics-grid" id="metricsFiber" style="display:none;">
+      <div class="metric-box highlight"><div class="metric-lbl">Góc tới hạn lõi/vỏ i<sub>th</sub></div><div class="metric-num" id="outFCrit">61,2°</div></div>
+      <div class="metric-box good"><div class="metric-lbl">Số lần phản xạ toàn phần</div><div class="metric-num" id="outFBounce">6 lần</div></div>
+      <div class="metric-box warn"><div class="metric-lbl">Góc tới nhỏ nhất gặp vỏ</div><div class="metric-num" id="outFMinI">66,0°</div></div>
+      <div class="metric-box"><div class="metric-lbl">Trạng thái tín hiệu</div><div class="metric-num" id="outFState" style="font-size:14px;">Truyền tốt</div></div>
+    </div>
+
+    <div class="insight-box" id="insightBox">
+      <strong>Ghi nhớ KHTN 9:</strong> Kéo góc tới <b>i</b> vượt qua góc tới hạn <b>i<sub>th</sub> = 48,8°</b> (khi truyền từ Nước sang Không khí) để thấy tia khúc xạ biến mất hoàn toàn và hiện tượng <b>Phản xạ toàn phần</b> xuất hiện!
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const canvas = document.getElementById("optCanvas");
+const ctx = canvas.getContext("2d");
+
+const MEDIA_STYLE = {
+  "1.00": { name: "Không khí", fill: "#f8fafc", accent: "#64748b" },
+  "1.33": { name: "Nước",      fill: "#dbeafe", accent: "#2563eb" },
+  "1.50": { name: "Thủy tinh", fill: "#ccfbf1", accent: "#0f766e" },
+  "2.42": { name: "Kim cương", fill: "#ede9fe", accent: "#7c3aed" }
+};
+
+let curMode = "refract";
+let draggingLaser = false;
+let prevTIR = false;
+
+const n1Sel = document.getElementById("n1Sel");
+const n2Sel = document.getElementById("n2Sel");
+const iSlider = document.getElementById("iSlider");
+const fiberPreset = document.getElementById("fiberPreset");
+const fAngSlider = document.getElementById("fAngSlider");
+const fBendSlider = document.getElementById("fBendSlider");
+
+function fmt(n, d = 1) {
+  return n.toFixed(d).replace(".", ",");
+}
+
+function setMode(m) {
+  curMode = m;
+  document.getElementById("tabRefract").classList.toggle("active", m === "refract");
+  document.getElementById("tabFiber").classList.toggle("active", m === "fiber");
+  document.getElementById("ctrlRefract").style.display = m === "refract" ? "" : "none";
+  document.getElementById("ctrlFiber").style.display = m === "fiber" ? "" : "none";
+  document.getElementById("metricsRefract").style.display = m === "refract" ? "" : "none";
+  document.getElementById("metricsFiber").style.display = m === "fiber" ? "" : "none";
+  document.getElementById("stageTitle").textContent =
+    m === "refract" ? "Mặt phân cách hai môi trường trong suốt" : "Mô phỏng tia laser truyền trong Sợi cáp quang uốn cong";
+  document.getElementById("formulaBar").innerHTML =
+    m === "refract"
+      ? "Định luật khúc xạ: n₁ · sin i = n₂ · sin r &nbsp;|&nbsp; Phản xạ toàn phần khi n₁ &gt; n₂ và i ≥ i<sub>th</sub> (sin i<sub>th</sub> = n₂ / n₁)"
+      : "Cấu tạo cáp quang: Chiết suất lõi n₁ &gt; chiết suất vỏ n₂ → Tia sáng phản xạ toàn phần liên tiếp dẫn tín hiệu đi xa!";
+  if (window.LabAudio) LabAudio.playClick();
+  render();
+}
+
+function swapMedia() {
+  const tmp = n1Sel.value;
+  n1Sel.value = n2Sel.value;
+  n2Sel.value = tmp;
+  if (window.LabAudio) LabAudio.playSwitch();
+  render();
+}
+
+function jumpToCritical() {
+  const n1 = Number(n1Sel.value), n2 = Number(n2Sel.value);
+  if (n1 > n2) {
+    const ic = Math.asin(n2 / n1) * 180 / Math.PI;
+    iSlider.value = Math.min(85, Math.ceil(ic));
+    if (window.LabAudio) LabAudio.playSuccess();
+    render();
+  } else {
+    if (window.LabAudio) LabAudio.playClick();
+    const box = document.getElementById("insightBox");
+    box.className = "insight-box amber";
+    box.innerHTML = "<strong>Không tồn tại góc tới hạn!</strong> Vì n₁ ≤ n₂ nên ánh sáng luôn khúc xạ được. Hãy bấm <b>⇅ Đổi n₁ ↔ n₂</b> để chiếu từ môi trường chiết suất lớn sang nhỏ!";
+  }
+}
+
+function drawArrow(x1, y1, x2, y2, color, lw = 2.6, alpha = 1) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = lw;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+
+  // Midpoint arrowhead
+  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+  const ang = Math.atan2(y2 - y1, x2 - x1);
+  ctx.beginPath();
+  ctx.moveTo(mx + 6 * Math.cos(ang), my + 6 * Math.sin(ang));
+  ctx.lineTo(mx - 6 * Math.cos(ang - 0.45), my - 6 * Math.sin(ang - 0.45));
+  ctx.lineTo(mx - 6 * Math.cos(ang + 0.45), my - 6 * Math.sin(ang + 0.45));
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawRefractMode() {
+  const W = canvas.width, H = canvas.height;
+  const cx = 340, cy = 205;
+  const n1 = Number(n1Sel.value);
+  const n2 = Number(n2Sel.value);
+  const iDeg = Number(iSlider.value);
+  const iRad = iDeg * Math.PI / 180;
+
+  document.getElementById("n1Val").textContent = "n₁ = " + fmt(n1, 2);
+  document.getElementById("n2Val").textContent = "n₂ = " + fmt(n2, 2);
+  document.getElementById("iVal").textContent = iDeg + "°";
+
+  const st1 = MEDIA_STYLE[n1Sel.value];
+  const st2 = MEDIA_STYLE[n2Sel.value];
+
+  const hasCrit = n1 > n2;
+  const critDeg = hasCrit ? Math.asin(n2 / n1) * 180 / Math.PI : null;
+  const sinR = (n1 / n2) * Math.sin(iRad);
+  const isTIR = hasCrit && sinR >= 1 - 1e-6;
+  const rRad = isTIR ? null : Math.asin(Math.min(1, sinR));
+  const rDeg = isTIR ? null : rRad * 180 / Math.PI;
+
+  if (isTIR && !prevTIR && window.LabAudio) LabAudio.playSpark();
+  prevTIR = isTIR;
+
+  // Fresnel reflectance for realistic reflected ray intensity
+  let Rfrac = 0.08;
+  if (isTIR) {
+    Rfrac = 1.0;
+  } else if (Math.abs(n1 - n2) < 1e-4) {
+    Rfrac = 0.0;
+  } else if (iRad < 1e-4) {
+    Rfrac = Math.pow((n1 - n2) / (n1 + n2), 2);
+  } else {
+    const rs = Math.sin(iRad - rRad) / Math.sin(iRad + rRad);
+    const rp = Math.tan(iRad - rRad) / Math.tan(iRad + rRad);
+    Rfrac = Math.min(1, 0.5 * (rs * rs + rp * rp));
+  }
+
+  // Draw two media backgrounds
+  ctx.fillStyle = st1.fill;
+  ctx.fillRect(0, 0, W, cy);
+  ctx.fillStyle = st2.fill;
+  ctx.fillRect(0, cy, W, H - cy);
+
+  // Interface boundary line
+  ctx.strokeStyle = "#334155";
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(0, cy);
+  ctx.lineTo(W, cy);
+  ctx.stroke();
+
+  // Medium labels far-left (well clear of protractor)
+  ctx.font = "bold 13px Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillStyle = st1.accent;
+  ctx.fillText(`Môi trường 1: ${st1.name} (n₁ = ${fmt(n1, 2)})`, 16, 28);
+  ctx.fillStyle = st2.accent;
+  ctx.fillText(`Môi trường 2: ${st2.name} (n₂ = ${fmt(n2, 2)})`, 16, H - 16);
+
+  // Protractor ring around I
+  const radP = 148;
+  ctx.save();
+  ctx.strokeStyle = "rgba(71, 85, 105, 0.35)";
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.arc(cx, cy, radP, 0, Math.PI * 2);
+  ctx.stroke();
+
+  for (let deg = 0; deg < 360; deg += 10) {
+    const a = (deg - 90) * Math.PI / 180;
+    const major = deg % 30 === 0;
+    const rIn = major ? radP - 10 : radP - 5;
+    ctx.beginPath();
+    ctx.moveTo(cx + rIn * Math.cos(a), cy + rIn * Math.sin(a));
+    ctx.lineTo(cx + radP * Math.cos(a), cy + radP * Math.sin(a));
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Normal line NN'
+  ctx.save();
+  ctx.strokeStyle = "#475569";
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([6, 5]);
+  ctx.beginPath();
+  ctx.moveTo(cx, 28);
+  ctx.lineTo(cx, H - 24);
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.fillStyle = "#334155";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText("N (Pháp tuyến)", cx, 20);
+  ctx.fillText("N'", cx, H - 8);
+
+  // Critical angle subtle reference line if n1 > n2
+  if (hasCrit) {
+    const cRad = critDeg * Math.PI / 180;
+    ctx.save();
+    ctx.strokeStyle = "rgba(217, 119, 6, 0.55)";
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([3, 4]);
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx - 155 * Math.sin(cRad), cy - 155 * Math.cos(cRad));
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Incident ray (from upper-left to I)
+  const rayLen = 178;
+  const sx = cx - rayLen * Math.sin(iRad);
+  const sy = cy - rayLen * Math.cos(iRad);
+
+  // Glow + crisp laser incident beam
+  ctx.save();
+  ctx.strokeStyle = "rgba(220, 38, 38, 0.25)";
+  ctx.lineWidth = 8;
+  ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(cx, cy); ctx.stroke();
+  ctx.restore();
+  drawArrow(sx, sy, cx, cy, "#dc2626", 3.2, 1);
+
+  // Laser pointer body at (sx, sy)
+  ctx.save();
+  ctx.translate(sx, sy);
+  ctx.rotate(Math.atan2(cy - sy, cx - sx));
+  ctx.fillStyle = "#1e293b";
+  ctx.strokeStyle = "#94a3b8";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(-34, -9, 34, 18, 4);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#ef4444";
+  ctx.fillRect(-3, -4, 4, 8);
+  ctx.restore();
+
+  // Reflected ray (to upper-right)
+  const rx = cx + rayLen * Math.sin(iRad);
+  const ry = cy - rayLen * Math.cos(iRad);
+  if (Rfrac > 0.005) {
+    const reflAlpha = isTIR ? 1.0 : Math.max(0.22, Math.sqrt(Rfrac));
+    if (isTIR) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(220, 38, 38, 0.35)";
+      ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(rx, ry); ctx.stroke();
+      ctx.restore();
+    }
+    drawArrow(cx, cy, rx, ry, isTIR ? "#dc2626" : "#ea580c", isTIR ? 3.5 : 2.3, reflAlpha);
+  }
+
+  // Refracted ray (to lower-right)
+  if (!isTIR) {
+    const tx = cx + rayLen * Math.sin(rRad);
+    const ty = cy + rayLen * Math.cos(rRad);
+    ctx.save();
+    ctx.strokeStyle = "rgba(37, 99, 235, 0.22)";
+    ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(tx, ty); ctx.stroke();
+    ctx.restore();
+    drawArrow(cx, cy, tx, ty, "#1d4ed8", 3.0, Math.max(0.35, 1 - Rfrac));
+  }
+
+  // Angle arcs & crisp non-overlapping labels
+  if (iDeg >= 5) {
+    // Incident angle i arc
+    ctx.strokeStyle = "#dc2626";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 46, -Math.PI / 2 - iRad, -Math.PI / 2);
+    ctx.stroke();
+    const midI = -Math.PI / 2 - iRad / 2;
+    ctx.fillStyle = "#b91c1c";
+    ctx.font = "bold 12px Segoe UI";
+    ctx.textAlign = "center";
+    ctx.fillText(`i=${iDeg}°`, cx + 66 * Math.cos(midI) - 6, cy + 66 * Math.sin(midI));
+
+    // Reflected angle i' arc
+    if (Rfrac > 0.005) {
+      ctx.strokeStyle = isTIR ? "#dc2626" : "#ea580c";
+      ctx.beginPath();
+      ctx.arc(cx, cy, 40, -Math.PI / 2, -Math.PI / 2 + iRad);
+      ctx.stroke();
+      const midIr = -Math.PI / 2 + iRad / 2;
+      ctx.fillStyle = isTIR ? "#b91c1c" : "#c2410c";
+      ctx.fillText(`i'=${iDeg}°`, cx + 62 * Math.cos(midIr) + 6, cy + 62 * Math.sin(midIr));
+    }
+  }
+
+  if (!isTIR && rDeg >= 4) {
+    ctx.strokeStyle = "#1d4ed8";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 48, Math.PI / 2 - rRad, Math.PI / 2);
+    ctx.stroke();
+    const midR = Math.PI / 2 - rRad / 2;
+    ctx.fillStyle = "#1e40af";
+    ctx.font = "bold 12px Segoe UI";
+    ctx.textAlign = "center";
+    ctx.fillText(`r=${fmt(rDeg, 1)}°`, cx + 70 * Math.cos(midR) + 8, cy + 70 * Math.sin(midR) + 4);
+  }
+
+  // Incidence point I dot
+  ctx.fillStyle = "#0f172a";
+  ctx.beginPath(); ctx.arc(cx, cy, 4, 0, Math.PI * 2); ctx.fill();
+
+  // Prominent TIR Alert Banner on top-right when TIR happens!
+  if (isTIR) {
+    ctx.fillStyle = "#dc2626";
+    ctx.strokeStyle = "#fef2f2";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(436, 12, 232, 46, 10);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 13px Segoe UI";
+    ctx.textAlign = "center";
+    ctx.fillText("⚡ PHẢN XẠ TOÀN PHẦN!", 552, 32);
+    ctx.font = "11.5px Segoe UI";
+    ctx.fillText(`i = ${iDeg}° ≥ i_th = ${fmt(critDeg, 1)}° (Không có tia khúc xạ)`, 552, 49);
+  } else {
+    // Compact legend box top-right
+    ctx.fillStyle = "rgba(255,255,255,0.88)";
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(486, 12, 182, 54, 8);
+    ctx.fill(); ctx.stroke();
+    ctx.font = "bold 11px Segoe UI";
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#dc2626"; ctx.fillText("━━ Tia tới (Laser)", 498, 28);
+    ctx.fillStyle = "#ea580c"; ctx.fillText(`━━ Tia phản xạ (${Math.round(Rfrac * 100)}%)`, 498, 44);
+    ctx.fillStyle = "#1d4ed8"; ctx.fillText("━━ Tia khúc xạ", 498, 60);
+  }
+
+  // Update Metrics & Insight
+  document.getElementById("outI").textContent = fmt(iDeg, 1) + "°";
+  document.getElementById("outR").textContent = isTIR ? "Không có" : fmt(rDeg, 1) + "°";
+  document.getElementById("outCrit").textContent = hasCrit ? fmt(critDeg, 1) + "°" : "Không có";
+  document.getElementById("outState").textContent = isTIR
+    ? "Phản xạ toàn phần!"
+    : (Math.abs(n1 - n2) < 1e-4 ? "Truyền thẳng" : (n1 < n2 ? "Khúc xạ (r < i)" : "Khúc xạ (r > i)"));
+
+  const box = document.getElementById("insightBox");
+  if (isTIR) {
+    box.className = "insight-box amber";
+    box.innerHTML = `<strong>⚡ PHẢN XẠ TOÀN PHẦN ĐANG XẢY RA!</strong> Do n₁ (${fmt(n1, 2)}) &gt; n₂ (${fmt(n2, 2)}) và góc tới i = ${iDeg}° ≥ i<sub>th</sub> = ${fmt(critDeg, 1)}°, 100% ánh sáng bị hắt ngược lại môi trường 1, tia khúc xạ biến mất!`;
+  } else if (Math.abs(n1 - n2) < 1e-4) {
+    box.className = "insight-box";
+    box.innerHTML = `<strong>Hai môi trường cùng chiết suất (n₁ = n₂):</strong> Ánh sáng truyền thẳng qua mặt phân cách (r = i = ${iDeg}°), không bị bẻ gãy.`;
+  } else if (n1 < n2) {
+    box.className = "insight-box";
+    box.innerHTML = `<strong>Chiếu từ chiết suất nhỏ sang lớn (n₁ &lt; n₂):</strong> Tia khúc xạ bị lệch <b>lại gần pháp tuyến</b> (r = ${fmt(rDeg, 1)}° &lt; i = ${iDeg}°). Không bao giờ xảy ra phản xạ toàn phần!`;
+  } else {
+    box.className = "insight-box";
+    box.innerHTML = `<strong>Chiếu từ chiết suất lớn sang nhỏ (n₁ &gt; n₂):</strong> Tia khúc xạ lệch <b>ra xa pháp tuyến</b> (r = ${fmt(rDeg, 1)}° &gt; i = ${iDeg}°). Hãy tăng i tới <b>${fmt(critDeg, 1)}°</b> để quan sát Phản xạ toàn phần!`;
+  }
+}
+
+function drawFiberMode() {
+  const W = canvas.width, H = canvas.height;
+  const [nCore, nClad] = fiberPreset.value.split(",").map(Number);
+  const entryDeg = Number(fAngSlider.value);
+  const bendPct = Number(fBendSlider.value);
+
+  document.getElementById("fMatVal").textContent = fmt(nCore, 2) + " / " + fmt(nClad, 2);
+  document.getElementById("fAngVal").textContent = entryDeg + "°";
+  document.getElementById("fBendVal").textContent = bendPct + "%";
+
+  // Dark optical backdrop
+  ctx.fillStyle = "#0f172a";
+  ctx.fillRect(0, 0, W, H);
+
+  // Fiber S-curve geometry
+  const xStart = 76, xEnd = 618;
+  const L = xEnd - xStart;
+  const amp = (bendPct / 100) * 68;
+  const halfCore = 30;
+  const cladThick = 11;
+  const yc = (x) => 212 + amp * Math.sin((2 * Math.PI * (x - xStart)) / L);
+  const dyc = (x) => amp * ((2 * Math.PI) / L) * Math.cos((2 * Math.PI * (x - xStart)) / L);
+
+  // Draw cladding jacket
+  const drawStrip = (halfW, fillStyle, strokeStyle) => {
+    ctx.beginPath();
+    for (let x = xStart; x <= xEnd; x += 4) {
+      const y = yc(x) - halfW;
+      if (x === xStart) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    for (let x = xEnd; x >= xStart; x -= 4) {
+      ctx.lineTo(x, yc(x) + halfW);
+    }
+    ctx.closePath();
+    ctx.fillStyle = fillStyle;
+    ctx.fill();
+    if (strokeStyle) {
+      ctx.strokeStyle = strokeStyle;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    }
+  };
+
+  drawStrip(halfCore + cladThick, "rgba(71, 85, 105, 0.72)", "#94a3b8");
+  drawStrip(halfCore, "rgba(56, 189, 248, 0.24)", "#38bdf8");
+
+  // Laser emitter on left
+  const y0 = yc(xStart);
+  ctx.fillStyle = "#334155";
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(14, y0 - 15, 52, 30, 6);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 10.5px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText("LASER", 40, y0 + 4);
+
+  // Trace laser ray through curved core
+  const hasCrit = nCore > nClad;
+  const critRad = hasCrit ? Math.asin(nClad / nCore) : Math.PI;
+  const critDeg = hasCrit ? critRad * 180 / Math.PI : null;
+
+  let rx = xStart, ry = y0;
+  const radIn = -entryDeg * Math.PI / 180; // upward into fiber
+  let dx = Math.cos(radIn), dy = Math.sin(radIn);
+
+  const pts = [{ x: rx, y: ry }];
+  const bounces = [];
+  let leaked = false;
+  let leakRay = null;
+  let minHitDeg = 90;
+
+  const stepPx = 2.0;
+  let guard = 0;
+  while (rx < xEnd && rx >= xStart - 2 && guard < 1600) {
+    guard++;
+    const nxPos = rx + dx * stepPx;
+    const nyPos = ry + dy * stepPx;
+    const centerY = yc(nxPos);
+    const diff = nyPos - centerY;
+
+    if (Math.abs(diff) >= halfCore) {
+      // Binary search exact hit on upper (-halfCore) or lower (+halfCore) wall
+      const side = diff > 0 ? 1 : -1;
+      let lo = 0, hi = stepPx;
+      for (let k = 0; k < 8; k++) {
+        const mid = (lo + hi) / 2;
+        const tx = rx + dx * mid;
+        const ty = ry + dy * mid;
+        if ((ty - yc(tx)) * side >= halfCore) hi = mid; else lo = mid;
+      }
+      rx = rx + dx * lo;
+      ry = ry + dy * lo;
+      pts.push({ x: rx, y: ry });
+
+      // Inward normal to wall y = yc(x) + side*halfCore
+      const slope = dyc(rx);
+      const invLen = 1 / Math.hypot(slope, 1);
+      // Upward normal is (slope, -1); if hitting lower wall (side=+1), inward normal points UP => (slope, -1)
+      // If hitting upper wall (side=-1), inward normal points DOWN => (-slope, 1)
+      const inNx = side * slope * invLen;
+      const inNy = -side * invLen;
+
+      // Incidence angle against wall normal (outward normal is -inN)
+      const dotOut = dx * (-inNx) + dy * (-inNy);
+      const cosInc = Math.max(0, Math.min(1, dotOut));
+      const incRad = Math.acos(cosInc);
+      const incDeg = incRad * 180 / Math.PI;
+      if (incDeg < minHitDeg) minHitDeg = incDeg;
+
+      if (hasCrit && incRad >= critRad) {
+        // Total Internal Reflection!
+        const dotIn = dx * inNx + dy * inNy;
+        dx = dx - 2 * dotIn * inNx;
+        dy = dy - 2 * dotIn * inNy;
+        const dNorm = Math.hypot(dx, dy);
+        dx /= dNorm; dy /= dNorm;
+        bounces.push({ x: rx, y: ry, deg: incDeg });
+        // Nudge slightly inside core
+        rx += inNx * 0.6;
+        ry += inNy * 0.6;
+      } else {
+        // Refracted / Leaked out of cladding!
+        leaked = true;
+        const outNx = -inNx, outNy = -inNy;
+        const sinRef = Math.min(0.99, (nCore / nClad) * Math.sin(incRad));
+        const cosRef = Math.sqrt(Math.max(0, 1 - sinRef * sinRef));
+        // Tangential unit vector along wall in direction of ray
+        const tx = dx - dotOut * outNx;
+        const ty = dy - dotOut * outNy;
+        const tLen = Math.hypot(tx, ty) || 1;
+        const ldx = (tx / tLen) * sinRef + outNx * cosRef;
+        const ldy = (ty / tLen) * sinRef + outNy * cosRef;
+        leakRay = { x1: rx, y1: ry, x2: rx + ldx * 95, y2: ry + ldy * 95 };
+        break;
+      }
+    } else {
+      rx = nxPos;
+      ry = nyPos;
+    }
+  }
+  if (!leaked) {
+    pts.push({ x: Math.min(xEnd, rx), y: ry });
+  }
+
+  // Draw glowing laser path inside fiber
+  ctx.save();
+  ctx.strokeStyle = "rgba(251, 113, 133, 0.35)";
+  ctx.lineWidth = 8;
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  pts.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+  ctx.stroke();
+
+  ctx.strokeStyle = "#f43f5e";
+  ctx.lineWidth = 2.8;
+  ctx.beginPath();
+  pts.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+  ctx.stroke();
+  ctx.restore();
+
+  // Glow dots at TIR bounce points
+  bounces.forEach((b) => {
+    ctx.fillStyle = "#fde047";
+    ctx.beginPath(); ctx.arc(b.x, b.y, 4.2, 0, Math.PI * 2); ctx.fill();
+  });
+
+  // Output receiver glow if signal reached the end!
+  const endY = yc(xEnd);
+  ctx.fillStyle = leaked ? "#334155" : "#10b981";
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.roundRect(xEnd + 6, endY - 18, 44, 36, 6);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 10px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText(leaked ? "MẤT" : "NHẬN", xEnd + 28, endY - 1);
+  ctx.fillText(leaked ? "TÍN HIỆU" : "100%", xEnd + 28, endY + 11);
+
+  // If leaked, draw escaping red ray + warning tag
+  if (leaked && leakRay) {
+    drawArrow(leakRay.x1, leakRay.y1, leakRay.x2, leakRay.y2, "#fb923c", 2.8, 0.95);
+    ctx.fillStyle = "#dc2626";
+    ctx.beginPath();
+    ctx.roundRect(190, 14, 300, 32, 8);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 12px Segoe UI";
+    ctx.textAlign = "center";
+    ctx.fillText("⚠ Rò ánh sáng ra ngoài vỏ (không đủ điều kiện PXTP)!", 340, 34);
+  } else {
+    ctx.fillStyle = "rgba(16, 185, 129, 0.22)";
+    ctx.strokeStyle = "#34d399";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect(160, 14, 360, 32, 8);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#6ee7b7";
+    ctx.font = "bold 12px Segoe UI";
+    ctx.textAlign = "center";
+    ctx.fillText(`✔ Phản xạ toàn phần liên tiếp (${bounces.length} lần) → Tín hiệu tới đích!`, 340, 34);
+  }
+
+  // Bottom clean caption
+  ctx.fillStyle = "#cbd5e1";
+  ctx.font = "11.5px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText(`Lõi trong suốt (n₁ = ${fmt(nCore, 2)})  •  Lớp vỏ bọc (n₂ = ${fmt(nClad, 2)})  •  Điểm vàng: Vị trí phản xạ toàn phần`, W / 2, H - 14);
+
+  // Update Fiber Metrics & Insight
+  document.getElementById("outFCrit").textContent = hasCrit ? fmt(critDeg, 1) + "°" : "Không có";
+  document.getElementById("outFBounce").textContent = bounces.length + " lần";
+  document.getElementById("outFMinI").textContent = minHitDeg < 90 ? fmt(minHitDeg, 1) + "°" : "—";
+  document.getElementById("outFState").textContent = leaked ? "Bị rò sáng!" : "Truyền 100%";
+
+  const box = document.getElementById("insightBox");
+  if (!hasCrit) {
+    box.className = "insight-box amber";
+    box.innerHTML = `<strong>⚠ Lỗi thiết kế cáp quang!</strong> Vì chiết suất lõi n₁ (${fmt(nCore, 2)}) &lt; vỏ n₂ (${fmt(nClad, 2)}) nên không thể xảy ra phản xạ toàn phần — ánh sáng thoát ra ngay lần chạm thành đầu tiên!`;
+  } else if (leaked) {
+    box.className = "insight-box amber";
+    box.innerHTML = `<strong>⚠ Gập cáp quá mạnh hoặc góc chiếu quá lớn!</strong> Tại chỗ uốn cong, góc tới chạm thành chỉ còn <b>${fmt(minHitDeg, 1)}° &lt; i<sub>th</sub> = ${fmt(critDeg, 1)}°</b> làm tín hiệu bị rò ra ngoài. Thực tế không được gập gãy dây cáp quang Internet!`;
+  } else {
+    box.className = "insight-box";
+    box.innerHTML = `<strong>✔ Truyền dẫn quang hoàn hảo!</strong> Mọi điểm chạm vỏ đều có góc tới ≥ <b>${fmt(minHitDeg, 1)}° &gt; i<sub>th</sub> = ${fmt(critDeg, 1)}°</b> nên tia sáng bị "nhốt" trong lõi cáp uốn cong mà gần như không hao tổn!`;
+  }
+}
+
+function render() {
+  if (curMode === "refract") drawRefractMode();
+  else drawFiberMode();
+}
+
+// Allow direct laser dragging in Mode 1
+function handlePointer(ev) {
+  if (curMode !== "refract") return;
+  const rect = canvas.getBoundingClientRect();
+  const px = (ev.clientX - rect.left) * (canvas.width / rect.width);
+  const py = (ev.clientY - rect.top) * (canvas.height / rect.height);
+  const cx = 340, cy = 205;
+  if (py < cy - 5 && px <= cx) {
+    const ang = Math.atan2(cx - px, cy - py) * 180 / Math.PI;
+    const clamped = Math.max(0, Math.min(85, Math.round(ang)));
+    if (Number(iSlider.value) !== clamped) {
+      iSlider.value = clamped;
+      render();
+    }
+  }
+}
+
+canvas.addEventListener("pointerdown", (e) => {
+  if (curMode !== "refract") return;
+  draggingLaser = true;
+  canvas.setPointerCapture(e.pointerId);
+  handlePointer(e);
+});
+canvas.addEventListener("pointermove", (e) => { if (draggingLaser) handlePointer(e); });
+canvas.addEventListener("pointerup", () => { draggingLaser = false; });
+
+n1Sel.onchange = () => { if (window.LabAudio) LabAudio.playClick(); render(); };
+n2Sel.onchange = () => { if (window.LabAudio) LabAudio.playClick(); render(); };
+iSlider.oninput = render;
+fiberPreset.onchange = () => { if (window.LabAudio) LabAudio.playClick(); render(); };
+fAngSlider.oninput = render;
+fBendSlider.oninput = render;
+
+renderLabFooterNav("khtn9-02");
+render();
+</script>
+</body>
+</html>

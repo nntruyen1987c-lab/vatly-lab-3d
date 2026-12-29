@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Các Định luật Khí lí tưởng (Boyle – Charles – Đẳng tích) — Vật lí 12</title>
+<link rel="stylesheet" href="lab-core.css">
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 12</span>
+    <div class="lab-title-block">
+      <h1>🎈 Định luật Boyle – Charles &amp; Phương trình trạng thái Khí lí tưởng</h1>
+      <p>Vật lí 12 · Bài 9–11 (KNTT) — 3 Đẳng quá trình, Đồng hồ áp kế (atm) và Đồ thị p–V / V–T / p–T trực tiếp</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span>Xi-lanh áp kế &amp; Đồ thị trạng thái trực tiếp</span>
+      <span class="sgk-tag" id="lawBadge">Boyle: pV = const</span>
+    </h2>
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tabIsoT" onclick="setMode('isoT')">1. Đẳng nhiệt (Boyle)</button>
+      <button class="mode-tab" id="tabIsoP" onclick="setMode('isoP')">2. Đẳng áp (Charles)</button>
+      <button class="mode-tab" id="tabIsoV" onclick="setMode('isoV')">3. Đẳng tích (p/T = const)</button>
+    </div>
+    <div class="canvas-stage">
+      <canvas id="simCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar" id="formulaBar">
+      Định luật Boyle (T = const): p₁V₁ = p₂V₂ = const &nbsp;|&nbsp; Phương trình trạng thái: pV / T = const
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span>Bảng điều khiển &amp; Ghi số liệu đo</span><span class="sgk-tag">3 biến số</span></h2>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span id="mainCtrlLbl">Thể tích khí V (L)</span><span class="ctrl-val" id="mainCtrlVal">2,00 L</span></div>
+      <input type="range" id="mainSlider" min="0.5" max="4.0" step="0.05" value="2.0">
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span id="constCtrlLbl">Nhiệt độ giữ cố định T (K)</span><span class="ctrl-val" id="constCtrlVal">300 K (27°C)</span></div>
+      <input type="range" id="constSlider" min="200" max="500" step="10" value="300">
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Tốc độ quét tự động</span><span class="ctrl-val" id="spdVal">1,0×</span></div>
+      <input type="range" id="spdSlider" min="0.25" max="1.5" step="0.25" value="1.0">
+    </div>
+
+    <div class="btn-row">
+      <button class="lab-btn primary" id="btnSweep" onclick="toggleSweep()">▶ Quét tự động</button>
+      <button class="lab-btn accent" onclick="stampPoint()">📌 Ghi điểm đo</button>
+      <button class="lab-btn ghost" onclick="resetSim()">↺ Đặt lại</button>
+    </div>
+
+    <div class="metrics-grid cols3">
+      <div class="metric-box highlight"><div class="metric-lbl">Áp suất p</div><div class="metric-num" id="mP">1,00 atm</div></div>
+      <div class="metric-box warn"><div class="metric-lbl">Thể tích V</div><div class="metric-num" id="mV">2,00 L</div></div>
+      <div class="metric-box good"><div class="metric-lbl">Nhiệt độ T</div><div class="metric-num" id="mT">300 K</div></div>
+    </div>
+
+    <div class="metric-box" style="margin-top:8px;">
+      <div class="metric-lbl" id="constCheckLbl">Tích không đổi p · V</div>
+      <div class="metric-num" id="mConst">2,00 atm·L</div>
+    </div>
+
+    <table class="data-table">
+      <thead>
+        <tr><th>Lần đo</th><th>p (atm)</th><th>V (L)</th><th>T (K)</th><th id="thConst">p·V</th></tr>
+      </thead>
+      <tbody id="recBody">
+        <tr><td colspan="5" style="color:#64748b;">Kéo thanh trượt rồi bấm "Ghi điểm đo" để đối chiếu bảng!</td></tr>
+      </tbody>
+    </table>
+
+    <div class="insight-box" id="insightBox">
+      <strong>Định luật Boyle (SGK KNTT):</strong> Khi nhiệt độ không đổi, áp suất tỉ lệ nghịch với thể tích (pV = const). Đường đẳng nhiệt trên hệ tọa độ (p–V) là nhánh đường <b>hyperbol</b>; nhiệt độ càng cao đường đẳng nhiệt càng nằm ở phía trên!
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const canvas = document.getElementById("simCanvas");
+const ctx = canvas.getContext("2d");
+
+// Constant nR = p0*V0/T0 = 1.00 * 2.00 / 300 = 1/150 atm.L/K
+const NR = 1 / 150;
+const N_MOL = 58;
+
+let mode = "isoT"; // isoT | isoP | isoV
+let sweeping = false;
+let sweepDir = 1;
+let lastTs = performance.now();
+let stamped = [];
+let mols = [];
+let wallFlashes = [];
+
+const mainSlider = document.getElementById("mainSlider");
+const constSlider = document.getElementById("constSlider");
+const spdSlider = document.getElementById("spdSlider");
+
+function fmt(n, d = 2) { return n.toFixed(d).replace(".", ","); }
+
+function getState() {
+  if (mode === "isoT") {
+    const V = Number(mainSlider.value);
+    const T = Number(constSlider.value);
+    const p = (NR * T) / V;
+    return { p, V, T };
+  } else if (mode === "isoP") {
+    const T = Number(mainSlider.value);
+    const p = Number(constSlider.value);
+    const V = (NR * T) / p;
+    return { p, V, T };
+  } else {
+    const T = Number(mainSlider.value);
+    const V = Number(constSlider.value);
+    const p = (NR * T) / V;
+    return { p, V, T };
+  }
+}
+
+function setMode(m) {
+  mode = m;
+  sweeping = false;
+  document.getElementById("btnSweep").textContent = "▶ Quét tự động";
+  document.getElementById("btnSweep").className = "lab-btn primary";
+  ["tabIsoT", "tabIsoP", "tabIsoV"].forEach((id) => document.getElementById(id).classList.remove("active"));
+  document.getElementById(m === "isoT" ? "tabIsoT" : m === "isoP" ? "tabIsoP" : "tabIsoV").classList.add("active");
+
+  if (m === "isoT") {
+    mainSlider.min = 0.6; mainSlider.max = 4.0; mainSlider.step = 0.05; mainSlider.value = 2.0;
+    constSlider.min = 200; constSlider.max = 500; constSlider.step = 20; constSlider.value = 300;
+    document.getElementById("mainCtrlLbl").textContent = "Thể tích khí V (L)";
+    document.getElementById("constCtrlLbl").textContent = "Nhiệt độ cố định T (K)";
+    document.getElementById("lawBadge").textContent = "Boyle: pV = const";
+    document.getElementById("formulaBar").innerHTML = "Định luật Boyle (T = const): p₁V₁ = p₂V₂ = const &nbsp;|&nbsp; Đồ thị (p–V) là nhánh đường hyperbol";
+    document.getElementById("constCheckLbl").textContent = "Tích không đổi p · V";
+    document.getElementById("thConst").textContent = "p·V";
+  } else if (m === "isoP") {
+    mainSlider.min = 200; mainSlider.max = 600; mainSlider.step = 10; mainSlider.value = 300;
+    constSlider.min = 0.8; constSlider.max = 2.0; constSlider.step = 0.1; constSlider.value = 1.0;
+    document.getElementById("mainCtrlLbl").textContent = "Nhiệt độ tuyệt đối T (K)";
+    document.getElementById("constCtrlLbl").textContent = "Áp suất cố định p (atm)";
+    document.getElementById("lawBadge").textContent = "Charles: V/T = const";
+    document.getElementById("formulaBar").innerHTML = "Định luật Charles (p = const): V₁/T₁ = V₂/T₂ = const &nbsp;|&nbsp; Đồ thị (V–T) kéo dài đi qua gốc 0 K";
+    document.getElementById("constCheckLbl").textContent = "Tỉ số không đổi V / T";
+    document.getElementById("thConst").textContent = "V/T (×10⁻³)";
+  } else {
+    mainSlider.min = 200; mainSlider.max = 600; mainSlider.step = 10; mainSlider.value = 300;
+    constSlider.min = 1.0; constSlider.max = 3.5; constSlider.step = 0.25; constSlider.value = 2.0;
+    document.getElementById("mainCtrlLbl").textContent = "Nhiệt độ tuyệt đối T (K)";
+    document.getElementById("constCtrlLbl").textContent = "Thể tích cố định V (L)";
+    document.getElementById("lawBadge").textContent = "Đẳng tích: p/T = const";
+    document.getElementById("formulaBar").innerHTML = "Quá trình Đẳng tích (V = const): p₁/T₁ = p₂/T₂ = const &nbsp;|&nbsp; Đồ thị (p–T) kéo dài đi qua gốc 0 K";
+    document.getElementById("constCheckLbl").textContent = "Tỉ số không đổi p / T";
+    document.getElementById("thConst").textContent = "p/T (×10⁻³)";
+  }
+  stamped = [];
+  if (window.LabAudio) LabAudio.playClick();
+  updateUI();
+  renderTable();
+}
+
+function initMols() {
+  mols = [];
+  for (let i = 0; i < N_MOL; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const s = 90 + Math.random() * 60;
+    mols.push({
+      rx: Math.random(), ry: Math.random(),
+      vx: Math.cos(a) * s, vy: Math.sin(a) * s
+    });
+  }
+}
+
+function toggleSweep() {
+  sweeping = !sweeping;
+  const btn = document.getElementById("btnSweep");
+  btn.textContent = sweeping ? "⏸ Dừng quét" : "▶ Quét tự động";
+  btn.className = sweeping ? "lab-btn navy" : "lab-btn primary";
+  if (window.LabAudio) LabAudio.playSwitch();
+}
+
+function stampPoint() {
+  const st = getState();
+  stamped.push({ ...st });
+  if (stamped.length > 5) stamped.shift();
+  if (window.LabAudio) LabAudio.playSuccess();
+  renderTable();
+}
+
+function resetSim() {
+  stamped = [];
+  setMode(mode);
+}
+
+function renderTable() {
+  const tb = document.getElementById("recBody");
+  if (!stamped.length) {
+    tb.innerHTML = '<tr><td colspan="5" style="color:#64748b;">Kéo thanh trượt rồi bấm "Ghi điểm đo" để đối chiếu bảng!</td></tr>';
+    return;
+  }
+  tb.innerHTML = stamped.map((s, idx) => {
+    const cVal = mode === "isoT" ? fmt(s.p * s.V, 2)
+      : mode === "isoP" ? fmt((s.V / s.T) * 1000, 2)
+      : fmt((s.p / s.T) * 1000, 2);
+    return `<tr><td>#${idx + 1}</td><td>${fmt(s.p, 2)}</td><td>${fmt(s.V, 2)}</td><td>${Math.round(s.T)}</td><td><strong>${cVal}</strong></td></tr>`;
+  }).join("");
+}
+
+function updateUI() {
+  const st = getState();
+  document.getElementById("spdVal").textContent = fmt(Number(spdSlider.value), 2) + "×";
+  if (mode === "isoT") {
+    document.getElementById("mainCtrlVal").textContent = fmt(st.V, 2) + " L";
+    document.getElementById("constCtrlVal").textContent = `${Math.round(st.T)} K (${Math.round(st.T - 273)}°C)`;
+    document.getElementById("mConst").textContent = `${fmt(st.p * st.V, 2)} atm·L`;
+  } else if (mode === "isoP") {
+    document.getElementById("mainCtrlVal").textContent = `${Math.round(st.T)} K (${Math.round(st.T - 273)}°C)`;
+    document.getElementById("constCtrlVal").textContent = fmt(st.p, 2) + " atm";
+    document.getElementById("mConst").textContent = `${fmt((st.V / st.T) * 1000, 2)}×10⁻³ L/K`;
+  } else {
+    document.getElementById("mainCtrlVal").textContent = `${Math.round(st.T)} K (${Math.round(st.T - 273)}°C)`;
+    document.getElementById("constCtrlVal").textContent = fmt(st.V, 2) + " L";
+    document.getElementById("mConst").textContent = `${fmt((st.p / st.T) * 1000, 2)}×10⁻³ atm/K`;
+  }
+
+  document.getElementById("mP").textContent = fmt(st.p, 2) + " atm";
+  document.getElementById("mV").textContent = fmt(st.V, 2) + " L";
+  document.getElementById("mT").textContent = Math.round(st.T) + " K";
+
+  const box = document.getElementById("insightBox");
+  if (mode === "isoT") {
+    box.innerHTML = `<strong>Định luật Boyle (T = ${Math.round(st.T)} K):</strong> Nén giảm thể tích V làm mật độ phân tử tăng, số va chạm lên thành bình tăng ⇒ áp suất p tăng tỉ lệ nghịch (pV = ${fmt(st.p * st.V, 2)} atm·L không đổi)!`;
+  } else if (mode === "isoP") {
+    box.innerHTML = `<strong>Định luật Charles (p = ${fmt(st.p, 2)} atm):</strong> Tăng T làm phân tử đập mạnh hơn nên pít-tông tự nâng lên tăng thể tích V tỉ lệ thuận với T (V/T không đổi). Đường đẳng áp kéo dài luôn đi qua gốc 0 K!`;
+  } else {
+    box.innerHTML = `<strong>Quá trình Đẳng tích (V = ${fmt(st.V, 2)} L):</strong> Pít-tông bị khóa chốt. Khi tăng T, phân tử chuyển động nhanh hơn đập mạnh hơn vào thành bình cố định ⇒ áp suất p tăng tỉ lệ thuận với T!`;
+  }
+}
+
+function molColor(T) {
+  const u = Math.max(0, Math.min(1, (T - 200) / 400));
+  const r = Math.round(37 + u * 205);
+  const g = Math.round(145 - u * 65);
+  const b = Math.round(240 - u * 200);
+  return `rgb(${r},${g},${b})`;
+}
+
+// Cylinder screen coordinates
+const CX0 = 62, CW = 176, CBOT = 350, CMAXH = 192;
+
+function getPistonTopY(V) {
+  // V mapped in [0.4 .. 5.0] L -> height [24 .. 190] px
+  const frac = Math.max(0.14, Math.min(1.0, V / 4.8));
+  return CBOT - frac * CMAXH;
+}
+
+function stepPhysics(dt) {
+  if (sweeping) {
+    const min = Number(mainSlider.min), max = Number(mainSlider.max);
+    const rate = (max - min) * 0.22 * Number(spdSlider.value);
+    let val = Number(mainSlider.value) + sweepDir * rate * dt;
+    if (val >= max) { val = max; sweepDir = -1; }
+    if (val <= min) { val = min; sweepDir = 1; }
+    mainSlider.value = val;
+    updateUI();
+  }
+
+  const st = getState();
+  const topY = getPistonTopY(st.V);
+  const innerH = Math.max(20, CBOT - topY - 12);
+  const innerW = CW - 14;
+  const spdScale = Math.sqrt(st.T / 300);
+
+  for (const m of mols) {
+    let x = CX0 + 7 + m.rx * innerW;
+    let y = topY + 7 + m.ry * innerH;
+    x += m.vx * spdScale * dt;
+    y += m.vy * spdScale * dt;
+    if (x < CX0 + 7) {
+      x = CX0 + 7; m.vx = Math.abs(m.vx);
+      if (wallFlashes.length < 18) wallFlashes.push({ x: CX0 + 2, y, a: 0.9 });
+    }
+    if (x > CX0 + CW - 7) {
+      x = CX0 + CW - 7; m.vx = -Math.abs(m.vx);
+      if (wallFlashes.length < 18) wallFlashes.push({ x: CX0 + CW - 2, y, a: 0.9 });
+    }
+    if (y < topY + 7) {
+      y = topY + 7; m.vy = Math.abs(m.vy);
+      if (wallFlashes.length < 18) wallFlashes.push({ x, y: topY + 2, a: 0.9 });
+    }
+    if (y > CBOT - 7) {
+      y = CBOT - 7; m.vy = -Math.abs(m.vy);
+      if (wallFlashes.length < 18) wallFlashes.push({ x, y: CBOT - 2, a: 0.9 });
+    }
+    m.rx = Math.max(0, Math.min(1, (x - (CX0 + 7)) / innerW));
+    m.ry = Math.max(0, Math.min(1, (y - (topY + 7)) / innerH));
+  }
+  for (let i = wallFlashes.length - 1; i >= 0; i--) {
+    wallFlashes[i].a -= dt * 4.5;
+    if (wallFlashes[i].a <= 0) wallFlashes.splice(i, 1);
+  }
+}
+
+function drawManometer(cx, cy, r, p) {
+  // Dial face
+  ctx.fillStyle = "#ffffff";
+  ctx.strokeStyle = "#1b365d";
+  ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  // Colored danger arc (high pressure > 4 atm)
+  ctx.strokeStyle = "#fca5a5"; ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r - 9, -0.25 * Math.PI, 0.25 * Math.PI);
+  ctx.stroke();
+
+  // Ticks 0..5 atm spanning angle 135° to 405° (270° sweep)
+  const startA = 0.75 * Math.PI;
+  const sweepA = 1.5 * Math.PI;
+  const maxP = 5.0;
+  ctx.fillStyle = "#334155"; ctx.font = "bold 9.5px Segoe UI"; ctx.textAlign = "center";
+  for (let k = 0; k <= 5; k++) {
+    const a = startA + (k / maxP) * sweepA;
+    ctx.strokeStyle = "#334155"; ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * (r - 12), cy + Math.sin(a) * (r - 12));
+    ctx.lineTo(cx + Math.cos(a) * (r - 4), cy + Math.sin(a) * (r - 4));
+    ctx.stroke();
+    ctx.fillText(k.toString(), cx + Math.cos(a) * (r - 21), cy + Math.sin(a) * (r - 21) + 3.5);
+  }
+
+  // Needle
+  const clampedP = Math.max(0, Math.min(maxP, p));
+  const na = startA + (clampedP / maxP) * sweepA;
+  ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 2.8;
+  ctx.beginPath();
+  ctx.moveTo(cx - Math.cos(na) * 8, cy - Math.sin(na) * 8);
+  ctx.lineTo(cx + Math.cos(na) * (r - 14), cy + Math.sin(na) * (r - 14));
+  ctx.stroke();
+  ctx.fillStyle = "#1b365d";
+  ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, Math.PI * 2); ctx.fill();
+
+  // Digital badge at bottom of dial
+  ctx.fillStyle = "#0f172a"; ctx.font = "bold 11px Segoe UI";
+  ctx.fillText(`${fmt(p, 2)} atm`, cx, cy + r - 11);
+}
+
+function drawGraph(st) {
+  const gx = 338, gy = 16, gw = 328, gh = 378;
+  ctx.fillStyle = "#ffffff";
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.roundRect(gx, gy, gw, gh, 10); ctx.fill(); ctx.stroke();
+
+  const padL = 52, padR = 20, padT = 42, padB = 42;
+  const x0 = gx + padL, y0 = gy + gh - padB;
+  const pw = gw - padL - padR, ph = gh - padT - padB;
+
+  // Grid
+  ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 1;
+  for (let i = 1; i <= 4; i++) {
+    const yy = y0 - (ph * i) / 4;
+    const xx = x0 + (pw * i) / 4;
+    ctx.beginPath(); ctx.moveTo(x0, yy); ctx.lineTo(x0 + pw, yy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(xx, gy + padT); ctx.lineTo(xx, y0); ctx.stroke();
+  }
+
+  // Axes
+  ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.moveTo(x0, gy + padT); ctx.lineTo(x0, y0); ctx.lineTo(x0 + pw, y0); ctx.stroke();
+
+  if (mode === "isoT") {
+    // p-V graph
+    const maxV = 4.4, maxP = 4.5;
+    ctx.fillStyle = "#1b365d"; ctx.font = "bold 13px Segoe UI"; ctx.textAlign = "left";
+    ctx.fillText("Đồ thị Đẳng nhiệt (p – V)", gx + 16, gy + 24);
+
+    // Axis ticks
+    ctx.fillStyle = "#475569"; ctx.font = "10.5px Segoe UI"; ctx.textAlign = "right";
+    for (let pv = 0; pv <= 4; pv++) ctx.fillText(pv + "", x0 - 7, y0 - (pv / maxP) * ph + 4);
+    ctx.textAlign = "center";
+    for (let vv = 1; vv <= 4; vv++) ctx.fillText(vv + " L", x0 + (vv / maxV) * pw, y0 + 16);
+    ctx.fillText("V (L)", x0 + pw - 8, y0 + 31);
+    ctx.save(); ctx.translate(gx + 15, gy + padT + ph / 2); ctx.rotate(-Math.PI / 2);
+    ctx.fillText("Áp suất p (atm)", 0, 0); ctx.restore();
+
+    // Reference isotherm T = 300 K (dashed) if T != 300
+    if (Math.abs(st.T - 300) > 1) {
+      ctx.save(); ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      let started = false;
+      for (let v = 0.45; v <= 4.2; v += 0.05) {
+        const p = (NR * 300) / v;
+        if (p > maxP) continue;
+        const px = x0 + (v / maxV) * pw, py = y0 - (p / maxP) * ph;
+        if (!started) { ctx.moveTo(px, py); started = true; } else ctx.lineTo(px, py);
+      }
+      ctx.stroke(); ctx.restore();
+      ctx.fillStyle = "#64748b"; ctx.font = "10px Segoe UI"; ctx.textAlign = "left";
+      ctx.fillText("T₀=300K", x0 + (3.2 / maxV) * pw, y0 - ((NR * 300 / 3.2) / maxP) * ph - 6);
+    }
+
+    // Active hyperbola
+    ctx.strokeStyle = "#1e40af"; ctx.lineWidth = 3;
+    ctx.beginPath();
+    let started = false;
+    for (let v = 0.45; v <= 4.2; v += 0.04) {
+      const p = (NR * st.T) / v;
+      if (p > maxP) continue;
+      const px = x0 + (v / maxV) * pw, py = y0 - (p / maxP) * ph;
+      if (!started) { ctx.moveTo(px, py); started = true; } else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Stamped points
+    stamped.forEach((s) => {
+      const px = x0 + (s.V / maxV) * pw, py = y0 - (Math.min(maxP, s.p) / maxP) * ph;
+      ctx.fillStyle = "#15803d"; ctx.beginPath(); ctx.arc(px, py, 4.5, 0, Math.PI * 2); ctx.fill();
+    });
+
+    // Current dot
+    const cx = x0 + (st.V / maxV) * pw;
+    const cy = y0 - (Math.min(maxP, st.p) / maxP) * ph;
+    drawActiveDot(x0, y0, cx, cy, `(${fmt(st.V, 1)} L; ${fmt(st.p, 2)} atm)`);
+
+  } else if (mode === "isoP") {
+    // V-T (K) graph
+    const maxT = 650, maxV = 5.2;
+    ctx.fillStyle = "#1b365d"; ctx.font = "bold 13px Segoe UI"; ctx.textAlign = "left";
+    ctx.fillText("Đồ thị Đẳng áp Charles (V – T)", gx + 16, gy + 24);
+
+    ctx.fillStyle = "#475569"; ctx.font = "10.5px Segoe UI"; ctx.textAlign = "right";
+    for (let vv = 0; vv <= 5; vv++) ctx.fillText(vv + "", x0 - 7, y0 - (vv / maxV) * ph + 4);
+    ctx.textAlign = "center";
+    [0, 200, 400, 600].forEach((tv) => ctx.fillText(tv + "", x0 + (tv / maxT) * pw, y0 + 16));
+    ctx.fillText("Nhiệt độ tuyệt đối T (K)", x0 + pw / 2, y0 + 31);
+    ctx.save(); ctx.translate(gx + 15, gy + padT + ph / 2); ctx.rotate(-Math.PI / 2);
+    ctx.fillText("Thể tích V (L)", 0, 0); ctx.restore();
+
+    const v200 = (NR * 200) / st.p;
+    const v600 = (NR * 600) / st.p;
+    const x200 = x0 + (200 / maxT) * pw, y200 = y0 - (Math.min(maxV, v200) / maxV) * ph;
+    const tEnd = Math.min(600, (maxV * st.p) / NR);
+    const xEnd = x0 + (tEnd / maxT) * pw, yEnd = y0 - (Math.min(maxV, (NR * tEnd) / st.p) / maxV) * ph;
+
+    // Dashed line from 0 K to 200 K
+    ctx.save(); ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x200, y200); ctx.stroke(); ctx.restore();
+
+    // Solid line
+    ctx.strokeStyle = "#d97706"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(x200, y200); ctx.lineTo(xEnd, yEnd); ctx.stroke();
+
+    stamped.forEach((s) => {
+      const px = x0 + (s.T / maxT) * pw, py = y0 - (Math.min(maxV, s.V) / maxV) * ph;
+      ctx.fillStyle = "#15803d"; ctx.beginPath(); ctx.arc(px, py, 4.5, 0, Math.PI * 2); ctx.fill();
+    });
+
+    const cx = x0 + (st.T / maxT) * pw;
+    const cy = y0 - (Math.min(maxV, st.V) / maxV) * ph;
+    drawActiveDot(x0, y0, cx, cy, `(${Math.round(st.T)} K; ${fmt(st.V, 2)} L)`);
+
+  } else {
+    // p-T (K) graph
+    const maxT = 650, maxP = 4.5;
+    ctx.fillStyle = "#1b365d"; ctx.font = "bold 13px Segoe UI"; ctx.textAlign = "left";
+    ctx.fillText("Đồ thị Đẳng tích (p – T)", gx + 16, gy + 24);
+
+    ctx.fillStyle = "#475569"; ctx.font = "10.5px Segoe UI"; ctx.textAlign = "right";
+    for (let pv = 0; pv <= 4; pv++) ctx.fillText(pv + "", x0 - 7, y0 - (pv / maxP) * ph + 4);
+    ctx.textAlign = "center";
+    [0, 200, 400, 600].forEach((tv) => ctx.fillText(tv + "", x0 + (tv / maxT) * pw, y0 + 16));
+    ctx.fillText("Nhiệt độ tuyệt đối T (K)", x0 + pw / 2, y0 + 31);
+    ctx.save(); ctx.translate(gx + 15, gy + padT + ph / 2); ctx.rotate(-Math.PI / 2);
+    ctx.fillText("Áp suất p (atm)", 0, 0); ctx.restore();
+
+    const p200 = (NR * 200) / st.V;
+    const x200 = x0 + (200 / maxT) * pw, y200 = y0 - (Math.min(maxP, p200) / maxP) * ph;
+    const tEnd = Math.min(600, (maxP * st.V) / NR);
+    const xEnd = x0 + (tEnd / maxT) * pw, yEnd = y0 - (Math.min(maxP, (NR * tEnd) / st.V) / maxP) * ph;
+
+    ctx.save(); ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x200, y200); ctx.stroke(); ctx.restore();
+
+    ctx.strokeStyle = "#0f766e"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(x200, y200); ctx.lineTo(xEnd, yEnd); ctx.stroke();
+
+    stamped.forEach((s) => {
+      const px = x0 + (s.T / maxT) * pw, py = y0 - (Math.min(maxP, s.p) / maxP) * ph;
+      ctx.fillStyle = "#15803d"; ctx.beginPath(); ctx.arc(px, py, 4.5, 0, Math.PI * 2); ctx.fill();
+    });
+
+    const cx = x0 + (st.T / maxT) * pw;
+    const cy = y0 - (Math.min(maxP, st.p) / maxP) * ph;
+    drawActiveDot(x0, y0, cx, cy, `(${Math.round(st.T)} K; ${fmt(st.p, 2)} atm)`);
+  }
+}
+
+function drawActiveDot(x0, y0, cx, cy, label) {
+  ctx.save();
+  ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 1.2; ctx.setLineDash([3, 3]);
+  ctx.beginPath(); ctx.moveTo(cx, y0); ctx.lineTo(cx, cy); ctx.lineTo(x0, cy); ctx.stroke();
+  ctx.restore();
+
+  ctx.fillStyle = "#dc2626";
+  ctx.beginPath(); ctx.arc(cx, cy, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2; ctx.stroke();
+
+  // Smart non-overlapping callout placement
+  const alignRight = cx > 540;
+  ctx.fillStyle = "#0f172a"; ctx.font = "bold 11px Segoe UI";
+  ctx.textAlign = alignRight ? "right" : "left";
+  ctx.fillText(label, alignRight ? cx - 10 : cx + 10, cy > 86 ? cy - 10 : cy + 18);
+}
+
+function drawSim() {
+  const W = canvas.width, H = canvas.height;
+  const st = getState();
+  const topY = getPistonTopY(st.V);
+  const mc = molColor(st.T);
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#f8fafc";
+  ctx.fillRect(0, 0, W, H);
+
+  // Left section: Manometer + tube + cylinder + thermometer
+  const gaugeX = 150, gaugeY = 66, gaugeR = 48;
+  // Pipe connecting manometer to cylinder wall
+  ctx.strokeStyle = "#475569"; ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(gaugeX - gaugeR, gaugeY);
+  ctx.lineTo(30, gaugeY);
+  ctx.lineTo(30, 326);
+  ctx.lineTo(CX0, 326);
+  ctx.stroke();
+
+  drawManometer(gaugeX, gaugeY, gaugeR, st.p);
+
+  // Cylinder gas fill
+  ctx.fillStyle = mc.replace("rgb", "rgba").replace(")", ", 0.13)");
+  ctx.fillRect(CX0 + 3, topY, CW - 6, CBOT - topY);
+
+  // Molecules
+  const innerH = Math.max(20, CBOT - topY - 12);
+  const innerW = CW - 14;
+  ctx.fillStyle = mc;
+  for (const m of mols) {
+    const x = CX0 + 7 + m.rx * innerW;
+    const y = topY + 7 + m.ry * innerH;
+    ctx.beginPath(); ctx.arc(x, y, 3.8, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Wall collision ticks
+  for (const fl of wallFlashes) {
+    ctx.fillStyle = `rgba(234, 179, 8, ${fl.a.toFixed(2)})`;
+    ctx.beginPath(); ctx.arc(fl.x, fl.y, 4, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Cylinder walls
+  ctx.strokeStyle = "#334155"; ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(CX0, 148);
+  ctx.lineTo(CX0, CBOT);
+  ctx.lineTo(CX0 + CW, CBOT);
+  ctx.lineTo(CX0 + CW, 148);
+  ctx.stroke();
+
+  // Volume ticks on right wall
+  ctx.fillStyle = "#475569"; ctx.font = "10px Segoe UI"; ctx.textAlign = "left";
+  for (let vv = 1; vv <= 4; vv++) {
+    const vy = getPistonTopY(vv);
+    ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(CX0 + CW - 6, vy); ctx.lineTo(CX0 + CW + 4, vy); ctx.stroke();
+    ctx.fillText(vv + "L", CX0 + CW + 7, vy + 3.5);
+  }
+
+  // Piston head
+  const pGrad = ctx.createLinearGradient(CX0, topY - 14, CX0 + CW, topY - 14);
+  pGrad.addColorStop(0, "#475569"); pGrad.addColorStop(0.5, "#cbd5e1"); pGrad.addColorStop(1, "#475569");
+  ctx.fillStyle = pGrad; ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 2;
+  ctx.fillRect(CX0 + 2, topY - 14, CW - 4, 14);
+  ctx.strokeRect(CX0 + 2, topY - 14, CW - 4, 14);
+
+  // Mode-specific indicator on piston
+  if (mode === "isoV") {
+    // Lock pins on both sides
+    ctx.fillStyle = "#dc2626";
+    ctx.fillRect(CX0 - 10, topY - 10, 14, 6);
+    ctx.fillRect(CX0 + CW - 4, topY - 10, 14, 6);
+    ctx.fillStyle = "#dc2626"; ctx.font = "bold 10.5px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText("🔒 KHÓA V", CX0 + CW / 2, topY - 19);
+  } else if (mode === "isoP") {
+    // Calibrated weight sitting on piston keeping p constant
+    const wSize = 26 + st.p * 18;
+    ctx.fillStyle = "#b45309"; ctx.strokeStyle = "#78350f"; ctx.lineWidth = 1.5;
+    ctx.fillRect(CX0 + CW / 2 - wSize / 2, topY - 30, wSize, 16);
+    ctx.strokeRect(CX0 + CW / 2 - wSize / 2, topY - 30, wSize, 16);
+    ctx.fillStyle = "#fff"; ctx.font = "bold 9.5px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText(`${fmt(st.p, 1)} atm`, CX0 + CW / 2, topY - 19);
+  } else {
+    // Piston handle rod
+    ctx.fillStyle = "#64748b";
+    ctx.fillRect(CX0 + CW / 2 - 5, topY - 32, 10, 18);
+    ctx.fillStyle = "#1e293b";
+    ctx.fillRect(CX0 + CW / 2 - 20, topY - 36, 40, 5);
+  }
+
+  // Mini thermometer bar on right of cylinder (x = 286)
+  const tx = 290, ty0 = 158, ty1 = 336;
+  ctx.fillStyle = "#fff"; ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.roundRect(tx - 6, ty0, 12, ty1 - ty0, 6); ctx.fill(); ctx.stroke();
+  const tf = Math.max(0.08, Math.min(1, (st.T - 150) / 480));
+  const fh = tf * (ty1 - ty0 - 6);
+  ctx.fillStyle = mc;
+  ctx.beginPath(); ctx.roundRect(tx - 3.5, ty1 - fh, 7, fh + 4, 3); ctx.fill();
+  ctx.beginPath(); ctx.arc(tx, ty1 + 7, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#0f172a"; ctx.font = "bold 11px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText(`${Math.round(st.T)} K`, tx, ty1 + 31);
+
+  // Bottom thermal status bar under cylinder
+  ctx.fillStyle = "#1e293b"; ctx.font = "bold 11.5px Segoe UI"; ctx.textAlign = "center";
+  const subTxt = mode === "isoT" ? `Bể ổn nhiệt: T = ${Math.round(st.T)} K không đổi`
+    : `Bộ điều nhiệt: T = ${Math.round(st.T)} K (${Math.round(st.T - 273)}°C)`;
+  ctx.fillText(subTxt, CX0 + CW / 2, 378);
+
+  // Right half: State graph
+  drawGraph(st);
+}
+
+function loop(ts) {
+  const dt = Math.min(0.04, (ts - lastTs) / 1000);
+  lastTs = ts;
+  stepPhysics(dt);
+  drawSim();
+  requestAnimationFrame(loop);
+}
+
+mainSlider.oninput = updateUI;
+constSlider.oninput = () => { stamped = []; renderTable(); updateUI(); };
+spdSlider.oninput = updateUI;
+
+renderLabFooterNav("vl12-03");
+initMols();
+setMode("isoT");
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

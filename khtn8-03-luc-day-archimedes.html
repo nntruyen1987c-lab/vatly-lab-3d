@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thí nghiệm Lực đẩy Archimedes (F_A = d·V) & Điều kiện nổi — KHTN 8</title>
+<link rel="stylesheet" href="lab-core.css">
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 8</span>
+    <div class="lab-title-block">
+      <h1>🚢 Thí nghiệm Lực đẩy Archimedes (F<sub>A</sub> = d·V) &amp; Điều kiện nổi</h1>
+      <p>KHTN 8 · Bài 17 (KNTT) — Kiểm chứng số chỉ lực kế giảm đúng bằng trọng lượng chất lỏng bị chiếm chỗ</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span>Bình tràn, Lực kế &amp; Cốc hứng nước tràn</span>
+      <span class="sgk-tag">V vật = 200 cm³ (0,0002 m³)</span>
+    </h2>
+    <div class="canvas-stage">
+      <canvas id="labCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar">
+      F<sub>A</sub> = P − P' = d · V<sub>chìm</sub> &nbsp;&nbsp;|&nbsp;&nbsp; Chìm: d<sub>v</sub> &gt; d<sub>l</sub> &nbsp;·&nbsp; Lơ lửng: d<sub>v</sub> = d<sub>l</sub> &nbsp;·&nbsp; Nổi: d<sub>v</sub> &lt; d<sub>l</sub>
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span>Bảng điều khiển &amp; Số đo lực kế</span><span class="sgk-tag">3 biến số</span></h2>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Chọn mẫu vật (V = 200 cm³)</span><span class="ctrl-val" id="objVal">Nhôm</span></div>
+      <select class="lab-select" id="objSel">
+        <option value="wood">Gỗ (d = 7 000 N/m³ · P = 1,40 N)</option>
+        <option value="plastic">Nhựa đặc (d = 10 000 N/m³ · P = 2,00 N)</option>
+        <option value="aluminum" selected>Nhôm (d = 27 000 N/m³ · P = 5,40 N)</option>
+        <option value="iron">Sắt (d = 78 000 N/m³ · P = 15,60 N)</option>
+      </select>
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Chọn chất lỏng trong bình tràn</span><span class="ctrl-val" id="liqVal">Nước</span></div>
+      <select class="lab-select" id="liqSel">
+        <option value="oil">Dầu (d = 8 000 N/m³)</option>
+        <option value="water" selected>Nước (d = 10 000 N/m³)</option>
+        <option value="salt">Nước muối (d = 12 000 N/m³)</option>
+      </select>
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Hạ giá treo vật vào bình tràn</span><span class="ctrl-val" id="depVal">0% (Trên không)</span></div>
+      <input type="range" id="depSlider" min="0" max="100" step="1" value="0">
+    </div>
+
+    <div class="btn-row">
+      <button class="lab-btn primary" id="btnAuto" onclick="startAutoLower()">⬇ Hạ vật từ từ</button>
+      <button class="lab-btn ghost" onclick="resetLab()">↺ Kéo lên &amp; Đổ đầy bình</button>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-box"><div class="metric-lbl">Trọng lượng P (ngoài khí)</div><div class="metric-num" id="mP">5,40 N</div></div>
+      <div class="metric-box highlight"><div class="metric-lbl">Lực kế chỉ P' = P − F<sub>A</sub></div><div class="metric-num" id="mPp">5,40 N</div></div>
+      <div class="metric-box good"><div class="metric-lbl">Lực đẩy F<sub>A</sub> = d·V<sub>chìm</sub></div><div class="metric-num" id="mFa">0,00 N</div></div>
+      <div class="metric-box warn"><div class="metric-lbl">Trọng lượng nước tràn</div><div class="metric-num" id="mSpill">0,00 N</div></div>
+    </div>
+
+    <div class="insight-box" id="insightBox">
+      <strong>Kiểm chứng Archimedes:</strong> Kéo thanh <b>Hạ giá treo</b> hoặc bấm <b>Hạ vật từ từ</b> vào bình tràn — quan sát số chỉ lực kế giảm đúng bằng trọng lượng chất lỏng tràn sang cốc hứng!
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const canvas = document.getElementById("labCanvas");
+const ctx = canvas.getContext("2d");
+
+const V_M3 = 0.0002; // 200 cm3
+const OBJECTS = {
+  wood:     { name: "Gỗ",       dv: 7000,  c1: "#d97706", c2: "#92400e", stroke: "#78350f", text: "#fff" },
+  plastic:  { name: "Nhựa đặc", dv: 10000, c1: "#38bdf8", c2: "#0284c7", stroke: "#0369a1", text: "#fff" },
+  aluminum: { name: "Nhôm",     dv: 27000, c1: "#e2e8f0", c2: "#94a3b8", stroke: "#475569", text: "#0f172a" },
+  iron:     { name: "Sắt",      dv: 78000, c1: "#64748b", c2: "#334155", stroke: "#0f172a", text: "#fff" }
+};
+const LIQUIDS = {
+  oil:   { name: "Dầu",        dl: 8000,  top: "rgba(250, 204, 21, 0.55)", bot: "rgba(202, 138, 4, 0.72)",   stream: "#eab308" },
+  water: { name: "Nước",       dl: 10000, top: "rgba(56, 189, 248, 0.50)", bot: "rgba(2, 132, 199, 0.68)",   stream: "#0ea5e9" },
+  salt:  { name: "Nước muối",  dl: 12000, top: "rgba(45, 212, 191, 0.52)", bot: "rgba(15, 118, 110, 0.74)",  stream: "#14b8a6" }
+};
+
+const objSel = document.getElementById("objSel");
+const liqSel = document.getElementById("liqSel");
+const depSlider = document.getElementById("depSlider");
+
+let autoLowering = false;
+let spilledFrac = 0;      // max submerged fraction reached (volume overflowed)
+let pouringAlpha = 0;     // visual spout stream intensity
+let hadSplash = false;
+let lastTs = performance.now();
+
+function fmt(n, d = 2) { return n.toFixed(d).replace(".", ","); }
+
+function computePhysics() {
+  const obj = OBJECTS[objSel.value];
+  const liq = LIQUIDS[liqSel.value];
+  const dep = Number(depSlider.value); // 0..100
+  const P = obj.dv * V_M3; // N
+
+  // Geometry mapping: dep 0..22 in air, 22..68 entering water, 68..100 deeper
+  const geoFrac = Math.max(0, Math.min(1, (dep - 22) / 44));
+  let stateType = "sink";
+  if (obj.dv < liq.dl) stateType = "float";
+  else if (obj.dv === liq.dl) stateType = "suspend";
+
+  const eqFrac = Math.min(1, obj.dv / liq.dl);
+  let subFrac = geoFrac;
+  let slack = false;
+
+  if (stateType === "float" && geoFrac > eqFrac) {
+    subFrac = eqFrac;
+    slack = true;
+  } else if (stateType === "suspend" && dep > 68) {
+    subFrac = 1;
+    slack = true;
+  }
+
+  const VsubCm3 = subFrac * 200;
+  const Fa = liq.dl * (VsubCm3 * 1e-6);
+  const Pprime = Math.max(0, P - Fa);
+
+  if (subFrac > spilledFrac) {
+    if (!hadSplash && subFrac > 0.04) {
+      hadSplash = true;
+      if (window.LabAudio) LabAudio.playSplash();
+    }
+    pouringAlpha = 1;
+    spilledFrac = subFrac;
+  }
+
+  const spillVolCm3 = spilledFrac * 200;
+  const spillWeight = liq.dl * (spillVolCm3 * 1e-6);
+
+  return { obj, liq, dep, P, Fa, Pprime, subFrac, geoFrac, eqFrac, stateType, slack, VsubCm3, spillVolCm3, spillWeight };
+}
+
+function updateUI() {
+  const ph = computePhysics();
+  document.getElementById("objVal").textContent = ph.obj.name;
+  document.getElementById("liqVal").textContent = ph.liq.name;
+  document.getElementById("depVal").textContent =
+    ph.dep === 0 ? "0% (Trên không)" :
+    ph.subFrac === 0 ? ph.dep + "% (Đang hạ)" :
+    `${Math.round(ph.subFrac * 100)}% ngập (${Math.round(ph.VsubCm3)} cm³)`;
+
+  document.getElementById("mP").textContent = fmt(ph.P) + " N";
+  document.getElementById("mPp").textContent = fmt(ph.Pprime) + " N";
+  document.getElementById("mFa").textContent = fmt(ph.Fa) + " N";
+  document.getElementById("mSpill").textContent = fmt(ph.spillWeight) + " N";
+
+  const box = document.getElementById("insightBox");
+  if (ph.subFrac <= 0.01) {
+    box.className = "insight-box";
+    box.innerHTML = `<strong>Ngoài không khí:</strong> Lực kế chỉ đúng trọng lượng vật P = <b>${fmt(ph.P)} N</b>. Hãy kéo thanh hạ vật xuống bình tràn chứa <b>${ph.liq.name}</b>!`;
+  } else if (ph.stateType === "float" && ph.slack) {
+    box.className = "insight-box";
+    box.innerHTML = `<strong>🟢 TRẠNG THÁI NỔI (d<sub>v</sub> &lt; d<sub>l</sub>):</strong> Vật nổi trên mặt thoáng với ${Math.round(ph.eqFrac * 100)}% thể tích chìm! Lúc này F<sub>A</sub> = P = <b>${fmt(ph.P)} N</b>, dây treo chùng nên lực kế chỉ <b>0,00 N</b>, nước tràn nặng đúng <b>${fmt(ph.spillWeight)} N</b>!`;
+  } else if (ph.stateType === "suspend" && ph.subFrac >= 0.99) {
+    box.className = "insight-box amber";
+    box.innerHTML = `<strong>🟡 TRẠNG THÁI LƠ LỬNG (d<sub>v</sub> = d<sub>l</sub> = 10 000 N/m³):</strong> Vật ngập hoàn toàn 200 cm³, F<sub>A</sub> = P = <b>${fmt(ph.P)} N</b> nên lực kế giảm về <b>0,00 N</b> và vật lơ lửng ngay giữa lòng chất lỏng!`;
+  } else if (ph.stateType === "sink" && ph.subFrac >= 0.99) {
+    box.className = "insight-box amber";
+    box.innerHTML = `<strong>🔴 TRẠNG THÁI CHÌM (d<sub>v</sub> &gt; d<sub>l</sub>):</strong> Vật ngập 100% (200 cm³), lực đẩy cực đại F<sub>A</sub> = <b>${fmt(ph.Fa)} N</b> &lt; P = ${fmt(ph.P)} N. Lực kế chỉ P' = <b>${fmt(ph.Pprime)} N</b> và cốc nước tràn nặng đúng <b>${fmt(ph.spillWeight)} N</b>!`;
+  } else {
+    box.className = "insight-box";
+    box.innerHTML = `<strong>Đang nhúng vào ${ph.liq.name}:</strong> V<sub>chìm</sub> = ${Math.round(ph.VsubCm3)} cm³ → F<sub>A</sub> = <b>${fmt(ph.Fa)} N</b>, lực kế giảm từ ${fmt(ph.P)} N xuống <b>${fmt(ph.Pprime)} N</b>!`;
+  }
+}
+
+function startAutoLower() {
+  if (Number(depSlider.value) >= 95) resetLab();
+  autoLowering = true;
+  if (window.LabAudio) LabAudio.playClick();
+}
+
+function resetLab() {
+  autoLowering = false;
+  depSlider.value = 0;
+  spilledFrac = 0;
+  pouringAlpha = 0;
+  hadSplash = false;
+  if (window.LabAudio) LabAudio.playClick();
+  updateUI();
+}
+
+function step(ts) {
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+
+  if (autoLowering) {
+    const next = Math.min(100, Number(depSlider.value) + dt * 36);
+    depSlider.value = Math.round(next);
+    updateUI();
+    if (next >= 100) {
+      autoLowering = false;
+      if (window.LabAudio) LabAudio.playSuccess();
+    }
+  }
+  pouringAlpha = Math.max(0, pouringAlpha - dt * 1.4);
+  draw(ts);
+  requestAnimationFrame(step);
+}
+
+function drawArrow(x, y1, y2, color, label, side = 1) {
+  if (Math.abs(y2 - y1) < 6) return;
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(x, y1);
+  ctx.lineTo(x, y2);
+  ctx.stroke();
+  const dir = y2 > y1 ? 1 : -1;
+  ctx.beginPath();
+  ctx.moveTo(x - 5.5, y2 - dir * 8);
+  ctx.lineTo(x + 5.5, y2 - dir * 8);
+  ctx.lineTo(x, y2);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.font = "bold 11.5px Segoe UI";
+  ctx.textAlign = side > 0 ? "left" : "right";
+  ctx.fillText(label, x + side * 8, (y1 + y2) / 2 + 4);
+  ctx.restore();
+}
+
+function draw(ts) {
+  const W = canvas.width, H = canvas.height;
+  const ph = computePhysics();
+
+  // Backdrop
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#eff6ff");
+  bg.addColorStop(0.86, "#f8fafc");
+  bg.addColorStop(0.86, "#cbd5e1");
+  bg.addColorStop(1, "#94a3b8");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#64748b";
+  ctx.fillRect(0, 353, W, 4);
+
+  // Status pill top-right
+  let badgeTxt = "CHƯA NHÚNG VÀO CHẤT LỎNG";
+  let badgeBg = "#e2e8f0", badgeFg = "#334155";
+  if (ph.subFrac > 0.02) {
+    if (ph.stateType === "float") { badgeTxt = "🟢 VẬT NỔI (d_v < d_l)"; badgeBg = "#dcfce7"; badgeFg = "#166534"; }
+    else if (ph.stateType === "suspend") { badgeTxt = "🟡 VẬT LƠ LỬNG (d_v = d_l)"; badgeBg = "#fef3c7"; badgeFg = "#92400e"; }
+    else { badgeTxt = "🔴 VẬT CHÌM (d_v > d_l)"; badgeBg = "#fee2e2"; badgeFg = "#991b1b"; }
+  }
+  ctx.fillStyle = badgeBg;
+  ctx.strokeStyle = badgeFg;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.roundRect(418, 12, 246, 30, 15);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = badgeFg;
+  ctx.font = "bold 12.5px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText(badgeTxt, 541, 31);
+
+  // Lab Retort Stand (Left)
+  ctx.fillStyle = "#334155";
+  ctx.fillRect(42, 342, 134, 11);
+  ctx.fillStyle = "#64748b";
+  ctx.fillRect(72, 22, 10, 322);
+
+  // Carrier arm moves vertically with slider (dep 0..100) — dynamometer always stays above vessel rim
+  const carrierY = 22 + (ph.dep / 100) * 86;
+  ctx.fillStyle = "#1e293b";
+  ctx.fillRect(66, carrierY - 6, 22, 14);
+  ctx.fillStyle = "#475569";
+  ctx.fillRect(82, carrierY - 3, 178, 7);
+
+  // Overflow Vessel (Center)
+  const vx = 186, vw = 152, vTop = 188, vBot = 352;
+  const spoutY = 232; // Liquid stays right at spout level!
+
+  // Catch beaker & mini force scale (Right)
+  const catchX = 468, catchW = 104, catchBot = 300, catchTop = 216;
+
+  // Mini scale under catch beaker
+  ctx.fillStyle = "#f1f5f9";
+  ctx.strokeStyle = "#334155";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(444, 304, 152, 48, 8);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#0f172a";
+  ctx.beginPath();
+  ctx.roundRect(462, 314, 116, 28, 5);
+  ctx.fill();
+  ctx.fillStyle = "#fde047";
+  ctx.font = "bold 16px Consolas, monospace";
+  ctx.textAlign = "center";
+  ctx.fillText(fmt(ph.spillWeight) + " N", 520, 334);
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "bold 11.5px Segoe UI";
+  ctx.fillText("Cân đo trọng lượng nước tràn", 520, 376);
+  ctx.fillStyle = "#475569";
+  ctx.font = "11px Segoe UI";
+  ctx.fillText(`V tràn = ${Math.round(ph.spillVolCm3)} cm³`, 520, 392);
+
+  // Liquid inside catch beaker
+  const catchH = (catchBot - catchTop - 10) * Math.min(1, spilledFrac * 0.85);
+  if (catchH > 1) {
+    const cg = ctx.createLinearGradient(0, catchBot - catchH, 0, catchBot);
+    cg.addColorStop(0, ph.liq.top);
+    cg.addColorStop(1, ph.liq.bot);
+    ctx.fillStyle = cg;
+    ctx.fillRect(catchX + 2, catchBot - catchH, catchW - 4, catchH);
+  }
+  // Catch beaker glass
+  ctx.strokeStyle = "#334155";
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(catchX, catchTop);
+  ctx.lineTo(catchX, catchBot);
+  ctx.lineTo(catchX + catchW, catchBot);
+  ctx.lineTo(catchX + catchW, catchTop);
+  ctx.stroke();
+  ctx.fillStyle = "#1e293b";
+  ctx.font = "bold 11.5px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText("Cốc hứng", catchX + catchW / 2, catchTop - 8);
+
+  // Spring Dynamometer (hanging at x = 262)
+  const cx = vx + vw / 2; // 262
+  const dynTop = carrierY + 4;
+  const dynH = 74;
+  ctx.fillStyle = "#ffffff";
+  ctx.strokeStyle = "#1b365d";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(cx - 22, dynTop, 44, dynH, 8);
+  ctx.fill();
+  ctx.stroke();
+
+  // Scale ticks on dynamometer (0..20 N)
+  ctx.strokeStyle = "#64748b";
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 10; i++) {
+    const ty = dynTop + 10 + i * 5.2;
+    ctx.beginPath();
+    ctx.moveTo(cx + 4, ty);
+    ctx.lineTo(cx + (i % 5 === 0 ? 17 : 11), ty);
+    ctx.stroke();
+  }
+  // Spring coil inside dynamometer
+  const stretch = Math.min(1, ph.Pprime / 18);
+  const pointerY = dynTop + 10 + stretch * 50;
+  ctx.strokeStyle = "#dc2626";
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(cx - 6, dynTop + 8);
+  const coils = 7;
+  for (let i = 1; i <= coils; i++) {
+    const py = dynTop + 8 + ((pointerY - (dynTop + 8)) * i) / coils;
+    ctx.lineTo(cx - 6 + (i % 2 === 0 ? -5 : 5), py);
+  }
+  ctx.stroke();
+  // Pointer bar
+  ctx.fillStyle = "#dc2626";
+  ctx.fillRect(cx - 14, pointerY - 2, 28, 4);
+
+  // Digital callout pill next to dynamometer
+  ctx.fillStyle = "#1b365d";
+  ctx.beginPath();
+  ctx.roundRect(cx + 28, dynTop + 22, 98, 28, 6);
+  ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 13px Consolas, monospace";
+  ctx.textAlign = "center";
+  ctx.fillText("P' = " + fmt(ph.Pprime) + " N", cx + 77, dynTop + 41);
+
+  // Block vertical position
+  const blkW = 54, blkH = 54;
+  const hookY = dynTop + dynH + 10;
+  // Nominal hanging block top Y
+  let blkTopY = hookY + 24;
+  // Map nicely so dep=22 touches spoutY, dep=66 fully submerged
+  const surfaceY = spoutY;
+  if (ph.stateType === "float" && ph.slack) {
+    blkTopY = surfaceY - (1 - ph.eqFrac) * blkH;
+  } else {
+    // Smooth alignment with surface
+    const airBottom = surfaceY - blkH;
+    if (ph.dep <= 22) {
+      blkTopY = (surfaceY - blkH - 54) + (ph.dep / 22) * 54;
+    } else if (ph.dep <= 66) {
+      blkTopY = airBottom + ((ph.dep - 22) / 44) * blkH;
+    } else {
+      blkTopY = surfaceY + ((ph.dep - 66) / 34) * 44;
+    }
+  }
+  // Ensure block doesn't go below vessel floor
+  blkTopY = Math.min(vBot - blkH - 6, blkTopY);
+
+  // Draw string from dynamometer hook to block top
+  ctx.strokeStyle = "#334155";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(cx, dynTop + dynH);
+  if (ph.slack) {
+    ctx.quadraticCurveTo(cx + 18, (dynTop + dynH + blkTopY) / 2, cx, blkTopY);
+  } else {
+    ctx.lineTo(cx, blkTopY);
+  }
+  ctx.stroke();
+
+  // Overflow Vessel liquid fill
+  const lg = ctx.createLinearGradient(0, surfaceY, 0, vBot);
+  lg.addColorStop(0, ph.liq.top);
+  lg.addColorStop(1, ph.liq.bot);
+  ctx.fillStyle = lg;
+  ctx.fillRect(vx + 2, surfaceY, vw - 4, vBot - surfaceY - 2);
+
+  // Draw specimen block
+  const bg2 = ctx.createLinearGradient(cx - blkW / 2, blkTopY, cx + blkW / 2, blkTopY + blkH);
+  bg2.addColorStop(0, ph.obj.c1);
+  bg2.addColorStop(1, ph.obj.c2);
+  ctx.fillStyle = bg2;
+  ctx.strokeStyle = ph.obj.stroke;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(cx - blkW / 2, blkTopY, blkW, blkH, 5);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = ph.obj.text;
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText(ph.obj.name.split(" ")[0], cx, blkTopY + blkH / 2 + 4);
+
+  // Liquid overlay translucency over submerged part of block
+  if (blkTopY + blkH > surfaceY) {
+    const oy = Math.max(surfaceY, blkTopY);
+    ctx.fillStyle = "rgba(255,255,255,0.16)";
+    ctx.fillRect(cx - blkW / 2, oy, blkW, blkTopY + blkH - oy);
+  }
+
+  // Force vectors P (down, red) and F_A (up, teal/blue)
+  const bMidY = blkTopY + blkH / 2;
+  const pLen = Math.max(18, Math.min(54, 14 + ph.P * 2.6));
+  drawArrow(cx - 12, bMidY, bMidY + pLen, "#dc2626", "P", -1);
+  if (ph.Fa > 0.05) {
+    const faLen = Math.max(18, Math.min(54, 14 + ph.Fa * 12));
+    drawArrow(cx + 12, bMidY, bMidY - faLen, "#0f766e", "F_A", 1);
+  }
+
+  // Overflow spout & pouring liquid stream
+  const spX = vx + vw;
+  if (pouringAlpha > 0.05) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, pouringAlpha);
+    ctx.strokeStyle = ph.liq.stream;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(spX, spoutY + 4);
+    ctx.lineTo(spX + 54, spoutY + 26);
+    ctx.quadraticCurveTo(spX + 100, spoutY + 38, catchX + 26, catchBot - catchH);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Overflow Vessel glass walls & angled spout
+  ctx.strokeStyle = "#334155";
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(vx, vTop);
+  ctx.lineTo(vx, vBot);
+  ctx.lineTo(spX, vBot);
+  ctx.lineTo(spX, spoutY + 12);
+  ctx.lineTo(spX + 56, spoutY + 34);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(spX, vTop);
+  ctx.lineTo(spX, spoutY - 2);
+  ctx.lineTo(spX + 58, spoutY + 22);
+  ctx.stroke();
+
+  // Vessel bottom label
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText(`Bình tràn (${ph.liq.name})`, cx, 376);
+  ctx.fillStyle = "#475569";
+  ctx.font = "11px Segoe UI";
+  ctx.fillText(`d = ${ph.liq.dl.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ")} N/m³`, cx, 392);
+}
+
+objSel.onchange = () => resetLab();
+liqSel.onchange = () => resetLab();
+depSlider.oninput = () => { autoLowering = false; updateUI(); };
+
+renderLabFooterNav("khtn8-03");
+updateUI();
+requestAnimationFrame(step);
+</script>
+</body>
+</html>

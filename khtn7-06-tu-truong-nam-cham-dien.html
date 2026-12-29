@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Đường sức từ, Kim la bàn &amp; Chế tạo Nam châm điện — KHTN 7</title>
+<link rel="stylesheet" href="lab-core.css">
+<style>
+.toggle-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+.toggle-pill input {
+  width: 18px;
+  height: 18px;
+  accent-color: #1e40af;
+  cursor: pointer;
+}
+</style>
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 7</span>
+    <div class="lab-title-block">
+      <h1>🧲 Đường sức từ, Kim la bàn &amp; Chế tạo Nam châm điện đơn giản</h1>
+      <p>KHTN 7 · Bài 18–20 (KNTT) — Khám phá từ trường nam châm thẳng và các yếu tố làm mạnh lực từ nam châm điện</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span id="stageTitle">Thanh nam châm thẳng, Đường sức từ &amp; Kim la bàn kéo thả</span>
+      <span class="sgk-tag" id="modeTag">KHTN 7 · Bài 18–19</span>
+    </h2>
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tabBar" onclick="setMode('bar')">1. Thanh nam châm &amp; Kim la bàn</button>
+      <button class="mode-tab" id="tabElec" onclick="setMode('elec')">2. Chế tạo Nam châm điện</button>
+    </div>
+    <div class="canvas-stage">
+      <canvas id="magCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar" id="formulaBar">
+      Quy ước chiều đường sức từ: Bên ngoài nam châm, đường sức từ đi <b>ra từ cực Bắc (N)</b> và đi <b>vào cực Nam (S)</b>!
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span>Bảng điều khiển từ học</span><span class="sgk-tag" id="ctrlTag">Kéo thả trực tiếp</span></h2>
+
+    <!-- MODE 1 CONTROLS -->
+    <div id="ctrlBar">
+      <div class="ctrl-group">
+        <label class="toggle-pill">
+          <span style="font-size:13px;font-weight:700;color:#1e293b;">〰️ Hiện đường sức từ (chiều N → S)</span>
+          <input type="checkbox" id="linesCheck" checked>
+        </label>
+      </div>
+
+      <div class="ctrl-group">
+        <label class="toggle-pill">
+          <span style="font-size:13px;font-weight:700;color:#1e293b;">✨ Hiện từ phổ (mạt sắt rắc quanh nam châm)</span>
+          <input type="checkbox" id="filingsCheck" checked>
+        </label>
+      </div>
+
+      <div class="btn-row">
+        <button class="lab-btn accent" onclick="flipMagnet()">🔄 Đảo cực Nam châm (N ↔ S)</button>
+        <button class="lab-btn ghost" onclick="resetCompass()">↺ Đặt lại la bàn</button>
+      </div>
+    </div>
+
+    <!-- MODE 2 CONTROLS -->
+    <div id="ctrlElec" style="display:none;">
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Số pin nối tiếp (nguồn điện)</span><span class="ctrl-val" id="batVal">1 pin (1,5 V)</span></div>
+        <input type="range" id="batSlider" min="1" max="3" step="1" value="1">
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Số vòng dây đồng quấn (N)</span><span class="ctrl-val" id="turnVal">40 vòng</span></div>
+        <input type="range" id="turnSlider" min="20" max="100" step="20" value="40">
+      </div>
+
+      <div class="btn-row">
+        <button class="lab-btn primary" id="btnSwitch" onclick="toggleSwitch()">⚡ Công tắc K: ĐANG ĐÓNG</button>
+        <button class="lab-btn navy" id="btnCore" onclick="toggleCore()">🔩 Chèn lõi sắt non</button>
+      </div>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-box highlight"><div class="metric-lbl" id="m1Lbl">Cực bên trái – phải</div><div class="metric-num" id="m1Val">N (Đỏ) – S (Xanh)</div></div>
+      <div class="metric-box warn"><div class="metric-lbl" id="m2Lbl">Góc kim la bàn</div><div class="metric-num" id="m2Val">0°</div></div>
+      <div class="metric-box good"><div class="metric-lbl" id="m3Lbl">Từ trường tại la bàn</div><div class="metric-num" id="m3Val">Trung bình</div></div>
+      <div class="metric-box"><div class="metric-lbl" id="m4Lbl">Đầu đỏ (N) kim chỉ</div><div class="metric-num" id="m4Val">Hướng cực S</div></div>
+    </div>
+
+    <div class="insight-box" id="insightBox">
+      <strong>Khám phá từ trường:</strong> Dùng chuột (hoặc ngón tay) <b>kéo thả kim la bàn</b> chạy vòng quanh thanh nam châm — đầu đỏ (cực Bắc) của kim la bàn luôn xoay trùng với chiều mũi tên đường sức từ!
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const canvas = document.getElementById("magCanvas");
+const ctx = canvas.getContext("2d");
+
+const linesCheck = document.getElementById("linesCheck");
+const filingsCheck = document.getElementById("filingsCheck");
+const batSlider = document.getElementById("batSlider");
+const turnSlider = document.getElementById("turnSlider");
+
+let mode = "bar"; // bar | elec
+let flipped = false; // false: N left, S right; true: S left, N right
+
+// Compass state (Mode 1)
+let compass = { x: 472, y: 122, ang: 0, dragging: false };
+
+// Electromagnet state (Mode 2)
+let switchClosed = true;
+let hasCore = false;
+let coreSlide = 0; // 0 = outside, 1 = inside coil
+let elecTime = 0;
+let lastPinCount = 0;
+
+// Deterministic iron filings grid (Mode 1)
+const filings = [];
+for (let row = 0; row < 15; row++) {
+  for (let col = 0; col < 26; col++) {
+    const fx = 28 + col * 25 + ((row % 2) * 11) + (((row * 17 + col * 31) % 9) - 4);
+    const fy = 52 + row * 24 + (((row * 23 + col * 13) % 9) - 4);
+    // Keep clear of magnet center rect (236..444, 174..250)
+    if (fx > 232 && fx < 448 && fy > 170 && fy < 254) continue;
+    filings.push({ x: fx, y: fy });
+  }
+}
+
+// 24 metallic pins/tacks in tray (Mode 2)
+const pins = [];
+for (let i = 0; i < 24; i++) {
+  const col = i % 8;
+  const row = Math.floor(i / 8);
+  const trayX = 368 + col * 25 + (row % 2) * 8;
+  const trayY = 352 + row * 10;
+  // Cluster slot around electromagnet tip (456, 256)
+  const layer = Math.floor(i / 6);
+  const idxInLayer = i % 6;
+  const spread = (idxInLayer - 2.5) * (11 - layer * 1.4);
+  const clX = 456 + spread + ((i * 7) % 5) - 2;
+  const clY = 264 + layer * 12 + ((i * 11) % 4);
+  pins.push({
+    x: trayX,
+    y: trayY,
+    trayX,
+    trayY,
+    clX,
+    clY,
+    ang: ((i * 37) % 60 - 30) * (Math.PI / 180),
+    attracted: false
+  });
+}
+
+let lastTs = 0;
+let rafId = null;
+
+function setMode(m) {
+  mode = m;
+  document.getElementById("tabBar").classList.toggle("active", m === "bar");
+  document.getElementById("tabElec").classList.toggle("active", m === "elec");
+  document.getElementById("ctrlBar").style.display = m === "bar" ? "" : "none";
+  document.getElementById("ctrlElec").style.display = m === "elec" ? "" : "none";
+  document.getElementById("stageTitle").textContent =
+    m === "bar" ? "Thanh nam châm thẳng, Đường sức từ & Kim la bàn kéo thả" : "Chế tạo Nam châm điện đơn giản & Thử lực hút đinh ghim";
+  document.getElementById("modeTag").textContent = m === "bar" ? "KHTN 7 · Bài 18–19" : "KHTN 7 · Bài 20";
+  document.getElementById("ctrlTag").textContent = m === "bar" ? "Kéo thả trực tiếp" : "Công tắc · Pin · Vòng dây · Lõi sắt";
+  document.getElementById("formulaBar").innerHTML =
+    m === "bar"
+      ? "Quy ước chiều đường sức từ: Bên ngoài nam châm, đường sức từ đi <b>ra từ cực Bắc (N)</b> và đi <b>vào cực Nam (S)</b>!"
+      : "Tăng lực từ nam châm điện bằng 3 cách: <b>Tăng cường độ dòng điện (số pin)</b>, <b>tăng số vòng dây</b>, và <b>chèn lõi sắt non</b>!";
+  if (window.LabAudio) LabAudio.playClick();
+  updateElecTargets(false);
+  updateUI();
+}
+
+function flipMagnet() {
+  flipped = !flipped;
+  if (window.LabAudio) LabAudio.playSwitch();
+  updateUI();
+}
+
+function resetCompass() {
+  compass.x = 472;
+  compass.y = 122;
+  if (window.LabAudio) LabAudio.playClick();
+  updateUI();
+}
+
+function toggleSwitch() {
+  switchClosed = !switchClosed;
+  if (window.LabAudio) LabAudio.playSwitch();
+  updateElecTargets(true);
+  updateUI();
+}
+
+function toggleCore() {
+  hasCore = !hasCore;
+  if (window.LabAudio) LabAudio.playClick();
+  updateElecTargets(true);
+  updateUI();
+}
+
+function computeTargetPins() {
+  if (!switchClosed) return 0;
+  const bats = Number(batSlider.value);
+  const turns = Number(turnSlider.value);
+  const raw = bats * (turns / 20) * (hasCore ? 1.8 : 0.35);
+  return Math.min(24, Math.max(1, Math.round(raw)));
+}
+
+function updateElecTargets(playFeedback) {
+  const n = computeTargetPins();
+  pins.forEach((p, idx) => {
+    p.attracted = idx < n;
+  });
+  if (playFeedback && window.LabAudio) {
+    if (n > lastPinCount) LabAudio.playClick();
+    else if (n === 0 && lastPinCount > 0) LabAudio.playImpact(0.32);
+  }
+  lastPinCount = n;
+}
+
+// Compute real 2-pole magnetic field B(x, y) of bar magnet centered at (340, 212)
+function calcField(x, y) {
+  const cy = 212;
+  const xN = flipped ? 340 + 76 : 340 - 76;
+  const xS = flipped ? 340 - 76 : 340 + 76;
+  const soft = 260;
+
+  const dxN = x - xN, dyN = y - cy;
+  const rN = Math.pow(dxN * dxN + dyN * dyN + soft, 1.5);
+
+  const dxS = x - xS, dyS = y - cy;
+  const rS = Math.pow(dxS * dxS + dyS * dyS + soft, 1.5);
+
+  const bx = (dxN / rN - dxS / rS) * 1e5;
+  const by = (dyN / rN - dyS / rS) * 1e5;
+  const mag = Math.hypot(bx, by);
+  return { bx, by, mag, ang: Math.atan2(by, bx) };
+}
+
+function updateUI() {
+  const box = document.getElementById("insightBox");
+  if (mode === "bar") {
+    const f = calcField(compass.x, compass.y);
+    let deg = Math.round(((f.ang * 180) / Math.PI + 360) % 360);
+    const strength = f.mag > 32 ? "Rất mạnh (gần cực)" : f.mag > 12 ? "Trung bình" : "Yếu (xa nam châm)";
+    document.getElementById("m1Lbl").textContent = "Cực Trái – Phải";
+    document.getElementById("m1Val").textContent = flipped ? "S (Xanh) – N (Đỏ)" : "N (Đỏ) – S (Xanh)";
+    document.getElementById("m2Lbl").textContent = "Góc kim la bàn";
+    document.getElementById("m2Val").textContent = deg + "°";
+    document.getElementById("m3Lbl").textContent = "Độ mạnh từ trường";
+    document.getElementById("m3Val").textContent = strength;
+    document.getElementById("m4Lbl").textContent = "Chiều đường sức";
+    document.getElementById("m4Val").textContent = "Ra Bắc (N) → Vào Nam (S)";
+    box.className = "insight-box";
+    box.innerHTML = "<strong>Nhận xét từ phổ &amp; la bàn:</strong> Mạt sắt tập trung <b>dày nhất ở hai đầu cực N và S</b> (nơi từ trường mạnh nhất). Kéo la bàn đi quanh thanh nam châm, đầu đỏ (N) luôn chỉ theo chiều mũi tên <b>ra N, vào S</b>!";
+  } else {
+    const bats = Number(batSlider.value);
+    const turns = Number(turnSlider.value);
+    const nPins = computeTargetPins();
+    const volts = (bats * 1.5).toFixed(1).replace(".", ",");
+
+    document.getElementById("batVal").textContent = bats + " pin (" + volts + " V)";
+    document.getElementById("turnVal").textContent = turns + " vòng";
+
+    const bSw = document.getElementById("btnSwitch");
+    bSw.textContent = switchClosed ? "⚡ Công tắc K: ĐANG ĐÓNG" : "⚡ Công tắc K: ĐANG MỞ";
+    bSw.className = switchClosed ? "lab-btn primary" : "lab-btn danger";
+
+    const bCore = document.getElementById("btnCore");
+    bCore.textContent = hasCore ? "✔ Đã chèn lõi sắt non" : "🔩 Chèn lõi sắt non";
+    bCore.className = hasCore ? "lab-btn accent" : "lab-btn navy";
+
+    const lvl = !switchClosed
+      ? "Mất từ tính (0)"
+      : nPins >= 18
+      ? "Rất mạnh!"
+      : nPins >= 10
+      ? "Mạnh"
+      : nPins >= 4
+      ? "Trung bình"
+      : "Rất yếu";
+
+    document.getElementById("m1Lbl").textContent = "Công tắc K";
+    document.getElementById("m1Val").textContent = switchClosed ? "Đang đóng (Có dòng)" : "Đang mở (I = 0)";
+    document.getElementById("m2Lbl").textContent = "Nguồn điện / Vòng dây";
+    document.getElementById("m2Val").textContent = volts + " V · " + turns + " vòng";
+    document.getElementById("m3Lbl").textContent = "Số đinh ghim hút lên";
+    document.getElementById("m3Val").textContent = nPins + " / 24 đinh";
+    document.getElementById("m4Lbl").textContent = "Độ mạnh lực từ";
+    document.getElementById("m4Val").textContent = lvl;
+
+    if (!switchClosed) {
+      box.className = "insight-box amber";
+      box.innerHTML = "<strong>⚡ Công tắc K đang mở:</strong> Không có dòng điện chạy qua cuộn dây → nam châm điện <b>mất hết từ tính ngay lập tức</b>, toàn bộ đinh ghim rơi xuống khay! (Đây là ưu điểm lớn của nam châm điện dùng trong cần cẩu sắt!)";
+    } else if (!hasCore) {
+      box.className = "insight-box amber";
+      box.innerHTML = `<strong>Chưa có lõi sắt non:</strong> Cuộn dây không khí chỉ hút được <b>${nPins} đinh ghim</b>. Hãy bấm nút <b>🔩 Chèn lõi sắt non</b> để thấy số đinh hút lên tăng vọt ngay lập tức!`;
+    } else {
+      box.className = "insight-box";
+      box.innerHTML = `<strong>✔ Đã chèn lõi sắt non (${bats} pin, ${turns} vòng):</strong> Hút mạnh <b>${nPins} / 24 đinh ghim</b>! Thử tăng lên <b>3 pin &amp; 100 vòng</b> hoặc ngắt <b>Công tắc K</b> để xem toàn bộ đinh rơi xuống!`;
+    }
+  }
+}
+
+function drawBarMode() {
+  const W = canvas.width, H = canvas.height;
+  ctx.fillStyle = "#f8fafc";
+  ctx.fillRect(0, 0, W, H);
+
+  // Top hint banner
+  ctx.fillStyle = "#eff6ff";
+  ctx.strokeStyle = "#93c5fd";
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.roundRect(14, 10, W - 28, 28, 7);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#1e3a8a";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText("✋ Kéo thả kim la bàn đi vòng quanh thanh nam châm để kiểm tra chiều từ trường!", W / 2, 28);
+
+  const cx = 340, cy = 212;
+
+  // 1. Iron filings (Từ phổ)
+  if (filingsCheck.checked) {
+    filings.forEach((p) => {
+      const f = calcField(p.x, p.y);
+      const alpha = Math.min(0.85, 0.2 + f.mag * 0.015);
+      const len = 5.5;
+      ctx.strokeStyle = "rgba(30, 41, 59, " + alpha.toFixed(2) + ")";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(p.x - Math.cos(f.ang) * len, p.y - Math.sin(f.ang) * len);
+      ctx.lineTo(p.x + Math.cos(f.ang) * len, p.y + Math.sin(f.ang) * len);
+      ctx.stroke();
+    });
+  }
+
+  // 2. Numerically integrated magnetic field lines (Đường sức từ)
+  if (linesCheck.checked) {
+    const xN = flipped ? cx + 92 : cx - 92;
+    const xS = flipped ? cx - 92 : cx + 92;
+    const dirSign = flipped ? 1 : -1;
+    const startOffsets = [-20, -13, -6, 6, 13, 20];
+
+    startOffsets.forEach((oy) => {
+      const pts = [];
+      let px = xN + dirSign * 4;
+      let py = cy + oy;
+      pts.push({ x: px, y: py });
+      for (let step = 0; step < 280; step++) {
+        const f = calcField(px, py);
+        if (f.mag < 1e-4) break;
+        const ds = 4.5;
+        px += Math.cos(f.ang) * ds;
+        py += Math.sin(f.ang) * ds;
+        pts.push({ x: px, y: py });
+        // Stop when reaching S pole box or out of bounds
+        if (Math.hypot(px - xS, py - cy) < 22) break;
+        if (px < 10 || px > W - 10 || py < 42 || py > H - 10) break;
+      }
+      ctx.strokeStyle = "rgba(30, 64, 175, 0.72)";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      pts.forEach((pt, idx) => {
+        if (idx === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      });
+      ctx.stroke();
+
+      // Draw crisp directional arrow near midpoint of field line
+      if (pts.length > 26) {
+        const midIdx = Math.floor(pts.length * 0.5);
+        const pA = pts[midIdx - 1], pB = pts[midIdx + 1];
+        if (pA && pB) {
+          const ang = Math.atan2(pB.y - pA.y, pB.x - pA.x);
+          drawTinyArrow(pB.x, pB.y, ang, "#1e40af");
+        }
+      }
+    });
+
+    // Axial rays straight out from N and straight into S
+    const drawAxial = (x1, x2, towardRight) => {
+      ctx.strokeStyle = "rgba(30, 64, 175, 0.72)";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(x1, cy);
+      ctx.lineTo(x2, cy);
+      ctx.stroke();
+      drawTinyArrow((x1 + x2) / 2, cy, towardRight ? 0 : Math.PI, "#1e40af");
+    };
+    if (!flipped) {
+      drawAxial(cx - 96, 26, false);       // Out of N (left)
+      drawAxial(W - 26, cx + 96, false);   // Into S (right)
+    } else {
+      drawAxial(cx + 96, W - 26, true);    // Out of N (right)
+      drawAxial(26, cx - 96, true);        // Into S (left)
+    }
+  }
+
+  // 3. Bar Magnet at (cx, cy)
+  const mw = 188, mh = 50;
+  const leftIsN = !flipped;
+  // Left half
+  ctx.fillStyle = leftIsN ? "#dc2626" : "#1d4ed8";
+  ctx.fillRect(cx - mw / 2, cy - mh / 2, mw / 2, mh);
+  // Right half
+  ctx.fillStyle = leftIsN ? "#1d4ed8" : "#dc2626";
+  ctx.fillRect(cx, cy - mh / 2, mw / 2, mh);
+  // Border & center divider
+  ctx.strokeStyle = "#0f172a";
+  ctx.lineWidth = 2.4;
+  ctx.strokeRect(cx - mw / 2, cy - mh / 2, mw, mh);
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - mh / 2);
+  ctx.lineTo(cx, cy + mh / 2);
+  ctx.stroke();
+
+  // Pole labels N and S
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 22px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(leftIsN ? "N" : "S", cx - mw / 4, cy);
+  ctx.fillText(leftIsN ? "S" : "N", cx + mw / 4, cy);
+  ctx.textBaseline = "alphabetic";
+
+  // 4. Draggable Compass
+  drawCompass(compass.x, compass.y, compass.ang);
+}
+
+function drawTinyArrow(x, y, ang, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x + Math.cos(ang) * 5, y + Math.sin(ang) * 5);
+  ctx.lineTo(x - Math.cos(ang - 0.55) * 8, y - Math.sin(ang - 0.55) * 8);
+  ctx.lineTo(x - Math.cos(ang + 0.55) * 8, y - Math.sin(ang + 0.55) * 8);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawCompass(x, y, ang) {
+  ctx.save();
+  ctx.translate(x, y);
+  // Drop shadow
+  ctx.fillStyle = "rgba(15, 23, 42, 0.16)";
+  ctx.beginPath();
+  ctx.arc(2, 4, 32, 0, Math.PI * 2);
+  ctx.fill();
+  // Brass bezel & white dial
+  ctx.fillStyle = "#ffffff";
+  ctx.strokeStyle = "#b45309";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(0, 0, 31, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Degree tick ring
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 1.2;
+  for (let k = 0; k < 12; k++) {
+    const a = (k * Math.PI) / 6;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * 23, Math.sin(a) * 23);
+    ctx.lineTo(Math.cos(a) * 28, Math.sin(a) * 28);
+    ctx.stroke();
+  }
+
+  // Rotating needle: Red = North tip pointing in direction of ang, Blue/Gray = South tail
+  ctx.rotate(ang);
+  // Red North tip (+x)
+  ctx.fillStyle = "#dc2626";
+  ctx.beginPath();
+  ctx.moveTo(24, 0);
+  ctx.lineTo(0, -6);
+  ctx.lineTo(0, 6);
+  ctx.closePath();
+  ctx.fill();
+  // Blue South tail (-x)
+  ctx.fillStyle = "#1d4ed8";
+  ctx.beginPath();
+  ctx.moveTo(-24, 0);
+  ctx.lineTo(0, -6);
+  ctx.lineTo(0, 6);
+  ctx.closePath();
+  ctx.fill();
+  // Center pin
+  ctx.fillStyle = "#facc15";
+  ctx.strokeStyle = "#0f172a";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.arc(0, 0, 4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  // Label cleanly below compass
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "bold 11px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText("La bàn (kéo)", x, y + 45);
+}
+
+function drawElecMode() {
+  const W = canvas.width, H = canvas.height;
+  const bats = Number(batSlider.value);
+  const turns = Number(turnSlider.value);
+  const nPins = computeTargetPins();
+
+  ctx.fillStyle = "#f8fafc";
+  ctx.fillRect(0, 0, W, H);
+
+  // Top status bar
+  ctx.fillStyle = switchClosed ? "#dcfce7" : "#fee2e2";
+  ctx.strokeStyle = switchClosed ? "#15803d" : "#dc2626";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(14, 10, W - 28, 28, 7);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = switchClosed ? "#166534" : "#991b1b";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText(
+    switchClosed
+      ? "⚡ MẠCH ĐÓNG: Dòng điện chạy qua " + turns + " vòng dây (" + bats + " pin" + (hasCore ? " + lõi sắt non" : ", chưa có lõi sắt") + ") → Hút " + nPins + " đinh ghim!"
+      : "🔌 MẠCH HỞ (Công tắc K mở): Không có dòng điện → Từ tính bằng 0, đinh ghim rơi xuống!",
+    W / 2,
+    28
+  );
+
+  // ===== CIRCUIT WIRES =====
+  const batX = 112, coilX = 456;
+  const wireTopY = 78, wireBotY = 296;
+  const swX1 = 216, swX2 = 282;
+
+  ctx.strokeStyle = switchClosed ? "#b45309" : "#64748b";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  // Left vertical + top wire up to switch
+  ctx.moveTo(batX, 134);
+  ctx.lineTo(batX, wireTopY);
+  ctx.lineTo(swX1, wireTopY);
+  // After switch to top of coil
+  ctx.moveTo(swX2, wireTopY);
+  ctx.lineTo(coilX, wireTopY);
+  ctx.lineTo(coilX, 114);
+  // Bottom of coil back to battery negative
+  ctx.moveTo(coilX, 246);
+  ctx.lineTo(coilX, wireBotY);
+  ctx.lineTo(batX, wireBotY);
+  ctx.lineTo(batX, 254);
+  ctx.stroke();
+
+  // Animated current flow dots along closed circuit
+  if (switchClosed) {
+    const speed = 42 + bats * 24;
+    const drawDots = (x1, y1, x2, y2) => {
+      const dist = Math.hypot(x2 - x1, y2 - y1);
+      const count = Math.max(1, Math.floor(dist / 32));
+      for (let i = 0; i < count; i++) {
+        const u = ((elecTime * speed / dist) + i / count) % 1;
+        const px = x1 + (x2 - x1) * u;
+        const py = y1 + (y2 - y1) * u;
+        ctx.fillStyle = "#facc15";
+        ctx.beginPath();
+        ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
+    drawDots(batX, wireTopY, coilX, wireTopY);
+    drawDots(coilX, wireBotY, batX, wireBotY);
+  }
+
+  // ===== SWITCH K (clickable on canvas!) =====
+  ctx.fillStyle = "#1e293b";
+  ctx.beginPath();
+  ctx.arc(swX1, wireTopY, 6, 0, Math.PI * 2);
+  ctx.arc(swX2, wireTopY, 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = switchClosed ? "#15803d" : "#dc2626";
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(swX1, wireTopY);
+  if (switchClosed) ctx.lineTo(swX2, wireTopY);
+  else ctx.lineTo(swX2 - 8, wireTopY - 26);
+  ctx.stroke();
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText(switchClosed ? "Công tắc K (Đóng)" : "Công tắc K (Mở)", (swX1 + swX2) / 2, wireTopY + 22);
+
+  // ===== BATTERY PACK (1 to 3 AA cells) =====
+  const cellH = 34;
+  const packH = bats * cellH + (bats - 1) * 6;
+  const packTop = 194 - packH / 2;
+  // Connect top wire to packTop & bottom wire to packTop + packH
+  ctx.strokeStyle = switchClosed ? "#b45309" : "#64748b";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(batX, 134); ctx.lineTo(batX, packTop);
+  ctx.moveTo(batX, packTop + packH); ctx.lineTo(batX, 254);
+  ctx.stroke();
+
+  for (let b = 0; b < bats; b++) {
+    const cy = packTop + b * (cellH + 6);
+    // Positive nub
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillRect(batX - 8, cy - 4, 16, 4);
+    // Cell body
+    ctx.fillStyle = "#1e293b";
+    ctx.fillRect(batX - 24, cy, 48, cellH);
+    ctx.fillStyle = "#f59e0b";
+    ctx.fillRect(batX - 24, cy, 48, 12);
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(batX - 24, cy, 48, cellH);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 10.5px Segoe UI";
+    ctx.textAlign = "center";
+    ctx.fillText("+ 1,5V −", batX, cy + 24);
+  }
+  ctx.fillStyle = "#1b365d";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText("Nguồn: " + bats + " pin (" + (bats * 1.5).toFixed(1).replace(".", ",") + " V)", batX, wireBotY + 24);
+
+  // ===== MAGNETIC FIELD HALO AROUND ELECTROMAGNET =====
+  if (switchClosed) {
+    const strengthNorm = nPins / 24;
+    const rings = hasCore ? 3 : 1;
+    for (let r = 1; r <= rings; r++) {
+      ctx.strokeStyle = "rgba(37, 99, 235, " + (0.14 + strengthNorm * 0.32).toFixed(2) + ")";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(coilX - 28 - r * 18, 182, 24 + r * 16, 62 + r * 16, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(coilX + 28 + r * 18, 182, 24 + r * 16, 62 + r * 16, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  // ===== ELECTROMAGNET COIL TUBE =====
+  ctx.fillStyle = "#e2e8f0";
+  ctx.strokeStyle = "#94a3b8";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(coilX - 24, 114, 48, 134, 6);
+  ctx.fill();
+  ctx.stroke();
+
+  // ===== SOFT IRON CORE (slides smoothly into coil!) =====
+  const coreX = coilX + (1 - coreSlide) * 144;
+  ctx.fillStyle = "#64748b";
+  ctx.strokeStyle = "#334155";
+  ctx.lineWidth = 2;
+  // Nail head + shaft
+  ctx.beginPath();
+  ctx.roundRect(coreX - 18, 96, 36, 11, 3);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#94a3b8";
+  ctx.beginPath();
+  ctx.roundRect(coreX - 11, 107, 22, 152, 4);
+  ctx.fill();
+  ctx.stroke();
+  if (coreSlide < 0.5) {
+    ctx.fillStyle = "#334155";
+    ctx.font = "bold 11.5px Segoe UI";
+    ctx.textAlign = "center";
+    ctx.fillText("Lõi sắt non", coreX, 276);
+    ctx.fillStyle = "#64748b";
+    ctx.font = "11px Segoe UI";
+    ctx.fillText("(chưa chèn)", coreX, 291);
+  }
+
+  // ===== COPPER COIL WINDINGS (drawn over core so core looks inserted INSIDE!) =====
+  const visTurns = Math.round(6 + ((turns - 20) / 80) * 16); // 6..22 visible loops
+  for (let t = 0; t < visTurns; t++) {
+    const wy = 122 + (t / (visTurns - 1)) * 118;
+    ctx.strokeStyle = switchClosed ? "#d97706" : "#b45309";
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(coilX - 27, wy);
+    ctx.quadraticCurveTo(coilX, wy + 5, coilX + 27, wy);
+    ctx.stroke();
+  }
+
+  // Label coil neatly to the left of coil
+  ctx.fillStyle = "#92400e";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "right";
+  ctx.fillText("Ống dây đồng", coilX - 38, 168);
+  ctx.fillText(turns + " vòng", coilX - 38, 185);
+  if (hasCore) {
+    ctx.fillStyle = "#15803d";
+    ctx.fillText("✔ Có lõi sắt non", coilX - 38, 204);
+  }
+
+  // ===== WOODEN TRAY OF 24 IRON PINS =====
+  ctx.fillStyle = "#fef3c7";
+  ctx.strokeStyle = "#b45309";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.roundRect(344, 342, 224, 46, 8);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#78350f";
+  ctx.font = "bold 11.5px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText("Khay đinh ghim sắt (" + (24 - nPins) + " còn trong khay • " + nPins + " bị hút lên)", 456, 403);
+
+  // Draw 24 pins
+  pins.forEach((p) => {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.attracted ? p.ang * 0.6 : p.ang + 0.5);
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-7, 0);
+    ctx.lineTo(7, 0);
+    ctx.stroke();
+    ctx.fillStyle = p.attracted ? "#2563eb" : "#64748b";
+    ctx.beginPath();
+    ctx.arc(-7, 0, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+}
+
+function getCanvasPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: ((e.clientX - rect.left) / rect.width) * canvas.width,
+    y: ((e.clientY - rect.top) / rect.height) * canvas.height
+  };
+}
+
+canvas.addEventListener("pointerdown", (e) => {
+  const pt = getCanvasPos(e);
+  if (mode === "bar") {
+    compass.dragging = true;
+    canvas.setPointerCapture(e.pointerId);
+    moveCompass(pt.x, pt.y);
+  } else {
+    // Allow clicking directly on switch K on canvas!
+    if (pt.x >= 200 && pt.x <= 300 && pt.y >= 46 && pt.y <= 106) {
+      toggleSwitch();
+    }
+  }
+});
+canvas.addEventListener("pointermove", (e) => {
+  if (mode === "bar" && compass.dragging) {
+    const pt = getCanvasPos(e);
+    moveCompass(pt.x, pt.y);
+  }
+});
+canvas.addEventListener("pointerup", () => { compass.dragging = false; });
+canvas.addEventListener("pointercancel", () => { compass.dragging = false; });
+
+function moveCompass(x, y) {
+  let nx = Math.max(38, Math.min(642, x));
+  let ny = Math.max(76, Math.min(358, y));
+  // Keep compass gently outside bar magnet body rect (246..434, 187..237)
+  if (nx > 218 && nx < 462 && ny > 158 && ny < 266) {
+    if (Math.abs(ny - 212) > 12) ny = ny < 212 ? 156 : 268;
+    else nx = nx < 340 ? 216 : 464;
+  }
+  compass.x = nx;
+  compass.y = ny;
+  updateUI();
+}
+
+function animate(ts) {
+  const dt = Math.min(0.04, (ts - lastTs) / 1000 || 0.016);
+  lastTs = ts;
+  elecTime += dt;
+
+  if (mode === "bar") {
+    const targetAng = calcField(compass.x, compass.y).ang;
+    // Shortest angular interpolation
+    let diff = targetAng - compass.ang;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    compass.ang += diff * Math.min(1, dt * 11);
+    drawBarMode();
+  } else {
+    // Smooth core insertion animation
+    const coreTarget = hasCore ? 1 : 0;
+    coreSlide += (coreTarget - coreSlide) * Math.min(1, dt * 9);
+
+    // Smooth pin flight toward cluster or gravity drop into tray
+    pins.forEach((p) => {
+      const tx = p.attracted ? p.clX : p.trayX;
+      const ty = p.attracted ? p.clY : p.trayY;
+      const spd = p.attracted ? 10 : 12;
+      p.x += (tx - p.x) * Math.min(1, dt * spd);
+      p.y += (ty - p.y) * Math.min(1, dt * spd);
+    });
+    drawElecMode();
+  }
+
+  rafId = requestAnimationFrame(animate);
+}
+
+linesCheck.onchange = () => { if (window.LabAudio) LabAudio.playClick(); };
+filingsCheck.onchange = () => { if (window.LabAudio) LabAudio.playClick(); };
+batSlider.oninput = () => { updateElecTargets(true); updateUI(); };
+turnSlider.oninput = () => { updateElecTargets(true); updateUI(); };
+
+renderLabFooterNav("khtn7-06");
+updateElecTargets(false);
+updateUI();
+rafId = requestAnimationFrame(animate);
+</script>
+</body>
+</html>

@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sóng ngang – Sóng dọc &amp; Giao thoa sóng 2 nguồn — Vật lí 11</title>
+<link rel="stylesheet" href="lab-core.css">
+<style>.hidden { display: none !important; }</style>
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 11</span>
+    <div class="lab-title-block">
+      <h1>🌊 Sóng ngang – Sóng dọc &amp; Giao thoa sóng mặt nước 2 nguồn</h1>
+      <p>Vật lí 11 · Bài 8, 9, 12 (KNTT) — Quan sát 30 phần tử dao động tại chỗ và bản đồ vân cực đại – cực tiểu 2D</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span id="stageTitle">So sánh Sóng ngang &amp; Sóng dọc (30 hạt — Hạt đỏ tại chỗ)</span>
+      <span class="sgk-tag" id="stageTag">v = λ · f</span>
+    </h2>
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tabWave" onclick="setMode('wave')">1. Sóng ngang vs Sóng dọc (30 hạt)</button>
+      <button class="mode-tab" id="tabInterf" onclick="setMode('interf')">2. Giao thoa 2 nguồn S₁, S₂</button>
+    </div>
+    <div class="canvas-stage">
+      <canvas id="labCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar" id="formulaBar">
+      Tốc độ truyền sóng: v = λ · f = λ / T &nbsp;|&nbsp; Phần tử vật chất CHỈ dao động quanh VTCB, KHÔNG truyền đi theo sóng!
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span id="ctrlTitle">Điều khiển sóng cơ</span><span class="sgk-tag">3 biến số</span></h2>
+
+    <div id="panelWave">
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Bước sóng λ</span><span class="ctrl-val" id="lamWVal">12,0 cm</span></div>
+        <input type="range" id="lamWSlider" min="6" max="24" step="1" value="12">
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Tần số sóng f</span><span class="ctrl-val" id="fWVal">1,00 Hz</span></div>
+        <input type="range" id="fWSlider" min="0.4" max="2.4" step="0.1" value="1.0">
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Biên độ dao động A</span><span class="ctrl-val" id="aWVal">2,4 cm</span></div>
+        <input type="range" id="aWSlider" min="1.0" max="4.0" step="0.2" value="2.4">
+      </div>
+    </div>
+
+    <div id="panelInterf" class="hidden">
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Bước sóng λ</span><span class="ctrl-val" id="lamIVal">3,0 cm</span></div>
+        <input type="range" id="lamISlider" min="2.0" max="6.0" step="0.2" value="3.0">
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Khoảng cách 2 nguồn S₁S₂</span><span class="ctrl-val" id="sDistVal">12,0 cm</span></div>
+        <input type="range" id="sDistSlider" min="6.0" max="20.0" step="0.5" value="12.0">
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span>Lớp đường vân giao thoa</span><span class="ctrl-val" id="ovVal">Cực đại &amp; Cực tiểu</span></div>
+        <select class="lab-select" id="ovSel">
+          <option value="both">Hiện cả vân cực đại (liền) &amp; cực tiểu (đứt)</option>
+          <option value="max">Chỉ hiện các vân cực đại (nét liền)</option>
+          <option value="none">Chỉ xem gợn sóng 2D thực tế</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="lab-btn primary" id="btnPlay" onclick="togglePlay()">⏸ Tạm dừng</button>
+      <button class="lab-btn ghost" onclick="resetSim()">↺ Đặt lại</button>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-box highlight"><div class="metric-lbl" id="lbl1">Tốc độ truyền v = λf</div><div class="metric-num" id="val1">12,0 cm/s</div></div>
+      <div class="metric-box good"><div class="metric-lbl" id="lbl2">Chu kì T = 1/f</div><div class="metric-num" id="val2">1,00 s</div></div>
+      <div class="metric-box warn"><div class="metric-lbl" id="lbl3">Hạt đỏ #12 (Ngang)</div><div class="metric-num" id="val3">Lên ↔ Xuống</div></div>
+      <div class="metric-box"><div class="metric-lbl" id="lbl4">Hạt đỏ #12 (Dọc)</div><div class="metric-num" id="val4">Trái ↔ Phải</div></div>
+    </div>
+
+    <div class="insight-box" id="insightBox">
+      <strong>Quan sát hạt màu đỏ (#12):</strong> Dù sóng truyền liên tục từ trái sang phải, hạt đỏ trên <b>Sóng ngang</b> chỉ dao động <b>vuông góc</b> (lên xuống tại chỗ) còn hạt đỏ trên <b>Sóng dọc</b> chỉ dao động <b>trùng phương</b> (qua lại tại chỗ)!
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const canvas = document.getElementById("labCanvas");
+const ctx = canvas.getContext("2d");
+
+// Offscreen low-res buffer for crisp 60fps 2D ripple interference field
+const offCanvas = document.createElement("canvas");
+offCanvas.width = 272;
+offCanvas.height = 164;
+const offCtx = offCanvas.getContext("2d");
+const imgData = offCtx.createImageData(offCanvas.width, offCanvas.height);
+
+let mode = "wave"; // 'wave' | 'interf'
+let running = true;
+let simT = 0;
+let lastTs = 0;
+
+const lamWSlider = document.getElementById("lamWSlider");
+const fWSlider = document.getElementById("fWSlider");
+const aWSlider = document.getElementById("aWSlider");
+
+const lamISlider = document.getElementById("lamISlider");
+const sDistSlider = document.getElementById("sDistSlider");
+const ovSel = document.getElementById("ovSel");
+
+function fmt(n, d = 1) { return n.toFixed(d).replace(".", ","); }
+
+function setMode(m) {
+  mode = m;
+  document.getElementById("tabWave").classList.toggle("active", m === "wave");
+  document.getElementById("tabInterf").classList.toggle("active", m === "interf");
+  document.getElementById("panelWave").classList.toggle("hidden", m !== "wave");
+  document.getElementById("panelInterf").classList.toggle("hidden", m !== "interf");
+  if (window.LabAudio) LabAudio.playClick();
+  updateUI();
+  draw();
+}
+
+function countFringes(S1S2, lam) {
+  // Strictly between S1 and S2: -S1S2/lam < k < S1S2/lam
+  const ratio = S1S2 / lam;
+  const kMax = Math.floor(ratio - 1e-6);
+  const nMax = 2 * Math.max(0, kMax) + 1;
+  // Minima: -S1S2/lam < k + 0.5 < S1S2/lam => kMaxMin = floor(ratio - 0.5 - 1e-6)
+  const kMinHalf = Math.floor(ratio - 0.5 - 1e-6);
+  const nMin = 2 * Math.max(0, kMinHalf + 1);
+  return { kMax, nMax, kMinHalf, nMin };
+}
+
+function updateUI() {
+  const lamW = Number(lamWSlider.value);
+  const fW = Number(fWSlider.value);
+  const aW = Number(aWSlider.value);
+  document.getElementById("lamWVal").textContent = fmt(lamW, 1) + " cm";
+  document.getElementById("fWVal").textContent = fmt(fW, 2) + " Hz";
+  document.getElementById("aWVal").textContent = fmt(aW, 1) + " cm";
+
+  const lamI = Number(lamISlider.value);
+  const sDist = Number(sDistSlider.value);
+  document.getElementById("lamIVal").textContent = fmt(lamI, 1) + " cm";
+  document.getElementById("sDistVal").textContent = fmt(sDist, 1) + " cm";
+  const ovMap = { both: "Cực đại & Cực tiểu", max: "Chỉ cực đại", none: "Tắt đường vân" };
+  document.getElementById("ovVal").textContent = ovMap[ovSel.value];
+
+  if (mode === "wave") {
+    document.getElementById("stageTitle").textContent = "So sánh Sóng ngang & Sóng dọc (30 hạt — Hạt đỏ tại chỗ)";
+    document.getElementById("stageTag").textContent = "v = λ · f";
+    document.getElementById("ctrlTitle").textContent = "Điều khiển sóng cơ";
+    document.getElementById("formulaBar").innerHTML =
+      "Tốc độ truyền sóng: v = λ · f = λ / T &nbsp;|&nbsp; Sóng ngang: u ⊥ v (chất rắn, mặt nước) &nbsp;|&nbsp; Sóng dọc: u ∥ v (rắn, lỏng, khí)";
+    document.getElementById("lbl1").textContent = "Tốc độ truyền v = λf";
+    document.getElementById("lbl2").textContent = "Chu kì T = 1/f";
+    document.getElementById("lbl3").textContent = "Sóng ngang (Hạt đỏ)";
+    document.getElementById("lbl4").textContent = "Sóng dọc (Hạt đỏ)";
+    document.getElementById("val1").textContent = fmt(lamW * fW, 1) + " cm/s";
+    document.getElementById("val2").textContent = fmt(1 / fW, 2) + " s";
+    document.getElementById("val3").textContent = "Vuông góc ↕";
+    document.getElementById("val4").textContent = "Trùng phương ↔";
+    document.getElementById("insightBox").innerHTML =
+      "<strong>Quan sát hạt màu đỏ (#12):</strong> Dù đỉnh sóng và vùng nén chạy sang phải với tốc độ <b>v = " +
+      fmt(lamW * fW, 1) + " cm/s</b>, hạt đỏ chỉ dao động tại chỗ quanh vạch cân bằng của riêng nó!";
+  } else {
+    const c = countFringes(sDist, lamI);
+    document.getElementById("stageTitle").textContent = "Bản đồ Giao thoa 2 nguồn đồng bộ S₁, S₂ trên mặt nước";
+    document.getElementById("stageTag").textContent = `S₁S₂/λ = ${fmt(sDist / lamI, 2)}`;
+    document.getElementById("ctrlTitle").textContent = "Điều khiển giao thoa 2 nguồn";
+    document.getElementById("formulaBar").innerHTML =
+      "Cực đại (nét liền): d₂ − d₁ = kλ &nbsp;|&nbsp; Cực tiểu (nét đứt): d₂ − d₁ = (k + ½)λ &nbsp;|&nbsp; Khoảng cách 2 cực đại liên tiếp trên S₁S₂ là λ/2";
+    document.getElementById("lbl1").textContent = "Số vân cực đại (nét liền)";
+    document.getElementById("lbl2").textContent = "Số vân cực tiểu (nét đứt)";
+    document.getElementById("lbl3").textContent = "Tỉ số S₁S₂ / λ";
+    document.getElementById("lbl4").textContent = "Khoảng cách λ/2 trên S₁S₂";
+    document.getElementById("val1").textContent = c.nMax + " vân";
+    document.getElementById("val2").textContent = c.nMin + " vân";
+    document.getElementById("val3").textContent = fmt(sDist / lamI, 2);
+    document.getElementById("val4").textContent = fmt(lamI / 2, 2) + " cm";
+    document.getElementById("insightBox").innerHTML =
+      `<strong>Đếm vân cực đại:</strong> Vì −${fmt(sDist / lamI, 2)} &lt; k &lt; +${fmt(sDist / lamI, 2)} nên có <b>${c.nMax}</b> vân cực đại (k = −${c.kMax} .. 0 .. +${c.kMax}) và <b>${c.nMin}</b> vân cực tiểu xen kẽ nhau đối xứng qua đường trung trực k = 0!`;
+  }
+}
+
+function togglePlay() {
+  running = !running;
+  document.getElementById("btnPlay").textContent = running ? "⏸ Tạm dừng" : "▶ Tiếp tục";
+  if (window.LabAudio) LabAudio.playClick();
+  if (running) lastTs = performance.now();
+}
+
+function resetSim() {
+  simT = 0;
+  if (window.LabAudio) LabAudio.playSwitch();
+  draw();
+}
+
+function drawWaveMode() {
+  const W = canvas.width, H = canvas.height;
+  const lam = Number(lamWSlider.value); // cm
+  const f = Number(fWSlider.value);     // Hz
+  const A = Number(aWSlider.value);     // cm
+  const omega = 2 * Math.PI * f;
+  const k = (2 * Math.PI) / lam;
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#f8fafc";
+  ctx.fillRect(0, 0, W, H);
+
+  // Two stacked lanes: Top = Transverse (y 10..200), Bottom = Longitudinal (y 210..400)
+  ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.roundRect(10, 10, 660, 190, 8); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.roundRect(10, 210, 660, 190, 8); ctx.fill(); ctx.stroke();
+
+  const N = 30;
+  const redIdx = 11; // Particle #12 (1-indexed)
+  const xStart = 42, xEnd = 638;
+  const spanPx = xEnd - xStart;
+  const spanCm = 36; // total physical width = 36 cm
+  const pxPerCm = spanPx / spanCm;
+  const ampPxT = A * 11.5; // vertical amplitude for transverse
+  const ampPxL = A * 4.4;  // horizontal amplitude for longitudinal (prevent overlap)
+
+  // --- TOP LANE: TRANSVERSE WAVE ---
+  const yMidT = 116;
+  ctx.fillStyle = "#1b365d"; ctx.font = "bold 12.5px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText("1. SÓNG NGANG — Phần tử dao động VUÔNG GÓC (↕) phương truyền sóng (→)", 24, 31);
+
+  // Direction arrow
+  ctx.strokeStyle = "#0f766e"; ctx.fillStyle = "#0f766e"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(548, 26); ctx.lineTo(646, 26); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(652, 26); ctx.lineTo(643, 21); ctx.lineTo(643, 31); ctx.closePath(); ctx.fill();
+  ctx.font = "bold 11px Segoe UI"; ctx.textAlign = "right";
+  ctx.fillText("Truyền sóng v", 542, 30);
+
+  // Equilibrium line
+  ctx.save(); ctx.strokeStyle = "#cbd5e1"; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(xStart - 10, yMidT); ctx.lineTo(xEnd + 10, yMidT); ctx.stroke();
+  ctx.restore();
+
+  // Fixed vertical guide for red particle #12
+  const xRed0 = xStart + (redIdx / (N - 1)) * spanPx;
+  ctx.save(); ctx.strokeStyle = "rgba(220,38,38,0.45)"; ctx.setLineDash([3, 3]); ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(xRed0, yMidT - ampPxT - 12); ctx.lineTo(xRed0, yMidT + ampPxT + 12); ctx.stroke();
+  ctx.restore();
+
+  // Smooth connecting sine curve
+  ctx.strokeStyle = "#93c5fd"; ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  for (let px = xStart; px <= xEnd; px += 3) {
+    const xCm = (px - xStart) / pxPerCm;
+    const py = yMidT - ampPxT * Math.sin(omega * simT - k * xCm);
+    if (px === xStart) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  // Wavelength bracket λ on top lane (find a crest inside [xStart+20, xEnd-lam*pxPerCm-20])
+  const lamPx = lam * pxPerCm;
+  const phase0 = (omega * simT) % (2 * Math.PI);
+  let crestCm = ((phase0 - Math.PI / 2) / k);
+  while (crestCm < 1.5) crestCm += lam;
+  if (crestCm + lam <= spanCm - 1.5) {
+    const cx1 = xStart + crestCm * pxPerCm;
+    const cx2 = cx1 + lamPx;
+    const by = yMidT - ampPxT - 18;
+    ctx.strokeStyle = "#d97706"; ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(cx1, by + 6); ctx.lineTo(cx1, by); ctx.lineTo(cx2, by); ctx.lineTo(cx2, by + 6);
+    ctx.stroke();
+    ctx.fillStyle = "#b45309"; ctx.font = "bold 11.5px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText(`λ = ${fmt(lam, 0)} cm`, (cx1 + cx2) / 2, by - 4);
+  }
+
+  // 30 particles (Transverse)
+  for (let i = 0; i < N; i++) {
+    const x0 = xStart + (i / (N - 1)) * spanPx;
+    const xCm = (x0 - xStart) / pxPerCm;
+    const y = yMidT - ampPxT * Math.sin(omega * simT - k * xCm);
+    const isRed = i === redIdx;
+    if (isRed) {
+      ctx.fillStyle = "rgba(220,38,38,0.18)";
+      ctx.beginPath(); ctx.arc(x0, y, 13, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = isRed ? "#dc2626" : "#1e40af";
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(x0, y, isRed ? 7.5 : 5.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+  ctx.fillStyle = "#b91c1c"; ctx.font = "bold 11px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("Hạt đỏ #12 (chỉ dao động ↕)", xRed0, 190);
+
+  // --- BOTTOM LANE: LONGITUDINAL WAVE ---
+  const yMidL = 312;
+  ctx.fillStyle = "#1b365d"; ctx.font = "bold 12.5px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText("2. SÓNG DỌC — Phần tử dao động TRÙNG PHƯƠNG (↔) tạo vùng NÉN – DÃN", 24, 231);
+
+  // Subtle compression/rarefaction bands
+  for (let px = xStart; px < xEnd; px += 4) {
+    const xCm = (px - xStart) / pxPerCm;
+    // Compression occurs where -du/dx > 0 => cos(omega*t - k*x) > 0
+    const comp = Math.cos(omega * simT - k * xCm);
+    if (comp > 0) {
+      ctx.fillStyle = `rgba(30, 64, 175, ${comp * 0.14})`;
+      ctx.fillRect(px, yMidL - 44, 4, 88);
+    }
+  }
+
+  // Horizontal bracket showing fixed oscillation range of red particle #12
+  ctx.save();
+  ctx.strokeStyle = "rgba(220,38,38,0.6)"; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(xRed0 - ampPxL, yMidL + 46); ctx.lineTo(xRed0 + ampPxL, yMidL + 46);
+  ctx.moveTo(xRed0 - ampPxL, yMidL + 40); ctx.lineTo(xRed0 - ampPxL, yMidL + 52);
+  ctx.moveTo(xRed0 + ampPxL, yMidL + 40); ctx.lineTo(xRed0 + ampPxL, yMidL + 52);
+  ctx.stroke();
+  ctx.strokeStyle = "rgba(220,38,38,0.35)"; ctx.setLineDash([3, 3]);
+  ctx.beginPath(); ctx.moveTo(xRed0, yMidL - 44); ctx.lineTo(xRed0, yMidL + 44); ctx.stroke();
+  ctx.restore();
+
+  // Equilibrium row line
+  ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(xStart - 10, yMidL); ctx.lineTo(xEnd + 10, yMidL); ctx.stroke();
+
+  // 30 particles in longitudinal wave (3 rows of small dots like air/spring layers, center row prominent!)
+  for (let i = 0; i < N; i++) {
+    const x0 = xStart + (i / (N - 1)) * spanPx;
+    const xCm = (x0 - xStart) / pxPerCm;
+    const dx = ampPxL * Math.sin(omega * simT - k * xCm);
+    const x = x0 + dx;
+    const isRed = i === redIdx;
+
+    // Vertical slice bars (faint) to make compression/rarefaction unmistakable
+    ctx.strokeStyle = isRed ? "rgba(220,38,38,0.4)" : "rgba(100,116,139,0.28)";
+    ctx.lineWidth = isRed ? 2 : 1.2;
+    ctx.beginPath(); ctx.moveTo(x, yMidL - 34); ctx.lineTo(x, yMidL + 34); ctx.stroke();
+
+    // Top & bottom companion dots
+    ctx.fillStyle = isRed ? "#f87171" : "#64748b";
+    ctx.beginPath(); ctx.arc(x, yMidL - 24, 3.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x, yMidL + 24, 3.2, 0, Math.PI * 2); ctx.fill();
+
+    // Main center particle
+    if (isRed) {
+      ctx.fillStyle = "rgba(220,38,38,0.2)";
+      ctx.beginPath(); ctx.arc(x, yMidL, 13, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = isRed ? "#dc2626" : "#0f766e";
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(x, yMidL, isRed ? 7.5 : 5.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+
+  // Labels for Nén / Dãn & Red particle
+  ctx.fillStyle = "#1e40af"; ctx.font = "bold 11px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText("■ Vùng sẫm: NÉN (hạt sít nhau)", 24, 386);
+  ctx.fillStyle = "#b91c1c"; ctx.textAlign = "center";
+  ctx.fillText("Hạt đỏ #12 (chỉ dao động ↔ tại chỗ)", xRed0, 386);
+  ctx.fillStyle = "#64748b"; ctx.textAlign = "right";
+  ctx.fillText("□ Vùng sáng: DÃN (hạt thưa nhau)", 656, 386);
+}
+
+function drawInterfMode() {
+  const W = canvas.width, H = canvas.height;
+  const lam = Number(lamISlider.value);   // cm
+  const sDist = Number(sDistSlider.value);// cm
+  const ov = ovSel.value;
+
+  // Physical domain: width = 34 cm, height = 20.5 cm
+  const physW = 34.0, physH = 20.5;
+  const cxCm = physW / 2, cyCm = physH / 2;
+  const s1x = cxCm - sDist / 2, s1y = cyCm;
+  const s2x = cxCm + sDist / 2, s2y = cyCm;
+  const kNum = (2 * Math.PI) / lam;
+  const omega = 2 * Math.PI * 1.4;
+  const phaseT = omega * simT;
+
+  const ow = offCanvas.width, oh = offCanvas.height;
+  const data = imgData.data;
+
+  for (let py = 0; py < oh; py++) {
+    const yCm = (py / oh) * physH;
+    const dy = yCm - cyCm;
+    const dy2 = dy * dy;
+    for (let px = 0; px < ow; px++) {
+      const xCm = (px / ow) * physW;
+      const dx1 = xCm - s1x;
+      const dx2 = xCm - s2x;
+      const r1 = Math.sqrt(dx1 * dx1 + dy2);
+      const r2 = Math.sqrt(dx2 * dx2 + dy2);
+      const a1 = 1 / Math.sqrt(1 + 0.14 * r1);
+      const a2 = 1 / Math.sqrt(1 + 0.14 * r2);
+      const u = a1 * Math.cos(kNum * r1 - phaseT) + a2 * Math.cos(kNum * r2 - phaseT);
+      // Map u in [-1.8, 1.8] to rich water ripple blue-cyan-white palette
+      const t = Math.max(0, Math.min(1, (u + 1.65) / 3.3));
+      const idx = (py * ow + px) * 4;
+      data[idx]     = Math.round(8 + t * t * 215);
+      data[idx + 1] = Math.round(35 + t * 185);
+      data[idx + 2] = Math.round(78 + t * 172);
+      data[idx + 3] = 255;
+    }
+  }
+  offCtx.putImageData(imgData, 0, 0);
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(offCanvas, 0, 0, W, H);
+
+  const cmToX = (x) => (x / physW) * W;
+  const cmToY = (y) => (y / physH) * H;
+  const c = countFringes(sDist, lam);
+
+  // Plot theoretical hyperbolas: d2 - d1 = delta (constant)
+  // Hyperbola: x = cxCm + a*cosh(t), y = cyCm + b*sinh(t) where a = delta/2, cHalf = sDist/2, b = sqrt(cHalf^2 - a^2)
+  function drawHyperbola(delta, color, lw, dashed) {
+    const halfC = sDist / 2;
+    const a = delta / 2;
+    if (Math.abs(a) >= halfC - 0.04) return;
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lw;
+    if (dashed) ctx.setLineDash([7, 5]);
+    ctx.beginPath();
+    if (Math.abs(a) < 1e-4) {
+      // Central perpendicular line k = 0
+      ctx.moveTo(cmToX(cxCm), 0);
+      ctx.lineTo(cmToX(cxCm), H);
+    } else {
+      const b = Math.sqrt(halfC * halfC - a * a);
+      const sgn = a > 0 ? 1 : -1;
+      const absA = Math.abs(a);
+      const maxT = 2.6;
+      const steps = 90;
+      for (let i = 0; i <= steps; i++) {
+        const u = -maxT + (2 * maxT * i) / steps;
+        const xCm = cxCm - sgn * absA * Math.cosh(u); // d2 - d1 = delta => closer to S1 when delta > 0
+        const yCm = cyCm + b * Math.sinh(u);
+        const px = cmToX(xCm);
+        const py = cmToY(yCm);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  if (ov === "both") {
+    for (let k = -c.kMinHalf - 1; k <= c.kMinHalf; k++) {
+      drawHyperbola((k + 0.5) * lam, "rgba(248, 113, 113, 0.85)", 1.7, true);
+    }
+  }
+  if (ov === "both" || ov === "max") {
+    for (let k = -c.kMax; k <= c.kMax; k++) {
+      drawHyperbola(k * lam, k === 0 ? "#fde047" : "rgba(253, 224, 71, 0.92)", k === 0 ? 2.6 : 2.0, false);
+    }
+  }
+
+  // Segment S1S2
+  const sx1 = cmToX(s1x), sx2 = cmToX(s2x), sy = cmToY(cyCm);
+  ctx.save();
+  ctx.strokeStyle = "rgba(255,255,255,0.65)"; ctx.lineWidth = 1.4; ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(sx1, sy); ctx.lineTo(sx2, sy); ctx.stroke();
+  ctx.restore();
+
+  // Sources S1 and S2
+  [{ x: sx1, lbl: "S₁" }, { x: sx2, lbl: "S₂" }].forEach((s) => {
+    ctx.fillStyle = "rgba(251, 191, 36, 0.3)";
+    ctx.beginPath(); ctx.arc(s.x, sy, 15, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#f59e0b"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(s.x, sy, 8.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#ffffff"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText(s.lbl, s.x, sy - 14);
+  });
+
+  // Top HUD bar (zero overlap with sources)
+  ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
+  ctx.beginPath(); ctx.roundRect(12, 10, 656, 32, 7); ctx.fill();
+  ctx.fillStyle = "#fde047"; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText(`━━ Cực đại: ${c.nMax} vân (d₂ − d₁ = kλ)`, 24, 30);
+  ctx.fillStyle = "#fca5a5";
+  ctx.fillText(`╌╌ Cực tiểu: ${c.nMin} vân (d₂ − d₁ = (k+½)λ)`, 282, 30);
+  ctx.fillStyle = "#bae6fd"; ctx.textAlign = "right";
+  ctx.fillText(`S₁S₂ = ${fmt(sDist, 1)} cm | λ = ${fmt(lam, 1)} cm`, 656, 30);
+
+  // Label k=0 at bottom of center line
+  if (ov !== "none") {
+    ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+    ctx.beginPath(); ctx.roundRect(W / 2 - 42, H - 30, 84, 22, 5); ctx.fill();
+    ctx.fillStyle = "#fde047"; ctx.font = "bold 11px Segoe UI"; ctx.textAlign = "center";
+    ctx.fillText("Cực đại k = 0", W / 2, H - 15);
+  }
+}
+
+function draw() {
+  if (mode === "wave") drawWaveMode();
+  else drawInterfMode();
+}
+
+function loop(ts) {
+  if (!lastTs) lastTs = ts;
+  const dt = Math.min(0.04, (ts - lastTs) / 1000);
+  lastTs = ts;
+  if (running) {
+    simT += dt;
+    draw();
+  }
+  requestAnimationFrame(loop);
+}
+
+[lamWSlider, fWSlider, aWSlider, lamISlider, sDistSlider].forEach((s) => {
+  s.oninput = () => { updateUI(); draw(); };
+});
+ovSel.onchange = () => { if (window.LabAudio) LabAudio.playClick(); updateUI(); draw(); };
+
+renderLabFooterNav("vl11-03");
+updateUI();
+draw();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

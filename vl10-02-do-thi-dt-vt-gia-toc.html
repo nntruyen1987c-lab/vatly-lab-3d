@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chuyển động thẳng biến đổi đều — Đồ thị (d–t) &amp; (v–t) — Vật lí 10</title>
+<link rel="stylesheet" href="lab-core.css">
+<style>
+.preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 9px;
+}
+.preset-btn {
+  flex: 1;
+  min-width: 96px;
+  padding: 5px 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border-radius: 7px;
+  border: 1.5px solid #cbd5e1;
+  background: #fff;
+  color: #1b365d;
+  cursor: pointer;
+  transition: all 0.14s;
+}
+.preset-btn:hover { background: #eff6ff; border-color: #1e40af; }
+</style>
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 10</span>
+    <div class="lab-title-block">
+      <h1>📈 Chuyển động thẳng biến đổi đều — Đồ thị (d–t) &amp; (v–t)</h1>
+      <p>Vật lí 10 · Bài 7–9 (KNTT) — Vận tốc, gia tốc &amp; diện tích hình thang dưới đồ thị v–t bằng độ dịch chuyển d</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span>Đường chạy chia vạch mét &amp; 2 Đồ thị đồng bộ</span>
+      <span class="sgk-tag">Vật lí 10 · Bài 7–9</span>
+    </h2>
+    <div class="canvas-stage">
+      <canvas id="simCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar">
+      v = v₀ + a·t &nbsp;|&nbsp; d = v₀·t + ½·a·t² &nbsp;|&nbsp; v² − v₀² = 2·a·d &nbsp;|&nbsp; Diện tích (v–t): S = ½(v₀ + v)·t = d
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span>Bảng điều khiển &amp; Thông số tức thời</span><span class="sgk-tag">t_max = 6,0 s</span></h2>
+
+    <div class="preset-row">
+      <button class="preset-btn" onclick="applyPreset(6, 0)">Thẳng đều (a = 0)</button>
+      <button class="preset-btn" onclick="applyPreset(2, 2.5)">Nhanh dần (a &gt; 0)</button>
+      <button class="preset-btn" onclick="applyPreset(10, -3)">Chậm dần &amp; đảo chiều</button>
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Vận tốc đầu v₀</span><span class="ctrl-val" id="v0Val">4,0 m/s</span></div>
+      <input type="range" id="v0Slider" min="0" max="15" step="0.5" value="4">
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Gia tốc a</span><span class="ctrl-val" id="aVal">+2,0 m/s²</span></div>
+      <input type="range" id="aSlider" min="-4" max="4" step="0.5" value="2">
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Tốc độ phát (quay chậm)</span><span class="ctrl-val" id="spdVal">1,00×</span></div>
+      <input type="range" id="spdSlider" min="0.25" max="1" step="0.25" value="1">
+    </div>
+
+    <div class="btn-row">
+      <button class="lab-btn primary" id="btnPlay" onclick="togglePlay()">▶ Phát</button>
+      <button class="lab-btn ghost" onclick="resetSim()">↺ Đặt lại</button>
+    </div>
+
+    <div class="metrics-grid cols3">
+      <div class="metric-box"><div class="metric-lbl">Thời gian t</div><div class="metric-num" id="mT">0,00 s</div></div>
+      <div class="metric-box highlight"><div class="metric-lbl">Vận tốc v(t)</div><div class="metric-num" id="mV">4,0 m/s</div></div>
+      <div class="metric-box good"><div class="metric-lbl">Độ dịch chuyển d</div><div class="metric-num" id="mD">0,0 m</div></div>
+      <div class="metric-box good"><div class="metric-lbl">Diện tích S(v–t)</div><div class="metric-num" id="mArea">0,0 m</div></div>
+      <div class="metric-box"><div class="metric-lbl">Quãng đường s</div><div class="metric-num" id="mDist">0,0 m</div></div>
+      <div class="metric-box warn"><div class="metric-lbl">Tính chất (a · v)</div><div class="metric-num" id="mType" style="font-size:13.5px;">Nhanh dần</div></div>
+    </div>
+
+    <div class="insight-box" id="insightBox">
+      <strong>Quan sát đồ thị:</strong> Nhấn <b>Phát</b> để xem xe chạy, vectơ <b>v⃗</b> và <b>a⃗</b> cùng phần <b>diện tích hình thang</b> tô màu dưới đồ thị (v–t) luôn bằng đúng độ dịch chuyển <b>d</b>!
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const T_MAX = 6.0;
+const canvas = document.getElementById("simCanvas");
+const ctx = canvas.getContext("2d");
+
+const v0Slider = document.getElementById("v0Slider");
+const aSlider = document.getElementById("aSlider");
+const spdSlider = document.getElementById("spdSlider");
+const btnPlay = document.getElementById("btnPlay");
+
+let simT = 0;
+let running = false;
+let rafId = null;
+let lastTs = 0;
+
+function fmt(n, d = 1) {
+  const val = Math.abs(n) < 1e-9 ? 0 : n;
+  return val.toFixed(d).replace(".", ",");
+}
+
+function fmtSigned(n, d = 1) {
+  const val = Math.abs(n) < 1e-9 ? 0 : n;
+  const prefix = val > 0 ? "+" : "";
+  return prefix + val.toFixed(d).replace(".", ",");
+}
+
+function getParams() {
+  return {
+    v0: Number(v0Slider.value),
+    a: Number(aSlider.value),
+    spd: Number(spdSlider.value)
+  };
+}
+
+function calcState(t, v0, a) {
+  const v = v0 + a * t;
+  const d = v0 * t + 0.5 * a * t * t;
+  // Quãng đường s (tính cả khi đổi chiều tại tTurn = -v0 / a)
+  let s = Math.abs(d);
+  if (a !== 0) {
+    const tTurn = -v0 / a;
+    if (tTurn > 0 && tTurn < t) {
+      const dTurn = v0 * tTurn + 0.5 * a * tTurn * tTurn;
+      s = Math.abs(dTurn) + Math.abs(d - dTurn);
+    }
+  }
+  const areaTrap = 0.5 * (v0 + v) * t;
+  return { v, d, s, areaTrap };
+}
+
+function computeRanges(v0, a) {
+  const samplesD = [0, v0 * T_MAX + 0.5 * a * T_MAX * T_MAX];
+  if (a !== 0) {
+    const tTurn = -v0 / a;
+    if (tTurn > 0 && tTurn < T_MAX) {
+      samplesD.push(v0 * tTurn + 0.5 * a * tTurn * tTurn);
+    }
+  }
+  let dMin = Math.min(...samplesD);
+  let dMax = Math.max(...samplesD);
+  if (dMax - dMin < 20) {
+    dMax = Math.max(dMax, 20);
+    dMin = Math.min(dMin, 0);
+  }
+  const dSpan = dMax - dMin;
+  const padD = Math.max(4, dSpan * 0.14);
+  dMin = Math.min(0, dMin - padD);
+  dMax = Math.max(10, dMax + padD);
+
+  const vEnd = v0 + a * T_MAX;
+  let vMin = Math.min(0, v0, vEnd);
+  let vMax = Math.max(10, v0, vEnd);
+  const vPad = Math.max(2, (vMax - vMin) * 0.16);
+  vMin = vMin < 0 ? vMin - vPad : 0;
+  vMax = vMax + vPad;
+
+  return { dMin, dMax, vMin, vMax };
+}
+
+function niceStep(range, targetTicks = 5) {
+  const raw = range / targetTicks;
+  const pow = Math.pow(10, Math.floor(Math.log10(Math.max(raw, 1e-6))));
+  const norm = raw / pow;
+  if (norm <= 1.2) return 1 * pow;
+  if (norm <= 2.5) return 2 * pow;
+  if (norm <= 5.5) return 5 * pow;
+  return 10 * pow;
+}
+
+function updateLabels() {
+  const { v0, a, spd } = getParams();
+  document.getElementById("v0Val").textContent = fmt(v0, 1) + " m/s";
+  document.getElementById("aVal").textContent = fmtSigned(a, 1) + " m/s²";
+  document.getElementById("spdVal").textContent = fmt(spd, 2) + "×";
+}
+
+function updateReadouts() {
+  const { v0, a } = getParams();
+  const st = calcState(simT, v0, a);
+  document.getElementById("mT").textContent = fmt(simT, 2) + " s";
+  document.getElementById("mV").textContent = fmt(st.v, 1) + " m/s";
+  document.getElementById("mD").textContent = fmt(st.d, 1) + " m";
+  document.getElementById("mArea").textContent = fmt(st.areaTrap, 1) + " m";
+  document.getElementById("mDist").textContent = fmt(st.s, 1) + " m";
+
+  let typeTxt = "Thẳng đều";
+  let insight = "";
+  const av = a * st.v;
+  if (Math.abs(a) < 1e-6) {
+    typeTxt = Math.abs(v0) < 1e-6 ? "Đứng yên" : "Thẳng đều";
+    insight = Math.abs(v0) < 1e-6
+      ? "<strong>Đứng yên:</strong> v₀ = 0 và a = 0 nên độ dịch chuyển d luôn bằng 0."
+      : `<strong>Chuyển động thẳng đều (a = 0):</strong> Đồ thị (d–t) là đường thẳng xiên góc, đồ thị (v–t) nằm ngang. Diện tích hình chữ nhật S = v₀·t = <b>${fmt(st.areaTrap, 1)} m</b> đúng bằng d!`;
+  } else if (av > 0.01) {
+    typeTxt = "Nhanh dần đều";
+    insight = `<strong>Nhanh dần đều (a·v &gt; 0):</strong> Vận tốc tăng đều độ lớn, đồ thị (d–t) là nhánh parabol dốc dần. Diện tích hình thang dưới đồ thị (v–t) S = ½(v₀ + v)·t = <b>${fmt(st.areaTrap, 1)} m</b> trùng khớp tuyệt đối với độ dịch chuyển d!`;
+  } else if (av < -0.01) {
+    typeTxt = "Chậm dần đều";
+    const tStop = -v0 / a;
+    insight = `<strong>Chậm dần đều (a·v &lt; 0):</strong> Vectơ <b>a⃗</b> ngược chiều <b>v⃗</b> nên tốc độ giảm dần` +
+      (tStop > 0 && tStop <= T_MAX ? ` và xe dừng lại đổi chiều tại <b>t = ${fmt(tStop, 2)} s</b>.` : ".") +
+      ` Diện tích có dấu dưới (v–t) bằng đúng d = <b>${fmt(st.d, 1)} m</b>.`;
+  } else {
+    typeTxt = Math.abs(st.v) < 0.05 && a !== 0 ? "Đổi chiều (v=0)" : "Biến đổi đều";
+    insight = `<strong>Thời điểm vận tốc v = 0:</strong> Đồ thị (d–t) đạt đỉnh parabol, đồ thị (v–t) cắt trục thời gian Ot. Ngay sau đó xe chuyển động nhanh dần theo chiều gia tốc a!`;
+  }
+  if (st.s - Math.abs(st.d) > 0.05) {
+    insight += ` Lưu ý: vì xe đã quay đầu, quãng đường s = <b>${fmt(st.s, 1)} m</b> lớn hơn độ lớn độ dịch chuyển |d| = <b>${fmt(Math.abs(st.d), 1)} m</b>.`;
+  }
+
+  document.getElementById("mType").textContent = typeTxt;
+  const box = document.getElementById("insightBox");
+  box.className = (av < -0.01) ? "insight-box amber" : "insight-box";
+  box.innerHTML = insight;
+}
+
+function drawArrow(x1, y1, x2, y2, color, lw = 3) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  if (len < 3) return;
+  const ang = Math.atan2(dy, dx);
+  const head = Math.min(11, Math.max(7, len * 0.32));
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = lw;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2 - Math.cos(ang) * (head * 0.6), y2 - Math.sin(ang) * (head * 0.6));
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - head * Math.cos(ang - 0.42), y2 - head * Math.sin(ang - 0.42));
+  ctx.lineTo(x2 - head * Math.cos(ang + 0.42), y2 - head * Math.sin(ang + 0.42));
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawTrack(v0, a, st, ranges) {
+  const W = canvas.width;
+  const trackTop = 0, trackH = 166;
+  const { dMin, dMax } = ranges;
+
+  // Sky background
+  const sky = ctx.createLinearGradient(0, trackTop, 0, trackH);
+  sky.addColorStop(0, "#e0f2fe");
+  sky.addColorStop(0.7, "#f8fafc");
+  sky.addColorStop(1, "#e2e8f0");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, trackTop, W, trackH);
+
+  // Road surface
+  const roadY = 122;
+  ctx.fillStyle = "#334155";
+  ctx.fillRect(0, roadY, W, 24);
+  ctx.fillStyle = "#64748b";
+  ctx.fillRect(0, roadY + 24, W, 20);
+
+  // Dashed lane line
+  ctx.save();
+  ctx.strokeStyle = "#fde047";
+  ctx.lineWidth = 1.6;
+  ctx.setLineDash([12, 10]);
+  ctx.beginPath();
+  ctx.moveTo(10, roadY + 12);
+  ctx.lineTo(W - 10, roadY + 12);
+  ctx.stroke();
+  ctx.restore();
+
+  const xL = 36, xR = W - 36;
+  const mapX = (dm) => xL + ((dm - dMin) / (dMax - dMin)) * (xR - xL);
+
+  // Ruler ticks in meters
+  const stepM = niceStep(dMax - dMin, 8);
+  const firstTick = Math.ceil(dMin / stepM) * stepM;
+  ctx.font = "10.5px Segoe UI";
+  ctx.textAlign = "center";
+  for (let m = firstTick; m <= dMax + 1e-6; m += stepM) {
+    const px = mapX(m);
+    if (px < 18 || px > W - 18) continue;
+    const isOrigin = Math.abs(m) < 1e-6;
+    ctx.strokeStyle = isOrigin ? "#f59e0b" : "#cbd5e1";
+    ctx.lineWidth = isOrigin ? 2.2 : 1.2;
+    ctx.beginPath();
+    ctx.moveTo(px, roadY + 24);
+    ctx.lineTo(px, roadY + (isOrigin ? 34 : 30));
+    ctx.stroke();
+    ctx.fillStyle = isOrigin ? "#fef08a" : "#f8fafc";
+    ctx.font = isOrigin ? "bold 11px Segoe UI" : "10.5px Segoe UI";
+    ctx.fillText(Math.round(m) + " m", px, roadY + 41);
+  }
+
+  // Origin flag O (0 m)
+  const x0 = mapX(0);
+  if (x0 >= xL - 4 && x0 <= xR + 4) {
+    ctx.save();
+    ctx.strokeStyle = "#d97706";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(x0, 74);
+    ctx.lineTo(x0, roadY);
+    ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = "#b45309";
+    ctx.font = "bold 11px Segoe UI";
+    ctx.textAlign = "center";
+    ctx.fillText("O (0 m)", x0, 68);
+  }
+
+  // Position strobe dots every 1 second passed
+  for (let ts = 0; ts <= Math.floor(simT + 1e-6); ts++) {
+    const ds = v0 * ts + 0.5 * a * ts * ts;
+    const px = mapX(ds);
+    ctx.fillStyle = ts === 0 ? "#f59e0b" : "#38bdf8";
+    ctx.beginPath();
+    ctx.arc(px, roadY + 12, 3.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Car position
+  const carX = mapX(st.d);
+  const carY = roadY;
+
+  // Draw car body
+  ctx.save();
+  ctx.translate(carX, carY);
+  // Shadow
+  ctx.fillStyle = "rgba(15, 23, 42, 0.22)";
+  ctx.beginPath();
+  ctx.ellipse(0, 1, 24, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Chassis
+  ctx.fillStyle = "#1e40af";
+  ctx.strokeStyle = "#0f172a";
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.roundRect(-23, -18, 46, 13, 4);
+  ctx.fill();
+  ctx.stroke();
+  // Cabin
+  ctx.fillStyle = "#3b82f6";
+  ctx.beginPath();
+  ctx.roundRect(-13, -29, 25, 13, [6, 6, 1, 1]);
+  ctx.fill();
+  ctx.stroke();
+  // Window
+  ctx.fillStyle = "#dbeafe";
+  ctx.fillRect(-9, -26, 17, 7);
+  // Wheels
+  [-13, 13].forEach((wx) => {
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath();
+    ctx.arc(wx, -5, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#cbd5e1";
+    ctx.beginPath();
+    ctx.arc(wx, -5, 2.4, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.restore();
+
+  // Vectors v and a cleanly stacked above car with clamp inside canvas
+  const vMaxPx = 92;
+  const vScale = vMaxPx / 30; // up to ~35 m/s
+  const vLen = Math.max(-vMaxPx, Math.min(vMaxPx, st.v * vScale));
+  const vY = carY - 40;
+  if (Math.abs(st.v) > 0.08) {
+    const vx2 = Math.max(18, Math.min(W - 18, carX + vLen));
+    drawArrow(carX, vY, vx2, vY, "#1e40af", 3);
+    ctx.fillStyle = "#1e40af";
+    ctx.font = "bold 11.5px Segoe UI";
+    const lblV = "v⃗ = " + fmt(st.v, 1) + " m/s";
+    const placeRight = vLen >= 0;
+    const lx = placeRight ? Math.min(W - 46, vx2 + 6) : Math.max(46, vx2 - 6);
+    ctx.textAlign = placeRight ? (vx2 > W - 92 ? "right" : "left") : (vx2 < 92 ? "left" : "right");
+    ctx.fillText(lblV, placeRight && vx2 > W - 92 ? vx2 : (!placeRight && vx2 < 92 ? vx2 : lx), vY + 4);
+  } else {
+    ctx.fillStyle = "#1e40af";
+    ctx.font = "bold 11px Segoe UI";
+    ctx.textAlign = "center";
+    ctx.fillText("v = 0", carX, vY + 4);
+  }
+
+  const aY = carY - 62;
+  if (Math.abs(a) > 0.05) {
+    const aLen = (a / 4) * 66;
+    const ax2 = Math.max(18, Math.min(W - 18, carX + aLen));
+    drawArrow(carX, aY, ax2, aY, "#dc2626", 2.8);
+    ctx.fillStyle = "#dc2626";
+    ctx.font = "bold 11.5px Segoe UI";
+    const lblA = "a⃗ = " + fmtSigned(a, 1) + " m/s²";
+    const placeRight = aLen >= 0;
+    ctx.textAlign = placeRight ? (ax2 > W - 96 ? "right" : "left") : (ax2 < 96 ? "left" : "right");
+    const lx = placeRight ? (ax2 > W - 96 ? ax2 : ax2 + 6) : (ax2 < 96 ? ax2 : ax2 - 6);
+    ctx.fillText(lblA, lx, aY + 4);
+  }
+
+  // Top-left compact HUD badge
+  const av = a * st.v;
+  let badgeTxt = Math.abs(a) < 1e-6 ? (Math.abs(v0) < 1e-6 ? "Đứng yên" : "Thẳng đều (a = 0)")
+    : (av > 0.01 ? "Nhanh dần đều (a·v > 0)" : av < -0.01 ? "Chậm dần đều (a·v < 0)" : "Đổi chiều (v = 0)");
+  ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
+  ctx.beginPath();
+  ctx.roundRect(10, 8, 206, 24, 6);
+  ctx.fill();
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 11.5px Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillText("Trạng thái: " + badgeTxt, 18, 24);
+
+  // Top-right stopwatch pill
+  ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.roundRect(W - 122, 8, 112, 24, 6);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#1b365d";
+  ctx.font = "bold 12px Segoe UI";
+  ctx.textAlign = "center";
+  ctx.fillText("t = " + fmt(simT, 2) + " s / 6,0 s", W - 66, 24);
+
+  // Divider line between track and graphs
+  ctx.strokeStyle = "#94a3b8";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(0, trackH);
+  ctx.lineTo(W, trackH);
+  ctx.stroke();
+}
+
+function drawGraphFrame(x0, y0, gw, gh, title, yUnit, yMin, yMax) {
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(x0, y0, gw, gh);
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x0, y0, gw, gh);
+
+  const padL = 44, padR = 16, padT = 26, padB = 28;
+  const px0 = x0 + padL, py0 = y0 + padT;
+  const pw = gw - padL - padR, ph = gh - padT - padB;
+
+  const mapX = (t) => px0 + (t / T_MAX) * pw;
+  const mapY = (val) => py0 + ph - ((val - yMin) / (yMax - yMin)) * ph;
+
+  // Gridlines Y
+  const yStep = niceStep(yMax - yMin, 4);
+  const firstY = Math.ceil(yMin / yStep) * yStep;
+  ctx.font = "10px Segoe UI";
+  ctx.textAlign = "right";
+  for (let yv = firstY; yv <= yMax + 1e-6; yv += yStep) {
+    const py = mapY(yv);
+    if (py < py0 - 2 || py > py0 + ph + 2) continue;
+    ctx.strokeStyle = Math.abs(yv) < 1e-6 ? "#475569" : "#e2e8f0";
+    ctx.lineWidth = Math.abs(yv) < 1e-6 ? 1.5 : 1;
+    ctx.beginPath();
+    ctx.moveTo(px0, py);
+    ctx.lineTo(px0 + pw, py);
+    ctx.stroke();
+    ctx.fillStyle = "#475569";
+    ctx.fillText(Math.round(yv * 10) / 10, px0 - 5, py + 3.5);
+  }
+
+  // Gridlines X (0..6 s)
+  ctx.textAlign = "center";
+  for (let tv = 0; tv <= T_MAX; tv += 1) {
+    const px = mapX(tv);
+    ctx.strokeStyle = tv === 0 ? "#475569" : "#f1f5f9";
+    ctx.lineWidth = tv === 0 ? 1.5 : 1;
+    ctx.beginPath();
+    ctx.moveTo(px, py0);
+    ctx.lineTo(px, py0 + ph);
+    ctx.stroke();
+    ctx.fillStyle = "#475569";
+    ctx.fillText(tv, px, py0 + ph + 13);
+  }
+
+  // Axis frame
+  ctx.strokeStyle = "#334155";
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(px0, py0);
+  ctx.lineTo(px0, py0 + ph);
+  ctx.lineTo(px0 + pw, py0 + ph);
+  ctx.stroke();
+
+  // Title & axis labels
+  ctx.fillStyle = "#1b365d";
+  ctx.font = "bold 11.5px Segoe UI";
+  ctx.textAlign = "left";
+  ctx.fillText(title, x0 + 8, y0 + 16);
+  ctx.fillStyle = "#64748b";
+  ctx.font = "10.5px Segoe UI";
+  ctx.textAlign = "right";
+  ctx.fillText("t (s)", x0 + gw - 6, y0 + gh - 5);
+  ctx.textAlign = "left";
+  ctx.fillText(yUnit, x0 + 6, py0 + 3);
+
+  return { px0, py0, pw, ph, mapX, mapY };
+}
+
+function drawDTGraph(v0, a, st, ranges) {
+  const g = drawGraphFrame(8, 174, 326, 228, "Đồ thị độ dịch chuyển d – t", "d (m)", ranges.dMin, ranges.dMax);
+
+  // Faint full preview curve
+  ctx.save();
+  ctx.strokeStyle = "rgba(15, 118, 110, 0.22)";
+  ctx.lineWidth = 1.6;
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  for (let i = 0; i <= 60; i++) {
+    const t = (i / 60) * T_MAX;
+    const d = v0 * t + 0.5 * a * t * t;
+    const px = g.mapX(t), py = g.mapY(d);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  // Live traced curve up to simT
+  if (simT > 0.005) {
+    ctx.strokeStyle = "#0f766e";
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    const steps = Math.max(12, Math.ceil(simT * 20));
+    for (let i = 0; i <= steps; i++) {
+      const t = (i / steps) * simT;
+      const d = v0 * t + 0.5 * a * t * t;
+      const px = g.mapX(t), py = g.mapY(d);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  }
+
+  // Live point + dashed drop lines
+  const curX = g.mapX(simT), curY = g.mapY(st.d);
+  ctx.save();
+  ctx.strokeStyle = "#94a3b8";
+  ctx.lineWidth = 1;
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  ctx.moveTo(curX, curY);
+  ctx.lineTo(curX, g.mapY(0));
+  ctx.moveTo(curX, curY);
+  ctx.lineTo(g.px0, curY);
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.fillStyle = "#0f766e";
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(curX, curY, 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Live badge top-right inside graph
+  ctx.fillStyle = "#0f766e";
+  ctx.font = "bold 11px Segoe UI";
+  ctx.textAlign = "right";
+  ctx.fillText("d = " + fmt(st.d, 1) + " m", 326, 190);
+}
+
+function drawVTGraph(v0, a, st, ranges) {
+  const g = drawGraphFrame(346, 174, 326, 228, "Đồ thị vận tốc v – t (S = d)", "v (m/s)", ranges.vMin, ranges.vMax);
+  const yZero = g.mapY(0);
+
+  // Shaded trapezoid area under v-t from 0 to simT (splits cleanly at zero-crossing!)
+  if (simT > 0.01) {
+    const tZero = (a !== 0) ? -v0 / a : -1;
+    const drawPoly = (t1, v1, t2, v2, fillCol) => {
+      ctx.fillStyle = fillCol;
+      ctx.beginPath();
+      ctx.moveTo(g.mapX(t1), yZero);
+      ctx.lineTo(g.mapX(t1), g.mapY(v1));
+      ctx.lineTo(g.mapX(t2), g.mapY(v2));
+      ctx.lineTo(g.mapX(t2), yZero);
+      ctx.closePath();
+      ctx.fill();
+    };
+    if (tZero > 0.001 && tZero < simT - 0.001) {
+      drawPoly(0, v0, tZero, 0, v0 >= 0 ? "rgba(15, 118, 110, 0.26)" : "rgba(220, 38, 38, 0.22)");
+      drawPoly(tZero, 0, simT, st.v, st.v >= 0 ? "rgba(15, 118, 110, 0.26)" : "rgba(220, 38, 38, 0.22)");
+    } else {
+      const pos = (v0 + st.v) >= 0;
+      drawPoly(0, v0, simT, st.v, pos ? "rgba(15, 118, 110, 0.26)" : "rgba(220, 38, 38, 0.22)");
+    }
+  }
+
+  // Faint preview full v-t line
+  ctx.save();
+  ctx.strokeStyle = "rgba(30, 64, 175, 0.24)";
+  ctx.lineWidth = 1.6;
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(g.mapX(0), g.mapY(v0));
+  ctx.lineTo(g.mapX(T_MAX), g.mapY(v0 + a * T_MAX));
+  ctx.stroke();
+  ctx.restore();
+
+  // Live bold v-t segment
+  ctx.strokeStyle = "#1e40af";
+  ctx.lineWidth = 2.8;
+  ctx.beginPath();
+  ctx.moveTo(g.mapX(0), g.mapY(v0));
+  ctx.lineTo(g.mapX(simT), g.mapY(st.v));
+  ctx.stroke();
+
+  // Vertical boundary at current simT
+  const curX = g.mapX(simT), curY = g.mapY(st.v);
+  ctx.save();
+  ctx.strokeStyle = "#1e40af";
+  ctx.lineWidth = 1.2;
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  ctx.moveTo(curX, yZero);
+  ctx.lineTo(curX, curY);
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.fillStyle = "#1e40af";
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(curX, curY, 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Clean area readout badge top-right inside graph
+  ctx.fillStyle = "#0f766e";
+  ctx.font = "bold 11px Segoe UI";
+  ctx.textAlign = "right";
+  ctx.fillText("S = " + fmt(st.areaTrap, 1) + " m", 664, 190);
+}
+
+function render() {
+  const { v0, a } = getParams();
+  const st = calcState(simT, v0, a);
+  const ranges = computeRanges(v0, a);
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#f1f5f9";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  drawTrack(v0, a, st, ranges);
+  drawDTGraph(v0, a, st, ranges);
+  drawVTGraph(v0, a, st, ranges);
+  updateReadouts();
+}
+
+function step(ts) {
+  if (!running) return;
+  const dtReal = Math.min(0.04, (ts - lastTs) / 1000);
+  lastTs = ts;
+  simT += dtReal * Number(spdSlider.value);
+  if (simT >= T_MAX) {
+    simT = T_MAX;
+    running = false;
+    btnPlay.textContent = "▶ Phát lại";
+    btnPlay.className = "lab-btn primary";
+    if (window.LabAudio) LabAudio.playSuccess();
+    render();
+    return;
+  }
+  render();
+  rafId = requestAnimationFrame(step);
+}
+
+function togglePlay() {
+  if (running) {
+    running = false;
+    if (rafId) cancelAnimationFrame(rafId);
+    btnPlay.textContent = "▶ Tiếp tục";
+    btnPlay.className = "lab-btn primary";
+    if (window.LabAudio) LabAudio.playClick();
+  } else {
+    if (simT >= T_MAX - 0.01) simT = 0;
+    running = true;
+    lastTs = performance.now();
+    btnPlay.textContent = "⏸ Tạm dừng";
+    btnPlay.className = "lab-btn accent";
+    if (window.LabAudio) LabAudio.playSwitch();
+    rafId = requestAnimationFrame(step);
+  }
+}
+
+function resetSim() {
+  running = false;
+  if (rafId) cancelAnimationFrame(rafId);
+  simT = 0;
+  btnPlay.textContent = "▶ Phát";
+  btnPlay.className = "lab-btn primary";
+  render();
+}
+
+function applyPreset(v0, a) {
+  v0Slider.value = v0;
+  aSlider.value = a;
+  if (window.LabAudio) LabAudio.playClick();
+  updateLabels();
+  resetSim();
+}
+
+v0Slider.oninput = () => { updateLabels(); resetSim(); };
+aSlider.oninput = () => { updateLabels(); resetSim(); };
+spdSlider.oninput = updateLabels;
+
+renderLabFooterNav("vl10-02");
+updateLabels();
+resetSim();
+</script>
+</body>
+</html>

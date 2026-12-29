@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chuyển động Brown &amp; Mô hình Động học Phân tử — Vật lí 12</title>
+<link rel="stylesheet" href="lab-core.css">
+</head>
+<body>
+<header class="lab-topbar">
+  <div class="lab-topbar-left">
+    <a class="btn-home" href="index.html">← Kho 47 Thí nghiệm</a>
+    <span class="grade-pill">LỚP 12</span>
+    <div class="lab-title-block">
+      <h1>🔬 Chuyển động Brown &amp; Mô hình Động học Phân tử theo nhiệt độ</h1>
+      <p>Vật lí 12 · Bài 1 &amp; Bài 8 (KNTT) — 120 phân tử H₂O va chạm hạt phấn hoa và động năng E_đ = (3/2)kT</p>
+    </div>
+  </div>
+  <div class="lab-topbar-right">
+    <button class="audio-btn" data-audio-toggle>🔊 Âm thanh: Bật</button>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <section class="lab-card">
+    <h2>
+      <span>Thị trường kính hiển vi (400×)</span>
+      <span class="sgk-tag">120 phân tử H₂O</span>
+    </h2>
+    <div class="canvas-stage">
+      <canvas id="simCanvas" width="680" height="410"></canvas>
+    </div>
+    <div class="formula-bar">
+      T(K) = t(°C) + 273 &nbsp;|&nbsp; E<sub>đ</sub> = (3/2)·k·T &nbsp;(k = 1,38·10⁻²³ J/K) &nbsp;|&nbsp; v<sub>tb</sub> ∝ √T
+    </div>
+  </section>
+
+  <section class="lab-card">
+    <h2><span>Bảng điều khiển &amp; Đồ thị Nhiệt học</span><span class="sgk-tag">3 biến số</span></h2>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Nhiệt độ nước t (°C)</span><span class="ctrl-val" id="tempVal">25 °C (298 K)</span></div>
+      <input type="range" id="tempSlider" min="10" max="90" step="1" value="25">
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Độ lớn hạt phấn hoa</span><span class="ctrl-val" id="sizeVal">Trung bình (4 μm)</span></div>
+      <input type="range" id="sizeSlider" min="1" max="3" step="1" value="2">
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Đường vết quỹ đạo zig-zag</span><span class="ctrl-val" id="trailVal">Đang bật</span></div>
+      <select class="lab-select" id="trailSel">
+        <option value="on">Bật vết quỹ đạo zig-zag (quan sát đường đi)</option>
+        <option value="off">Tắt vết quỹ đạo (chỉ xem hạt phấn &amp; H₂O)</option>
+      </select>
+    </div>
+
+    <div class="btn-row">
+      <button class="lab-btn primary" id="btnToggle" onclick="togglePlay()">⏸ Tạm dừng</button>
+      <button class="lab-btn accent" id="btnSlow" onclick="toggleSlow()">🐢 Quay chậm: Tắt</button>
+      <button class="lab-btn ghost" onclick="resetSim()">↺ Đặt lại</button>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-box highlight"><div class="metric-lbl">Động năng TB E_đ = (3/2)kT</div><div class="metric-num" id="mEk">6,17×10⁻²¹ J</div></div>
+      <div class="metric-box warn"><div class="metric-lbl">Tỉ số tốc độ v / v(10°C)</div><div class="metric-num" id="mVrel">1,03×</div></div>
+      <div class="metric-box"><div class="metric-lbl">Nhiệt độ tuyệt đối T</div><div class="metric-num" id="mKelvin">298 K</div></div>
+      <div class="metric-box good"><div class="metric-lbl">Số va chạm lên hạt phấn</div><div class="metric-num" id="mHits">0</div></div>
+    </div>
+
+    <div class="canvas-stage" style="margin-top:10px;">
+      <canvas id="graphCanvas" width="420" height="175"></canvas>
+    </div>
+
+    <div class="insight-box" id="insightBox">
+      <strong>Bản chất chuyển động Brown (SGK KNTT):</strong> Các phân tử nước H₂O chuyển động hỗn loạn không ngừng, va chạm không cân bằng từ mọi phía làm hạt phấn hoa giật zích-zắc. Tăng nhiệt độ T làm tốc độ phân tử tăng theo √T và động năng trung bình E<sub>đ</sub> tăng tỉ lệ thuận với T!
+    </div>
+  </section>
+</main>
+
+<nav class="lab-footer-nav" id="labFooterNav"></nav>
+
+<script src="lab-catalog.js"></script>
+<script src="lab-audio.js"></script>
+<script>
+const canvas = document.getElementById("simCanvas");
+const ctx = canvas.getContext("2d");
+const gCanvas = document.getElementById("graphCanvas");
+const gCtx = gCanvas.getContext("2d");
+
+const K_B = 1.38e-23;
+const N_MOL = 120;
+const CX = 218, CY = 205, VIEW_R = 176, BOX_R = 166;
+
+const SIZES = {
+  1: { label: "Nhỏ (2 μm)", r: 14, mass: 12 },
+  2: { label: "Trung bình (4 μm)", r: 21, mass: 26 },
+  3: { label: "Lớn (7 μm)", r: 29, mass: 52 }
+};
+
+let running = true;
+let slowMo = false;
+let lastTs = performance.now();
+let hitCount = 0;
+let lastHitSound = 0;
+
+let pollen = { x: CX, y: CY, vx: 0, vy: 0, r: 21, mass: 26 };
+let trail = [];
+let ripples = [];
+let mols = [];
+
+const tempSlider = document.getElementById("tempSlider");
+const sizeSlider = document.getElementById("sizeSlider");
+const trailSel = document.getElementById("trailSel");
+
+function fmt(n, d = 2) { return n.toFixed(d).replace(".", ","); }
+
+function getTempK() { return Number(tempSlider.value) + 273; }
+
+function targetMolSpeed() {
+  // Base pixel speed at 283 K = 115 px/s, scales strictly with sqrt(T)
+  // Exaggerate visual sensitivity slightly? No: keep true physics sqrt(T), and note real water T=283..363 K gives ~1.13x,
+  // while collision energy scales linearly with T, and for clear classroom visibility we scale base speed clearly + show exact sqrt(T)
+  const T = getTempK();
+  const base = 105 * Math.sqrt(T / 283);
+  // Subtle viscosity drop of hot water makes real Brownian motion even livelier at 90 C (Stokes-Einstein D ~ T/eta(T))
+  const tC = Number(tempSlider.value);
+  const viscBoost = 1 + (tC - 10) * 0.011;
+  return base * viscBoost;
+}
+
+function molColor(tC) {
+  const u = Math.max(0, Math.min(1, (tC - 10) / 80));
+  const r = Math.round(56 + u * 192);
+  const g = Math.round(189 - u * 75);
+  const b = Math.round(248 - u * 210);
+  return `rgb(${r},${g},${b})`;
+}
+
+function initSim() {
+  const sz = SIZES[Number(sizeSlider.value)];
+  pollen = { x: CX, y: CY, vx: 0, vy: 0, r: sz.r, mass: sz.mass };
+  trail = [[CX, CY]];
+  ripples = [];
+  hitCount = 0;
+  mols = [];
+  const spd = targetMolSpeed();
+  for (let i = 0; i < N_MOL; i++) {
+    let x, y, tries = 0;
+    do {
+      const ang = Math.random() * Math.PI * 2;
+      const rad = Math.sqrt(Math.random()) * (BOX_R - 8);
+      x = CX + Math.cos(ang) * rad;
+      y = CY + Math.sin(ang) * rad;
+      tries++;
+    } while (Math.hypot(x - pollen.x, y - pollen.y) < pollen.r + 10 && tries < 40);
+    const a = Math.random() * Math.PI * 2;
+    const s = spd * (0.65 + Math.random() * 0.7);
+    mols.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: 3.6 });
+  }
+  updateUI();
+  drawGraph();
+}
+
+function rescaleVelocities() {
+  const spd = targetMolSpeed();
+  let sumSq = 0;
+  for (const m of mols) sumSq += m.vx * m.vx + m.vy * m.vy;
+  const curRms = Math.sqrt(sumSq / Math.max(1, mols.length)) || 1;
+  const ratio = spd / curRms;
+  for (const m of mols) {
+    m.vx *= ratio;
+    m.vy *= ratio;
+  }
+}
+
+function updateUI() {
+  const tC = Number(tempSlider.value);
+  const T = getTempK();
+  const sz = SIZES[Number(sizeSlider.value)];
+  document.getElementById("tempVal").textContent = `${tC} °C (${T} K)`;
+  document.getElementById("sizeVal").textContent = sz.label;
+  document.getElementById("trailVal").textContent = trailSel.value === "on" ? "Đang bật" : "Đã tắt";
+
+  const ek = 1.5 * K_B * T; // J
+  const ekScaled = ek * 1e21;
+  const vRel = Math.sqrt(T / 283);
+
+  document.getElementById("mEk").textContent = `${fmt(ekScaled, 2)}×10⁻²¹ J`;
+  document.getElementById("mVrel").textContent = `${fmt(vRel, 2)}×`;
+  document.getElementById("mKelvin").textContent = `${T} K`;
+  document.getElementById("mHits").textContent = hitCount.toLocaleString("vi-VN");
+
+  const box = document.getElementById("insightBox");
+  if (tC >= 65) {
+    box.className = "insight-box amber";
+    box.innerHTML = `<strong>🔥 Nước nóng (${tC}°C = ${T} K):</strong> Động năng phân tử đạt ${fmt(ekScaled, 2)}×10⁻²¹ J (tăng ${fmt((T / 283 - 1) * 100, 1)}% so với 10°C). Các phân tử H₂O chuyển động rất nhanh, va đập dồn dập làm hạt phấn hoa nhảy zích-zắc hỗn loạn mạnh!`;
+  } else if (sz.r === 14) {
+    box.className = "insight-box";
+    box.innerHTML = `<strong>🔎 Hạt phấn nhỏ (2 μm):</strong> Khối lượng nhỏ nên chỉ cần độ chênh va chạm nhẹ của các phân tử H₂O cũng khiến hạt phấn đổi hướng rất nhanh và đi xa hơn so với hạt lớn!`;
+  } else {
+    box.className = "insight-box";
+    box.innerHTML = `<strong>Bản chất chuyển động Brown (SGK KNTT):</strong> Tốc độ chuyển động nhiệt trung bình tỉ lệ với √T và động năng tịnh tiến trung bình E<sub>đ</sub> = (3/2)kT tỉ lệ thuận với nhiệt độ tuyệt đối T (K).`;
+  }
+}
+
+function togglePlay() {
+  running = !running;
+  const btn = document.getElementById("btnToggle");
+  btn.textContent = running ? "⏸ Tạm dừng" : "▶ Tiếp tục";
+  btn.className = running ? "lab-btn primary" : "lab-btn navy";
+  if (window.LabAudio) LabAudio.playClick();
+  if (running) lastTs = performance.now();
+}
+
+function toggleSlow() {
+  slowMo = !slowMo;
+  const btn = document.getElementById("btnSlow");
+  btn.textContent = slowMo ? "🐢 Quay chậm: Bật (0,3×)" : "🐢 Quay chậm: Tắt";
+  if (window.LabAudio) LabAudio.playClick();
+}
+
+function resetSim() {
+  if (window.LabAudio) LabAudio.playSwitch();
+  initSim();
+}
+
+function stepPhysics(dt) {
+  const sub = 3;
+  const hdt = dt / sub;
+  const targetSpd = targetMolSpeed();
+
+  for (let s = 0; s < sub; s++) {
+    // Mild fluid drag on pollen
+    const drag = Math.exp(-1.9 * hdt);
+    pollen.vx *= drag;
+    pollen.vy *= drag;
+    pollen.x += pollen.vx * hdt;
+    pollen.y += pollen.vy * hdt;
+
+    // Keep pollen inside inner viewing zone
+    const pdx = pollen.x - CX, pdy = pollen.y - CY;
+    const pdist = Math.hypot(pdx, pdy);
+    const maxPR = BOX_R - pollen.r - 4;
+    if (pdist > maxPR && pdist > 0.001) {
+      const nx = pdx / pdist, ny = pdy / pdist;
+      pollen.x = CX + nx * maxPR;
+      pollen.y = CY + ny * maxPR;
+      const vn = pollen.vx * nx + pollen.vy * ny;
+      if (vn > 0) {
+        pollen.vx -= 1.8 * vn * nx;
+        pollen.vy -= 1.8 * vn * ny;
+      }
+    }
+
+    // Move molecules and handle collisions
+    for (let i = 0; i < mols.length; i++) {
+      const m = mols[i];
+      m.x += m.vx * hdt;
+      m.y += m.vy * hdt;
+
+      // Circular wall bounce
+      const dxw = m.x - CX, dyw = m.y - CY;
+      const dw = Math.hypot(dxw, dyw);
+      if (dw > BOX_R - m.r) {
+        const nx = dxw / dw, ny = dyw / dw;
+        m.x = CX + nx * (BOX_R - m.r);
+        m.y = CY + ny * (BOX_R - m.r);
+        const vn = m.vx * nx + m.vy * ny;
+        if (vn > 0) {
+          m.vx -= 2 * vn * nx;
+          m.vy -= 2 * vn * ny;
+        }
+      }
+
+      // Elastic 2D collision with pollen grain
+      const dx = m.x - pollen.x;
+      const dy = m.y - pollen.y;
+      const dist = Math.hypot(dx, dy);
+      const minD = m.r + pollen.r;
+      if (dist < minD && dist > 0.001) {
+        const nx = dx / dist, ny = dy / dist;
+        const overlap = minD - dist;
+        m.x += nx * (overlap + 0.5);
+        m.y += ny * (overlap + 0.5);
+
+        const rvx = m.vx - pollen.vx;
+        const rvy = m.vy - pollen.vy;
+        const vn = rvx * nx + rvy * ny;
+        if (vn < 0) {
+          const m1 = 1.0, m2 = pollen.mass;
+          const imp = -(2 * vn) / (1 / m1 + 1 / m2);
+          m.vx += (imp / m1) * nx;
+          m.vy += (imp / m1) * ny;
+          pollen.vx -= (imp / m2) * nx * 2.1;
+          pollen.vy -= (imp / m2) * ny * 2.1;
+
+          hitCount++;
+          if (ripples.length < 16) {
+            ripples.push({ x: pollen.x + nx * pollen.r, y: pollen.y + ny * pollen.r, r: 2, alpha: 0.9 });
+          }
+          const now = performance.now();
+          if (now - lastHitSound > 240 && window.LabAudio) {
+            LabAudio.playBeep(480 + Number(tempSlider.value) * 4, 0.025, 0.035);
+            lastHitSound = now;
+          }
+        }
+      }
+    }
+  }
+
+  // Gentle thermostat so rms speed stays true to temperature T
+  let sumSq = 0;
+  for (const m of mols) sumSq += m.vx * m.vx + m.vy * m.vy;
+  const rms = Math.sqrt(sumSq / mols.length) || 1;
+  const corr = 1 + (targetSpd / rms - 1) * 0.08;
+  for (const m of mols) { m.vx *= corr; m.vy *= corr; }
+
+  // Record zig-zag trail
+  const lastPt = trail[trail.length - 1];
+  if (!lastPt || Math.hypot(pollen.x - lastPt[0], pollen.y - lastPt[1]) >= 2.2) {
+    trail.push([pollen.x, pollen.y]);
+    if (trail.length > 520) trail.shift();
+  }
+
+  // Update ripples
+  for (let i = ripples.length - 1; i >= 0; i--) {
+    ripples[i].r += dt * 45;
+    ripples[i].alpha -= dt * 2.8;
+    if (ripples[i].alpha <= 0) ripples.splice(i, 1);
+  }
+}
+
+function drawSim() {
+  const W = canvas.width, H = canvas.height;
+  const tC = Number(tempSlider.value);
+  const T = getTempK();
+  ctx.clearRect(0, 0, W, H);
+
+  // Lab desk slate background
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, "#0f172a");
+  bg.addColorStop(1, "#1e293b");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Microscope circular field
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(CX, CY, VIEW_R, 0, Math.PI * 2);
+  ctx.fillStyle = "#081221";
+  ctx.fill();
+  ctx.clip();
+
+  // Subtle microscope reticle grid
+  ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
+  ctx.lineWidth = 1;
+  for (let x = CX - 160; x <= CX + 160; x += 32) {
+    ctx.beginPath(); ctx.moveTo(x, CY - VIEW_R); ctx.lineTo(x, CY + VIEW_R); ctx.stroke();
+  }
+  for (let y = CY - 160; y <= CY + 160; y += 32) {
+    ctx.beginPath(); ctx.moveTo(CX - VIEW_R, y); ctx.lineTo(CX + VIEW_R, y); ctx.stroke();
+  }
+  // Origin crosshair
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.25)";
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(CX - VIEW_R, CY); ctx.lineTo(CX + VIEW_R, CY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(CX, CY - VIEW_R); ctx.lineTo(CX, CY + VIEW_R); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Zig-zag trajectory trail
+  if (trailSel.value === "on" && trail.length > 1) {
+    ctx.strokeStyle = "#fbbf24";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(trail[0][0], trail[0][1]);
+    for (let i = 1; i < trail.length; i++) ctx.lineTo(trail[i][0], trail[i][1]);
+    ctx.stroke();
+
+    // Starting dot
+    ctx.fillStyle = "#10b981";
+    ctx.beginPath(); ctx.arc(trail[0][0], trail[0][1], 4, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Water molecules (120)
+  const mc = molColor(tC);
+  ctx.fillStyle = mc;
+  for (const m of mols) {
+    ctx.beginPath();
+    ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Collision ripples
+  for (const rp of ripples) {
+    ctx.strokeStyle = `rgba(253, 224, 71, ${rp.alpha.toFixed(2)})`;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Golden pollen grain
+  const pg = ctx.createRadialGradient(
+    pollen.x - pollen.r * 0.3, pollen.y - pollen.r * 0.3, pollen.r * 0.12,
+    pollen.x, pollen.y, pollen.r
+  );
+  pg.addColorStop(0, "#fef08a");
+  pg.addColorStop(0.55, "#eab308");
+  pg.addColorStop(1, "#a16207");
+  ctx.fillStyle = pg;
+  ctx.beginPath();
+  ctx.arc(pollen.x, pollen.y, pollen.r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#fef9c3";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Scale bar inside lens bottom
+  ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(CX - 32, CY + VIEW_R - 26); ctx.lineTo(CX + 32, CY + VIEW_R - 26); ctx.stroke();
+  ctx.fillStyle = "#e2e8f0"; ctx.font = "bold 11px Segoe UI"; ctx.textAlign = "center";
+  ctx.fillText("Thước đo: 10 μm", CX, CY + VIEW_R - 11);
+  ctx.restore();
+
+  // Brass/steel eyepiece rim
+  ctx.strokeStyle = "#64748b";
+  ctx.lineWidth = 8;
+  ctx.beginPath(); ctx.arc(CX, CY, VIEW_R + 2, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = "#38bdf8";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(CX, CY, VIEW_R - 1, 0, Math.PI * 2); ctx.stroke();
+
+  // Right Info Panel inside canvas (x = 420..666)
+  ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+  ctx.strokeStyle = "#334155";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.roundRect(420, 18, 246, 374, 12); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = "#f8fafc"; ctx.font = "bold 13.5px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText("THÔNG SỐ KÍNH HIỂN VI", 436, 44);
+
+  // Thermometer graphic (x = 446, y = 66..218)
+  const tx = 456, tyTop = 70, tyBot = 200;
+  ctx.fillStyle = "#1e293b"; ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(tx - 8, tyTop, 16, tyBot - tyTop, 8); ctx.fill(); ctx.stroke();
+  const frac = (tC - 10) / 80;
+  const fillH = 18 + frac * (tyBot - tyTop - 22);
+  ctx.fillStyle = mc;
+  ctx.beginPath(); ctx.roundRect(tx - 5, tyBot - fillH, 10, fillH, 4); ctx.fill();
+  ctx.beginPath(); ctx.arc(tx, tyBot + 6, 13, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#94a3b8"; ctx.stroke();
+
+  // Thermometer ticks & labels
+  ctx.fillStyle = "#cbd5e1"; ctx.font = "11px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText("90°C", tx + 16, tyTop + 10);
+  ctx.fillText("50°C", tx + 16, (tyTop + tyBot) / 2 + 4);
+  ctx.fillText("10°C", tx + 16, tyBot - 2);
+
+  // Live big temperature readout next to thermometer
+  ctx.fillStyle = mc; ctx.font = "bold 24px Segoe UI";
+  ctx.fillText(`${tC} °C`, 526, 118);
+  ctx.fillStyle = "#bae6fd"; ctx.font = "bold 14px Segoe UI";
+  ctx.fillText(`T = ${T} K`, 526, 144);
+  ctx.fillStyle = "#94a3b8"; ctx.font = "11.5px Segoe UI";
+  ctx.fillText(`v_tb ∝ √${T}`, 526, 168);
+  ctx.fillText(`E_đ = ${fmt(1.5 * K_B * T * 1e21, 2)}×10⁻²¹ J`, 526, 190);
+
+  // Divider
+  ctx.strokeStyle = "#334155"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(436, 236); ctx.lineTo(650, 236); ctx.stroke();
+
+  // Clean Legend (zero overlap)
+  ctx.fillStyle = "#f8fafc"; ctx.font = "bold 12.5px Segoe UI";
+  ctx.fillText("CHÚ GIẢI MÔ PHỎNG", 436, 258);
+
+  // Item 1: Pollen
+  ctx.fillStyle = "#eab308";
+  ctx.beginPath(); ctx.arc(446, 282, 8, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#e2e8f0"; ctx.font = "12px Segoe UI";
+  ctx.fillText("Hạt phấn hoa (chịu va chạm)", 462, 286);
+
+  // Item 2: H2O
+  ctx.fillStyle = mc;
+  ctx.beginPath(); ctx.arc(446, 310, 4.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#e2e8f0";
+  ctx.fillText("120 phân tử H₂O chuyển động", 462, 314);
+
+  // Item 3: Trail
+  ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(438, 338); ctx.lineTo(445, 333); ctx.lineTo(451, 341); ctx.lineTo(456, 335); ctx.stroke();
+  ctx.fillStyle = "#e2e8f0";
+  ctx.fillText("Quỹ đạo zích-zắc ngẫu nhiên", 462, 341);
+
+  // Item 4: Displacement from origin
+  const distUm = (Math.hypot(pollen.x - CX, pollen.y - CY) / 6.4);
+  ctx.fillStyle = "#38bdf8"; ctx.font = "bold 12px Segoe UI";
+  ctx.fillText(`Độ lệch khỏi tâm: ${fmt(distUm, 1)} μm`, 436, 374);
+}
+
+function drawGraph() {
+  const W = gCanvas.width, H = gCanvas.height;
+  gCtx.clearRect(0, 0, W, H);
+  gCtx.fillStyle = "#ffffff";
+  gCtx.fillRect(0, 0, W, H);
+
+  const padL = 52, padR = 20, padT = 26, padB = 30;
+  const pw = W - padL - padR, ph = H - padT - padB;
+
+  // Grid
+  gCtx.strokeStyle = "#e2e8f0"; gCtx.lineWidth = 1;
+  for (let k = 1; k <= 4; k++) {
+    const gy = H - padB - (ph * k) / 4;
+    gCtx.beginPath(); gCtx.moveTo(padL, gy); gCtx.lineTo(W - padR, gy); gCtx.stroke();
+  }
+
+  // Axes
+  gCtx.strokeStyle = "#334155"; gCtx.lineWidth = 1.6;
+  gCtx.beginPath();
+  gCtx.moveTo(padL, padT);
+  gCtx.lineTo(padL, H - padB);
+  gCtx.lineTo(W - padR, H - padB);
+  gCtx.stroke();
+
+  gCtx.fillStyle = "#1b365d"; gCtx.font = "bold 11.5px Segoe UI"; gCtx.textAlign = "left";
+  gCtx.fillText("Đồ thị Động năng E_đ = (3/2)kT theo T (K)", padL + 4, 16);
+
+  // T range: 0 K to 400 K so students see straight line passing through 0 K!
+  const maxT = 400;
+  const maxE = 8.5; // x 10^-21 J
+
+  // Y labels
+  gCtx.fillStyle = "#475569"; gCtx.font = "10.5px Segoe UI"; gCtx.textAlign = "right";
+  for (let e = 0; e <= 8; e += 2) {
+    const py = H - padB - (e / maxE) * ph;
+    gCtx.fillText(e.toString(), padL - 6, py + 4);
+  }
+  gCtx.save();
+  gCtx.translate(14, padT + ph / 2);
+  gCtx.rotate(-Math.PI / 2);
+  gCtx.textAlign = "center";
+  gCtx.fillText("E_đ (10⁻²¹ J)", 0, 0);
+  gCtx.restore();
+
+  // X labels
+  gCtx.textAlign = "center";
+  [0, 100, 200, 300, 400].forEach((tv) => {
+    const px = padL + (tv / maxT) * pw;
+    gCtx.fillText(tv + " K", px, H - 10);
+  });
+
+  // Dashed extrapolation 0 K -> 283 K
+  const x283 = padL + (283 / maxT) * pw;
+  const y283 = H - padB - ((1.5 * K_B * 283 * 1e21) / maxE) * ph;
+  const x363 = padL + (363 / maxT) * pw;
+  const y363 = H - padB - ((1.5 * K_B * 363 * 1e21) / maxE) * ph;
+
+  gCtx.save();
+  gCtx.strokeStyle = "#94a3b8"; gCtx.lineWidth = 1.8; gCtx.setLineDash([5, 4]);
+  gCtx.beginPath(); gCtx.moveTo(padL, H - padB); gCtx.lineTo(x283, y283); gCtx.stroke();
+  gCtx.restore();
+
+  // Solid active range 283 K -> 363 K (10°C -> 90°C)
+  gCtx.strokeStyle = "#1e40af"; gCtx.lineWidth = 3;
+  gCtx.beginPath(); gCtx.moveTo(x283, y283); gCtx.lineTo(x363, y363); gCtx.stroke();
+
+  // Current operating point
+  const curT = getTempK();
+  const curE = 1.5 * K_B * curT * 1e21;
+  const px = padL + (curT / maxT) * pw;
+  const py = H - padB - (curE / maxE) * ph;
+
+  gCtx.save();
+  gCtx.strokeStyle = "#d97706"; gCtx.lineWidth = 1.3; gCtx.setLineDash([3, 3]);
+  gCtx.beginPath(); gCtx.moveTo(px, H - padB); gCtx.lineTo(px, py); gCtx.lineTo(padL, py); gCtx.stroke();
+  gCtx.restore();
+
+  gCtx.fillStyle = "#dc2626";
+  gCtx.beginPath(); gCtx.arc(px, py, 5.5, 0, Math.PI * 2); gCtx.fill();
+  gCtx.strokeStyle = "#ffffff"; gCtx.lineWidth = 2; gCtx.stroke();
+
+  gCtx.fillStyle = "#0f172a"; gCtx.font = "bold 11px Segoe UI"; gCtx.textAlign = "right";
+  gCtx.fillText(`(${curT} K; ${fmt(curE, 2)})`, px - 10, py - 8);
+}
+
+function loop(ts) {
+  const dtReal = Math.min(0.04, (ts - lastTs) / 1000);
+  lastTs = ts;
+  if (running) {
+    stepPhysics(dtReal * (slowMo ? 0.3 : 1.0));
+    document.getElementById("mHits").textContent = hitCount.toLocaleString("vi-VN");
+  }
+  drawSim();
+  requestAnimationFrame(loop);
+}
+
+tempSlider.oninput = () => {
+  rescaleVelocities();
+  updateUI();
+  drawGraph();
+};
+sizeSlider.oninput = () => {
+  const sz = SIZES[Number(sizeSlider.value)];
+  pollen.r = sz.r;
+  pollen.mass = sz.mass;
+  if (window.LabAudio) LabAudio.playClick();
+  updateUI();
+};
+trailSel.onchange = () => {
+  if (window.LabAudio) LabAudio.playClick();
+  updateUI();
+};
+
+renderLabFooterNav("vl12-01");
+initSim();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
